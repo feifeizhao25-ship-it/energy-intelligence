@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   PRICE_UNAVAILABLE,
+  PRICING_COMING_SOON,
+  checkoutOffer,
   internationalPriceLabel,
   resolveInternationalPrice,
 } from './internationalPrice';
@@ -45,6 +47,32 @@ describe('international plan prices', () => {
     expect(internationalPriceLabel({ planId: 'enterprise', registry: { yearly_cny: 33000 } })).toBe(PRICE_UNAVAILABLE);
     const missing = await resolveInternationalPrice('pro', { env: {}, registry: null });
     expect(missing).toBe(PRICE_UNAVAILABLE);
+  });
+
+  it('closes checkout and names the amount and period only when a USD price exists', () => {
+    const closed = checkoutOffer(PRICE_UNAVAILABLE);
+    expect(closed.disabled).toBe(true);
+    expect(closed.button).toBe(PRICING_COMING_SOON);
+    expect(closed.renewal).toContain('Pricing coming soon');
+    expect(closed.renewal).not.toMatch(/\d/);
+    const open = checkoutOffer('USD 419.00', 'year');
+    expect(open.disabled).toBe(false);
+    expect(open.button).toBe('Subscribe with Stripe');
+    expect(open.renewal).toContain('USD 419.00');
+    expect(open.renewal).toContain('per year');
+  });
+
+  it('does not show a demo card or unlaunched enterprise benefits', () => {
+    const page = readFileSync(join(ROOT, 'web-global/src/pages/BillingPage.tsx'), 'utf8');
+    const copy = readFileSync(join(ROOT, 'web-global/src/components/pages/BillingPage.tsx'), 'utf8');
+    for (const source of [page, copy]) {
+      expect(source).not.toContain('1234');
+      expect(source).not.toContain('John Doe');
+      expect(source).not.toContain('SSO / SAML');
+      expect(source).not.toContain('99.9% SLA');
+      expect(source).toContain('Pricing coming soon');
+      expect(source).toContain('disabled={offer.disabled}');
+    }
   });
 
   it('keeps the free plan free and leaves the domestic checkout in yuan', () => {

@@ -4,6 +4,7 @@
  * or from a USD amount on the registry. CNY figures are never displayed.
  */
 export const PRICE_UNAVAILABLE = 'price unavailable';
+export const PRICING_COMING_SOON = 'Pricing coming soon';
 
 export type StripePrice = {
   priceId?: string | null;
@@ -60,6 +61,27 @@ export function internationalPriceLabel(input: {
     return formatUsdCents(registry.yearly_usd_cents);
   }
   return PRICE_UNAVAILABLE;
+}
+
+export function checkoutOffer(priceLabel: string, period: 'year' | 'month' = 'year'): {
+  disabled: boolean;
+  button: string;
+  renewal: string;
+} {
+  const priced = priceLabel.startsWith('USD ');
+  if (!priced) {
+    return {
+      disabled: true,
+      button: PRICING_COMING_SOON,
+      renewal: 'Automatic renewal stays off until a price and billing period are published. Pricing coming soon.',
+    };
+  }
+  const cycle = period === 'month' ? 'month' : 'year';
+  return {
+    disabled: false,
+    button: 'Subscribe with Stripe',
+    renewal: `Renews automatically at ${priceLabel} per ${cycle}. Cancel before the next charge.`,
+  };
 }
 
 export async function readStripePrice(
