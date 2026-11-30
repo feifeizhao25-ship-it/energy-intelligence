@@ -33,7 +33,7 @@ def _gate_open() -> bool:
 @router.post("/auth/test-login")
 async def issue_dev_login(body: TestLoginBody, db: AsyncSession = Depends(get_db)):
     if not _gate_open():
-        raise HTTPException(status_code=404, detail="Not found.")
+        raise HTTPException(status_code=404, detail="未找到。")
     market = "cn" if (body.market or "").strip().lower() == "cn" else "global"
     email = "test-login-cn@example.invalid" if market == "cn" else "test-login-global@example.invalid"
     name = body.name.strip() or ("测试用户" if market == "cn" else "Test User")
