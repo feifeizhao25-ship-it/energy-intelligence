@@ -11,6 +11,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Button, Card, Switch } from '@energy-intelligence/ui-web';
+import AccountDataActions from '../components/AccountDataActions';
 import GlobalShell from '../components/GlobalShell';
 
 const STORAGE_KEY = 'energyiq.settings.v1';
@@ -189,6 +190,8 @@ const SettingsPage: React.FC = () => {
             </p>
           </div>
         </Card>
+
+        <AccountDataActions />
 
         <div className="flex items-center gap-3">
           <Button variant="primary" size="md" onClick={save}>
