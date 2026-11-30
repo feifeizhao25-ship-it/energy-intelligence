@@ -335,7 +335,7 @@ for mobile_root in ("android-cn/lib", "ios-cn/lib"):
     )
 require(
     "runtime/backend/app/api/v1/finance.py",
-    "storage-arbitrage-v1.0",
+    "storage-arbitrage-v1.1",
 )
 require(
     "runtime/backend/app/api/v1/operations.py",
