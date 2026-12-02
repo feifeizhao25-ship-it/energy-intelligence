@@ -58,7 +58,7 @@ def domestic_config(source):
     environment['NENGJIAN_POLICY_FIXTURE'] = '${NENGJIAN_POLICY_FIXTURE:-}'
     environment['NENGJIAN_POLICY_SUBSCRIBERS'] = '${NENGJIAN_POLICY_SUBSCRIBERS:-}'
     environment['NENGJIAN_KILL_FILE'] = '${NENGJIAN_KILL_FILE:-/var/lib/nengjian/kill}'
-    for key in ('SMTP_HOST', 'SMTP_PORT', 'SMTP_FROM', 'SMTP_USER', 'SMTP_PASSWORD', 'TIANDITU_KEY', 'GAODE_MAP_KEY', 'MAP_TILE_PROVIDER'):
+    for key in ('SMTP_HOST', 'SMTP_PORT', 'SMTP_FROM', 'SMTP_USER', 'SMTP_PASSWORD', 'TIANDITU_KEY', 'GAODE_MAP_KEY', 'MAP_TILE_PROVIDER', 'TENCENT_MAP_KEY', 'MAP_APPROVAL_NO'):
         environment[key] = '${%s:-}' % key
     environment['CRAWLER_CONTACT_EMAIL'] = '${CRAWLER_CONTACT_EMAIL:?CRAWLER_CONTACT_EMAIL is required}'
     environment['PUBLIC_INGESTION_ENABLED'] = '${PUBLIC_INGESTION_ENABLED:-}'
@@ -87,7 +87,7 @@ def domestic_config(source):
     # 全站只读周漏斗 GET /api/growth/funnel/weekly 的令牌；默认空 = 入口关闭。单独生成，不复用其他口令。
     web['ENERGY_FUNNEL_READONLY_TOKEN'] = '${ENERGY_FUNNEL_READONLY_TOKEN:-}'
     web['CRAWLER_CONTACT_EMAIL'] = '${CRAWLER_CONTACT_EMAIL:?CRAWLER_CONTACT_EMAIL is required}'
-    for key in ('TIANDITU_KEY', 'GAODE_MAP_KEY', 'MAP_TILE_PROVIDER'):
+    for key in ('TIANDITU_KEY', 'GAODE_MAP_KEY', 'MAP_TILE_PROVIDER', 'LOCATION_PROVIDER', 'TENCENT_MAP_KEY', 'TENCENT_MAP_SK'):
         web[key] = '${%s:-}' % key
     backend = config['services']['backend']
     backend['volumes'] = list(backend.get('volumes') or []) + ['nengjian_shared:/var/lib/nengjian']

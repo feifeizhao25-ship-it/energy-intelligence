@@ -11,9 +11,16 @@ from app.schemas.resource import (
     SolarResourceRequest, SolarResourceResponse,
     WindResourceRequest, WindResourceResponse,
 )
+from app.services.map_tiles import public_map_status
 from app.services.resource_service import fetch_solar_resource, fetch_wind_resource
 
 router = APIRouter(prefix="/resource")
+
+
+@router.get("/map-tiles")
+async def resource_map_tiles():
+    """国内底图是否可显示。密钥只从环境变量读取，响应里不出现。"""
+    return public_map_status()
 
 
 async def _owned_project_id(
