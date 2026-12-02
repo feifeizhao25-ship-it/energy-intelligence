@@ -2,6 +2,7 @@
 
 from time import monotonic
 from anthropic import Anthropic
+from fastapi import HTTPException
 from openai import AsyncOpenAI
 from app.config import settings
 
@@ -119,12 +120,18 @@ class AIAssistant:
         result = await self.chat_openai_with_metadata(message, system_prompt, market=market)
         return result["content"]
 
-    async def chat_openai_with_metadata(self, message: str, system_prompt: str, *, market: str = "cn") -> dict:
+    async def chat_openai_with_metadata(
+        self, message: str, system_prompt: str, *, market: str = "cn", user_id: str | None = None,
+    ) -> dict:
         market = self._normalize_market(market)
+        from app.services.model_cost_cap import release_model_call, reserve_model_call
+
         client, provider, model, extra_body = self._provider(market)
         self._assert_openrouter_available(market)
         started_at = monotonic()
+        reserved = None
         try:
+            reserved = reserve_model_call(market, user_id)
             response = await client.chat.completions.create(
                 model=model,
                 messages=[{"role": "system", "content": system_prompt}, {"role": "user", "content": message}],
@@ -140,7 +147,10 @@ class AIAssistant:
                 content = self._with_incomplete_notice(content, market)
             elif not content:
                 raise RuntimeError("AI provider returned empty content")
+        except HTTPException:
+            raise
         except Exception:
+            release_model_call(market, user_id, reserved)
             self._record_openrouter_failure(market)
             raise
         self._reset_openrouter_circuit(market)
@@ -155,8 +165,10 @@ class AIAssistant:
             "incomplete": incomplete,
         }}
 
-    async def stream_openai(self, message: str, system_prompt: str, *, market: str = "cn"):
+    async def stream_openai(self, message: str, system_prompt: str, *, market: str = "cn", user_id: str | None = None):
         market = self._normalize_market(market)
+        from app.services.model_cost_cap import release_model_call, reserve_model_call
+
         client, provider, model, extra_body = self._provider(market)
         if extra_body is not None:
             extra_body = dict(extra_body)
@@ -165,7 +177,9 @@ class AIAssistant:
         self._assert_openrouter_available(market)
         truncated = False
         produced = False
+        reserved = None
         try:
+            reserved = reserve_model_call(market, user_id)
             stream = await client.chat.completions.create(
                 model=model,
                 messages=[{"role": "system", "content": system_prompt}, {"role": "user", "content": message}],
@@ -187,7 +201,10 @@ class AIAssistant:
             if truncated:
                 notice = self.incomplete_notice(market)
                 yield f"\n\n{notice}" if produced else notice
+        except HTTPException:
+            raise
         except Exception:
+            release_model_call(market, user_id, reserved)
             self._record_openrouter_failure(market)
             raise
         self._reset_openrouter_circuit(market)
