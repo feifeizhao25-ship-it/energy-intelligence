@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Release 包也要能访问接口。只写在 debug/profile 时，正式包没有网络权限，登录、政策库和测算都会失败。 -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- 语音输入：把口述问题填进 AI 助手。识别优先在本机完成。 -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
