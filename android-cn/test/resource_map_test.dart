@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:energy_app/screens/resource/resource_map.dart';
+import 'package:energy_app/screens/resource/resource_screen.dart';
+
+const _tencentTemplate = 'https://rt{s}.map.gtimg.com/tile?z={z}&x={x}&y={y}&styleid=1&scene=0&version=247';
+
+void main() {
+  test('瓦片地址来自模板，不写入密钥', () {
+    final url = resourceTileUrl(_tencentTemplate, 'tencent', 6, 52, 24);
+    expect(url, contains('z=6'));
+    expect(url, contains('x=52'));
+    expect(url, contains('y=24'));
+    expect(url, isNot(contains('key=')));
+    expect(url, isNot(contains('secret')));
+    final tiles = resourceTileLayout(
+      template: _tencentTemplate,
+      provider: 'tencent',
+      lat: 39.9,
+      lng: 116.4,
+    );
+    expect(tiles, isNotEmpty);
+    expect(tiles.every((tile) => !tile.url.contains('secret')), isTrue);
+  });
+
+  testWidgets('未配置密钥时说明原因，并保留经纬度', (t) async {
+    await t.pumpWidget(MaterialApp(
+      home: ResourceScreen(
+        mapStatusLoader: () async => {
+          'enabled': false,
+          'provider': 'tencent',
+          'reason': 'key-unset',
+          'approval_label': '审图号未配置',
+        },
+      ),
+    ));
+    await t.pumpAndSettle();
+    expect(find.text('地图未配置密钥，暂不显示底图'), findsOneWidget);
+    expect(find.text('审图号未配置'), findsOneWidget);
+    expect(find.byKey(const Key('resourceMapFrame')), findsNothing);
+    expect(find.byKey(const Key('resourceLat')), findsOneWidget);
+    expect(find.byKey(const Key('resourceLng')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('resourceLat')), '39.9');
+    await t.enterText(find.byKey(const Key('resourceLng')), '116.4');
+    await t.pump();
+    expect(find.text('地图未配置密钥，暂不显示底图'), findsOneWidget);
+    expect(find.byKey(const Key('resourceLat')), findsOneWidget);
+  });
+
+  testWidgets('已配置时展示底图，审图号仍用接口原文', (t) async {
+    final urls = <String>[];
+    await t.pumpWidget(MaterialApp(
+      home: ResourceScreen(
+        mapStatusLoader: () async => {
+          'enabled': true,
+          'provider': 'tencent',
+          'reason': '',
+          'template': _tencentTemplate,
+          'approval_label': '审图号未配置',
+        },
+        tileBuilder: (url) {
+          urls.add(url);
+          return const SizedBox.shrink();
+        },
+      ),
+    ));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('resourceMapFrame')), findsOneWidget);
+    expect(find.text('地图未配置密钥，暂不显示底图'), findsNothing);
+    expect(find.text('审图号未配置'), findsOneWidget);
+    expect(find.byKey(const Key('resourceLat')), findsOneWidget);
+    expect(urls, isNotEmpty);
+    expect(urls.every((url) => url.contains('map.gtimg.com') && !url.contains('key=')), isTrue);
+  });
+
+  testWidgets('接口失败时保留经纬度，并说明地图暂时不可用', (t) async {
+    await t.pumpWidget(MaterialApp(
+      home: ResourceScreen(mapStatusLoader: () async => throw Exception('down')),
+    ));
+    await t.pumpAndSettle();
+    expect(find.text('地图配置暂时不可用'), findsOneWidget);
+    expect(find.text('审图号未配置'), findsOneWidget);
+    expect(find.byKey(const Key('resourceLat')), findsOneWidget);
+    expect(find.byKey(const Key('resourceLng')), findsOneWidget);
+  });
+}

@@ -324,6 +324,8 @@ class Settings(BaseSettings):
     GAODE_MAP_KEY: Optional[str] = None
     TENCENT_MAP_KEY: Optional[str] = None
     TENCENT_MAP_SK: Optional[str] = None
+    # 审图号只从环境变量读。空着时接口写「审图号未配置」，不在代码里编造编号。
+    MAP_APPROVAL_NO: Optional[str] = None
     # OpenWeatherMap 仅国际路径。国内版在校验里清空。
     OPENWEATHER_API_KEY: Optional[str] = None
     CRAWLER_CONTACT_EMAIL: Optional[str] = None

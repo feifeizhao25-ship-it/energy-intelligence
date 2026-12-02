@@ -74,6 +74,8 @@ class DomesticComposeTests(unittest.TestCase):
         self.assertIn('SMTP_PASSWORD', backend)
         self.assertIn('TIANDITU_KEY', backend)
         self.assertIn('MAP_TILE_PROVIDER', backend)
+        self.assertEqual(backend['TENCENT_MAP_KEY'], '${TENCENT_MAP_KEY:-}')
+        self.assertEqual(backend['MAP_APPROVAL_NO'], '${MAP_APPROVAL_NO:-}')
         self.assertIn('TIANDITU_KEY', web)
         self.assertIn('account.internal', web['NENGJIAN_ACCOUNT_EMAIL_DOMAIN'])
         from render_cn_compose import cn_caddy

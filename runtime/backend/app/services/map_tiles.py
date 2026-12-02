@@ -38,3 +38,31 @@ def map_tiles(settings=None) -> dict:
         "provider": "tencent",
         "template": "https://rt{s}.map.gtimg.com/tile?z={z}&x={x}&y={y}&styleid=1&scene=0&version=247",
     }
+
+
+def public_map_status(settings=None) -> dict:
+    """给客户端的底图状态。密钥只留在服务端，审图号空着就写未配置。"""
+    from app.config import settings as default_settings
+
+    cfg = settings or default_settings
+    raw = map_tiles(cfg)
+    approval = (getattr(cfg, "MAP_APPROVAL_NO", None) or "").strip()
+    secrets = [
+        getattr(cfg, name, None)
+        for name in ("TENCENT_MAP_KEY", "TENCENT_MAP_SK", "TIANDITU_KEY", "GAODE_MAP_KEY")
+    ]
+    body = {
+        "enabled": bool(raw.get("enabled")),
+        "provider": raw.get("provider") or "",
+        "reason": raw.get("reason") or "",
+        "approval_no": approval,
+        "approval_label": f"审图号 {approval}" if approval else "审图号未配置",
+    }
+    template = raw.get("template") or ""
+    if body["enabled"] and template:
+        for secret in secrets:
+            text = (secret or "").strip()
+            if text and text in template:
+                template = template.replace(text, "")
+        body["template"] = template
+    return body
