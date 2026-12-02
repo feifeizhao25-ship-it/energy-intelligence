@@ -11,7 +11,11 @@ import '../ai_assistant/ai_assistant_screen.dart';
 import '../projects/projects_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  const DashboardScreen({super.key, this.projectsLoader});
+
+  /// 测试注入项目列表。正式界面走接口。
+  final Future<List<Map<String, dynamic>>> Function()? projectsLoader;
+
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
@@ -34,7 +38,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _error = null;
     });
     try {
-      final projects = await ApiService.getProjects();
+      final projects = await (widget.projectsLoader ?? ApiService.getProjects)();
       if (mounted) setState(() => _projects = projects);
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -100,13 +104,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
     child: ListView(
       padding: const EdgeInsets.fromLTRB(16, 52, 16, 24),
       children: [
-        const Row(
+        Row(
           children: [
-            Icon(Icons.bolt, color: AppTheme.primaryColor, size: 30),
-            SizedBox(width: 8),
-            Text(
-              '新能源智库',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+            const Icon(Icons.bolt, color: AppTheme.primaryColor, size: 30),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text(
+                '新能源智库',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+              ),
+            ),
+            IconButton(
+              key: const Key('openSettings'),
+              tooltip: '设置',
+              icon: const Icon(Icons.account_circle_outlined),
+              onPressed: () => Navigator.of(context).pushNamed('/settings'),
             ),
           ],
         ),
