@@ -510,7 +510,7 @@ def _library_stand_in(message: str, hits: list, market: str, style: Optional[str
             if typed:
                 block += f"\n{typed}"
             if excerpt:
-                block += f"\n{excerpt}"
+                block += ("\n原文节选：" if not english else "\nExcerpt: ") + excerpt
             if limit:
                 block += "\n" + str(limit)
             rows.append(block)
