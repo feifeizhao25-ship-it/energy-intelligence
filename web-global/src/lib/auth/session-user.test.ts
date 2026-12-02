@@ -12,6 +12,7 @@ describe('signed-in name', () => {
     const user = userFromPayload({ id: 'u1', name: 'Amina Diallo', email: 'amina@example.com', plan: 'free', created_at: '2026-01-01T00:00:00Z' });
     expect(user?.name).toBe('Amina Diallo');
     expect(user?.email).toBe('amina@example.com');
+    expect(user?.role).toBeUndefined();
   });
 
   it('does not treat a token envelope as a person', () => {

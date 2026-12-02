@@ -17,7 +17,7 @@ export function userFromPayload(body: unknown): User | null {
     name: String(raw.name ?? raw.email ?? ''),
     email: String(raw.email ?? ''),
     phone: raw.phone ? String(raw.phone) : undefined,
-    role: (raw.role as User['role']) || 'developer',
+    role: raw.role ? (raw.role as User['role']) : undefined,
     company: raw.company ? String(raw.company) : undefined,
     country: raw.country ? String(raw.country) : undefined,
     timezone: String(raw.timezone ?? 'UTC'),
