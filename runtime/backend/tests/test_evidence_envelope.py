@@ -138,6 +138,7 @@ class TestChatEndpointEvidence:
             for src in evidence["sources"]:
                 assert "publisher" in src and "retrieved_at" in src
 
+    @pytest.mark.usefixtures("library_clock_inside_review_window")
     @pytest.mark.asyncio
     async def test_analyze_includes_evidence_envelope(self, client, auth_headers, monkeypatch):
         from app.api.v1.ai_assistant import ai_assistant

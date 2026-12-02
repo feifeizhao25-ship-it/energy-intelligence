@@ -1,6 +1,9 @@
 """核10：问句点名文号（含「688号文」简称）或书名号里的文件名时，这份文件排第一（2026-11-23）。"""
 import pytest
 
+# 库内政策多在 2026-10-30 核验、周期 30 天。墙钟越过 2026-11-29 后这些测试不能跟着失效。
+pytestmark = pytest.mark.usefixtures("library_clock_inside_review_window")
+
 from app.services.rag_service import RAGService, exact_name_match, title_names, _serial_owners
 
 

@@ -5,7 +5,7 @@ The model is not called. These cases use the library records and the same genera
 import io
 import uuid
 import zipfile
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -76,6 +76,7 @@ def test_machine_extract_is_not_labelled_as_published():
 
 
 def test_unverified_records_are_not_retrieved():
+    verified = (date.today() - timedelta(days=1)).isoformat()
     corpus = [
         {
             "source_id": "pending",
@@ -85,7 +86,7 @@ def test_unverified_records_are_not_retrieved():
             "year": 2026,
             "status": "待核实",
             "evidence_status": "auto_extracted",
-            "last_verified_at": "2026-11-01",
+            "last_verified_at": verified,
             "verify_interval_days": 30,
             "source_url": "https://example.gov/pending",
             "source_org": "国家能源局",
@@ -98,7 +99,7 @@ def test_unverified_records_are_not_retrieved():
             "year": 2026,
             "status": "现行",
             "evidence_status": "official_text_read",
-            "last_verified_at": "2026-11-01",
+            "last_verified_at": verified,
             "verify_interval_days": 30,
             "source_url": "https://example.gov/live",
             "source_org": "国家能源局",
@@ -287,7 +288,7 @@ async def test_exhausted_report_exports_are_not_described_as_ai_answers(client, 
         role="user",
         market="global",
         subscription_plan="free",
-        usage_quota={"ai_calls": {}, "report_exports": {"monthly_2026-11": 3}},
+        usage_quota={"ai_calls": {}, "report_exports": {f"monthly_{datetime.now(timezone.utc).strftime('%Y-%m')}": 3}},
     )
     db_session.add(user)
     await db_session.commit()

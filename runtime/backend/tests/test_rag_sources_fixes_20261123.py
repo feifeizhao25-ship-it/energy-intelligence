@@ -2,7 +2,11 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from app.services.rag_service import RAGService
+
+pytestmark = pytest.mark.usefixtures("library_clock_inside_review_window")
 
 DATA = json.loads((Path(__file__).resolve().parents[1] / "data" / "rag_sources.json").read_text("utf-8"))
 BY = {s["source_id"]: s for s in DATA["sources"]}

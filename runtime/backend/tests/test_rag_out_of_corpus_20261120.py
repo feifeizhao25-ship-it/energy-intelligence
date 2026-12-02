@@ -10,6 +10,9 @@ from pathlib import Path
 
 import pytest
 
+# 短主题问法依赖仍在核验窗口内的政策。钉在 2026-11-07，不跟墙钟。
+pytestmark = pytest.mark.usefixtures("library_clock_inside_review_window")
+
 from app.api.v1 import ai_assistant as aa
 from app.services.rag_service import DEFAULT_MIN_COVERAGE, min_coverage, weighted_coverage
 
