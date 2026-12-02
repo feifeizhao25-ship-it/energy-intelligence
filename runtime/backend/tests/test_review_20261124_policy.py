@@ -1,6 +1,9 @@
 """能1、能2：点名文号只返回那一份文件；分布式光伏备案问题能命中已入库的办法。"""
 import pytest
 
+# 这些政策的核验窗口在 2026-11-29 之后关闭。测试钉在窗口内，不把过期核验写成已复核。
+pytestmark = pytest.mark.usefixtures("library_clock_inside_review_window")
+
 from app.services.rag_service import RAGService
 
 
