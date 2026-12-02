@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import CookieChoiceBar from '@/components/CookieChoiceBar';
 import './globals.css';
 import AuthProvider from '@/components/providers/AuthProvider';
 
@@ -21,7 +22,12 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body><AuthProvider>{children}</AuthProvider></body>
+      <body>
+        <AuthProvider>
+          {children}
+          <CookieChoiceBar />
+        </AuthProvider>
+      </body>
     </html>
   );
 }
