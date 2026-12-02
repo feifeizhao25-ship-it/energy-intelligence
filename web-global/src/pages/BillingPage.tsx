@@ -3,7 +3,7 @@
  * EnergyIQ — International Billing & Subscription Page
  *
  * Four tiers: Free / Pro / Team / Enterprise
- * Payment via Stripe (credit card form placeholder)
+ * Checkout stays closed until a USD price is published. No card number is collected here.
  * Stripe Tax auto-calculated
  * Monthly / Annual billing cycle (20% off annual)
  *
@@ -12,11 +12,11 @@
 
 import React, { useState } from 'react';
 import {
-  Button, Input, Card, Badge, Switch,
+  Button, Card, Badge, Switch,
 } from '@energy-intelligence/ui-web';
 import { cn } from '@energy-intelligence/ui-web';
 import GlobalShell from '../components/GlobalShell';
-import { PRICE_UNAVAILABLE, internationalPriceLabel } from '../lib/billing/internationalPrice';
+import { PRICE_UNAVAILABLE, checkoutOffer, internationalPriceLabel } from '../lib/billing/internationalPrice';
 
 // ── Types ──────────────────────────────────────────────
 
@@ -81,8 +81,6 @@ const TIERS: PlanTier[] = [
     features: [
       'Everything in Team',
       'REST API access',
-      'SSO / SAML',
-      '99.9% SLA guarantee',
       'Dedicated account manager',
       'Custom integrations',
     ],
@@ -90,80 +88,21 @@ const TIERS: PlanTier[] = [
   },
 ];
 
-// ── Credit Card Form Placeholder ──
-
-const StripeCardForm: React.FC = () => (
-  <div className="space-y-4">
-    {/* Card preview */}
-    <div className="p-5 rounded-[var(--radius-lg)] bg-gradient-to-br from-[var(--color-brand-600)] to-[var(--color-brand-800)] text-white">
-      <div className="flex items-center justify-between mb-6">
-        <span className="text-[14px] font-semibold">EnergyIQ</span>
-        <span className="text-[11px] opacity-80">Powered by Stripe</span>
-      </div>
-      <div className="text-[18px] font-mono tracking-widest mb-4 opacity-90">
-        Card details are entered on the secure checkout page
-      </div>
-      <div className="flex items-center justify-between text-[12px] opacity-80">
-        <span>No card on file</span>
-        <span>USD</span>
-      </div>
-    </div>
-
-    {/* Inputs */}
-    <div>
-      <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
-        Card Number
-      </label>
-      <Input
-        type="text"
-        placeholder="1234 5678 9012 3456"
-        maxLength={19}
-        className="font-mono"
-      />
-    </div>
-    <div className="grid grid-cols-2 gap-3">
-      <div>
-        <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
-          Expiry Date
-        </label>
-        <Input type="text" placeholder="MM / YY" maxLength={7} className="font-mono" />
-      </div>
-      <div>
-        <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
-          CVC
-        </label>
-        <Input type="text" placeholder="•••" maxLength={4} className="font-mono" />
-      </div>
-    </div>
-    <div>
-      <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
-        Name on Card
-      </label>
-      <Input type="text" placeholder="John Doe" />
-    </div>
-    <div>
-      <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
-        Billing ZIP / Postal Code
-      </label>
-      <Input type="text" placeholder="94105" maxLength={10} className="font-mono" />
-    </div>
-    <div className="flex items-center gap-2 pt-1">
-      <svg width="16" height="16" viewBox="0 0 16 16" className="text-[var(--text-tertiary)]">
-        <path d="M8 1l6 3v4c0 3.5-2.5 6.5-6 7.5C4.5 14.5 2 11.5 2 8V4l6-3z"
-          fill="none" stroke="currentColor" strokeWidth="1.2" />
-      </svg>
-      <span className="text-[11px] text-[var(--text-tertiary)]">
-        Payments secured by Stripe. Your card details are encrypted and never stored on our servers.
-      </span>
-    </div>
+const CheckoutClosedNote: React.FC = () => (
+  <div className="p-4 rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-secondary)]">
+    <p className="text-[14px] font-semibold text-[var(--text-primary)]">Pricing coming soon</p>
+    <p className="mt-1 text-[12px] text-[var(--text-secondary)]">
+      This page does not collect card numbers. Checkout stays closed until a USD price is published.
+    </p>
   </div>
 );
 
 // ── Main Page ──────────────────────────────────────────
 
 const BillingPage: React.FC<{ prices?: Record<string, string> }> = ({ prices }) => {
-  const [autoRenew, setAutoRenew] = useState(true);
   const priceFor = (id: string) => prices?.[id] || internationalPriceLabel({ planId: id });
+  const offer = checkoutOffer(priceFor('pro'));
+  const [autoRenew, setAutoRenew] = useState(false);
 
   // Current plan mock
   const currentPlan = 'free';
@@ -194,7 +133,7 @@ const BillingPage: React.FC<{ prices?: Record<string, string> }> = ({ prices }) 
             </div>
             <div className="flex items-center gap-3">
               <span className="text-[12px] text-[var(--text-secondary)]">Auto-renew</span>
-              <Switch checked={autoRenew} onChange={setAutoRenew} />
+              <Switch checked={autoRenew && !offer.disabled} onChange={setAutoRenew} disabled={offer.disabled} />
             </div>
           </div>
 
@@ -300,7 +239,7 @@ const BillingPage: React.FC<{ prices?: Record<string, string> }> = ({ prices }) 
                 <span className="text-[14px] font-semibold text-[var(--text-primary)]">Credit Card</span>
                 <Badge color="info">Stripe</Badge>
               </div>
-              <StripeCardForm />
+              {offer.disabled ? <CheckoutClosedNote /> : null}
 
               {/* Tax note */}
               <div className="mt-4 p-3 rounded-[var(--radius-md)] bg-[var(--bg-secondary)] border border-[var(--border-default)]">
@@ -344,11 +283,11 @@ const BillingPage: React.FC<{ prices?: Record<string, string> }> = ({ prices }) 
                   <span className="text-[20px] font-bold font-mono text-[var(--color-brand-500)]">{priceFor('pro')}</span>
                 </div>
                 <p className="text-[10px] text-[var(--text-tertiary)] pt-1">
-                  Renews automatically on your next billing date. Cancel anytime.
+                  {offer.renewal}
                 </p>
               </div>
-              <Button variant="primary" fullWidth size="lg" className="mt-4">
-                Subscribe with Stripe
+              <Button variant="primary" fullWidth size="lg" className="mt-4" disabled={offer.disabled}>
+                {offer.button}
               </Button>
             </div>
           </div>
