@@ -211,7 +211,14 @@ def _grounded_prompt(base_prompt: str, hits: list, market: str, style: Optional[
     return base_prompt + head + "\n" + "\n".join(lines) + note
 
 
+def _hit_is_expired(hit) -> bool:
+    status = str((getattr(hit, "metadata", None) or {}).get("status") or "")
+    return status in {"失效", "已失效"}
+
+
 def _grounding(hits: list, status: Optional[str] = None) -> dict:
+    if status is None and hits and all(_hit_is_expired(hit) for hit in hits):
+        status = "expired"
     return {"status": status or ("sourced" if hits else "no_source"), "source_count": len(hits)}
 
 
@@ -498,11 +505,14 @@ def _library_stand_in(message: str, hits: list, market: str, style: Optional[str
             md = hit.metadata or {}
             typed = " ".join(date_lines(md, "en" if english else "zh"))
             excerpt = excerpt_of(getattr(hit, "content", None) or md.get("content") or md.get("text"))
+            limit = md.get("excerpt_limit") or ""
             block = f"[S{index}] {hit.title}"
             if typed:
                 block += f"\n{typed}"
             if excerpt:
-                block += f"\n{excerpt}"
+                block += ("\n原文节选：" if not english else "\nExcerpt: ") + excerpt
+            if limit:
+                block += "\n" + str(limit)
             rows.append(block)
         answer = "\n".join(rows)
     shown, expired = _finish_answer(answer, hits, market, query=message)
