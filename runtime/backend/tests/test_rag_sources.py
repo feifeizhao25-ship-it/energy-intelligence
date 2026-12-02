@@ -53,6 +53,7 @@ def test_registry_validate_flags_missing_provenance_fields():
         assert any(f"missing required field {field}" in p for p in problems)
 
 
+@pytest.mark.usefixtures("library_clock_inside_review_window")
 def test_search_metadata_surfaces_literature_provenance():
     hits = RAGService().search("光伏并网", top_k=10, market="cn").hits
     assert hits
@@ -147,6 +148,7 @@ def test_verification_flag_single_source_without_corroboration():
     assert verification_status({"corroborated_by": []}) == "single_source"
 
 
+@pytest.mark.usefixtures("library_clock_inside_review_window")
 def test_search_metadata_exposes_verification():
     hits = RAGService().search("光伏并网", top_k=10, market="cn").hits
     assert hits

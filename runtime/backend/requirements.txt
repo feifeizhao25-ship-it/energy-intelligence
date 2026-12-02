@@ -16,7 +16,8 @@ passlib[bcrypt]==1.7.4
 pydantic-settings==2.4.0
 pydantic==2.13.4
 PyYAML==6.0.2
-pypdf
+# 7.2.0 抽不出报告目录页的页码（2026-11-25 绿构建是 7.1.1）。
+pypdf==7.1.1
 pytest-asyncio==1.4.0
 pytest==9.0.3
 PyJWT[crypto]==2.15.1

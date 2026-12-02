@@ -106,6 +106,7 @@ def test_rescue_returns_lexical_when_query_embedding_fails(monkeypatch):
     assert VR.rescue("q", live, lambda: [_hit("a")], [], str) == live
 
 
+@pytest.mark.usefixtures("library_clock_inside_review_window")
 def test_coverage_floor_override_gives_superset():
     query = "光伏电站设计的时候阵列之间要留多宽的间距？"
     live = {h.source_id for h in aa._RAG_SERVICE.search(query, top_k=10, market="cn").hits}
