@@ -12,6 +12,7 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Card, Switch } from '@energy-intelligence/ui-web';
 import GlobalShell from '../GlobalShell';
+import RegionUnitsCard from '../RegionUnitsCard';
 
 const STORAGE_KEY = 'energyiq.settings.v1';
 
@@ -130,6 +131,8 @@ const SettingsPage: React.FC = () => {
             </p>
           </div>
         </Card>
+
+        <RegionUnitsCard />
 
         <Card title="Role and focus" padding="lg">
           <div className="space-y-3">
