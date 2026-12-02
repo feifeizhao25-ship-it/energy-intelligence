@@ -36,10 +36,10 @@ interface Message {
 }
 
 const quickPrompts = [
-    { icon: '☀️', text: '分析我的光伏项目收益', category: '收益分析' },
-    { icon: '🔋', text: '储能系统容量配置建议', category: '系统设计' },
-    { icon: '🌍', text: '最新新能源政策解读', category: '政策咨询' },
-    { icon: '📊', text: '对比不同组件的性价比', category: '设备选型' },
+    { icon: '', text: '分析我的光伏项目收益', category: '收益分析' },
+    { icon: '', text: '储能系统容量配置建议', category: '系统设计' },
+    { icon: '', text: '最新新能源政策解读', category: '政策咨询' },
+    { icon: '', text: '对比不同组件的性价比', category: '设备选型' },
 ];
 
 const knowledgeCards = [
@@ -51,12 +51,12 @@ const knowledgeCards = [
     {
         title: '双面组件',
         color: 'purple',
-        desc: '利用背面接收地面反射光进行发电的光伏组件。在沙漠等高反射率场景下，发电增益可达 10%-25%。',
+        desc: '利用背面接收地面反射光进行发电的光伏组件。增益幅度取决于反射率和安装方式，这里不写没有出处的百分比。',
     },
     {
         title: '跟踪支架',
         color: 'orange',
-        desc: '通过实时调整组件角度以追踪太阳位置，增加直射辐射接收量。可提升 15%-20% 发电量。',
+        desc: '通过调整组件角度追踪太阳位置，增加直射辐射接收量。提升幅度需按项目测算，这里不写没有出处的百分比。',
     },
 ];
 
@@ -66,7 +66,7 @@ export default function AssistantPage() {
         {
             id: '1',
             role: 'assistant',
-            content: '您好！我是新能源智库 AI 专家 🌱\n\n我可以帮您：\n• 光伏/风电/储能项目收益测算\n• 技术方案对比与优化建议\n• 政策解读与补贴咨询\n• 设备选型与性价比分析\n\n请告诉我您的需求，或选择下方快捷问题开始对话。',
+            content: '您好！我是新能源智库 AI 专家。\n\n我可以帮您：\n• 光伏/风电/储能项目收益测算\n• 技术方案对比与优化建议\n• 政策解读与补贴咨询\n• 设备选型与性价比分析\n\n请告诉我您的需求，或选择下方快捷问题开始对话。',
             timestamp: new Date(),
         }
     ]);
@@ -227,8 +227,8 @@ export default function AssistantPage() {
                             </div>
                         </div>
                         <div className="flex gap-2">
-                            <button type="button" className="rounded-lg border border-border-dark px-3 py-2 text-xs" onClick={() => fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'thumbs_down', text: '回答无用' }) })}>回答无用</button>
-                            <button type="button" className="rounded-lg border border-border-dark px-3 py-2 text-xs" onClick={() => fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'low_rating', rating: 1, text: '低分' }) })}>低分</button>
+                            <button type="button" className="rounded-lg border border-border-dark px-3 py-2 text-xs" onClick={() => fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'helpful', text: '有帮助' }) })}>有帮助</button>
+                            <button type="button" className="rounded-lg border border-border-dark px-3 py-2 text-xs" onClick={() => fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'not_helpful', text: '没帮助' }) })}>没帮助</button>
                         </div>
                     </div>
                 </div>
@@ -244,7 +244,7 @@ export default function AssistantPage() {
                                         onClick={() => handleSend(prompt.text)}
                                         className="p-4 rounded-2xl bg-surface-dark border border-border-dark hover:border-primary/50 text-left transition-all group"
                                     >
-                                        <div className="text-2xl mb-2">{prompt.icon}</div>
+                                        {prompt.icon ? <div className="text-2xl mb-2">{prompt.icon}</div> : null}
                                         <p className="text-sm font-medium text-white group-hover:text-primary transition-colors">{prompt.text}</p>
                                         <p className="text-xs text-text-secondary mt-1">{prompt.category}</p>
                                     </button>

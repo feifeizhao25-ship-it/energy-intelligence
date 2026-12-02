@@ -70,7 +70,7 @@ export default function LocationDetail({ location, onClose }: LocationDetailProp
             <div className="p-4 border-b border-gray-700 flex justify-between items-start sticky top-0 bg-gray-800/95 z-10">
                 <div>
                     <h2 className="text-lg font-bold flex items-center gap-2">
-                        📍 {location.name}
+                         {location.name}
                     </h2>
                     <p className="text-xs text-gray-400 mt-1">
                         {location.lat.toFixed(3)}°N, {location.lng.toFixed(3)}°E | 海拔 待定
@@ -123,7 +123,7 @@ export default function LocationDetail({ location, onClose }: LocationDetailProp
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <p className="text-xs text-gray-400">年总辐照量 (GHI)</p>
+                                    <p className="text-xs text-gray-400">年总水平辐照量</p>
                                     <p className="text-xl font-bold">{Math.round(solar.annual.ghi)} <span className="text-xs font-normal text-gray-400">kWh/m²</span></p>
                                 </div>
                                 <div>
