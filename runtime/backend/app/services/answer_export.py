@@ -51,10 +51,10 @@ def render_answer_file(record: Dict[str, Any], kind: str) -> bytes:
     body = "\n\n".join(line for line in lines if line)
     if kind == "docx":
         return _docx(title, body)
-    return _pdf(title, body, lang)
+    return _pdf(title, body, lang, watermark=bool(record.get("watermark")))
 
 
-def _pdf(title: str, body: str, lang: str) -> bytes:
+def _pdf(title: str, body: str, lang: str, watermark: bool = False) -> bytes:
     from reportlab.lib.pagesizes import A4, letter
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import mm
@@ -85,7 +85,15 @@ def _pdf(title: str, body: str, lang: str) -> bytes:
 
     def footer(canvas, document):
         canvas.saveState()
-        canvas.setFont("Helvetica", 8)
+        if watermark:
+            canvas.saveState()
+            canvas.setFillColorRGB(0.65, 0.65, 0.65)
+            canvas.setFont(font if lang != "en" else "Helvetica", 28)
+            canvas.translate(pagesize[0] / 2, pagesize[1] / 2)
+            canvas.rotate(32)
+            canvas.drawCentredString(0, 0, "EVALUATION COPY" if lang == "en" else "免费档水印")
+            canvas.restoreState()
+        canvas.setFont(font if lang != "en" else "Helvetica", 8)
         label = f"Page {document.page}" if lang == "en" else f"第 {document.page} 页"
         canvas.drawCentredString(pagesize[0] / 2, 10 * mm, label)
         canvas.restoreState()
