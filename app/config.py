@@ -5,10 +5,10 @@
 import os
 import warnings
 from functools import lru_cache
-from typing import List, Optional, Dict, Union
+from typing import Annotated, List, Optional, Dict, Union
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 _DEVELOPMENT_SECRET = "dev-secret-key-must-be-at-least-32-chars-long-for-security"
 _KNOWN_UNSAFE_SECRETS = {
@@ -148,7 +148,7 @@ class Settings(BaseSettings):
     REDIS_URL: str = Field(default="redis://localhost:6379/0")
     
     # CORS
-    CORS_ORIGINS: List[str] = Field(default=["http://localhost:3000", "http://localhost:3005"])
+    CORS_ORIGINS: Annotated[List[str], NoDecode] = Field(default=["http://localhost:3000", "http://localhost:3005"])
     
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
