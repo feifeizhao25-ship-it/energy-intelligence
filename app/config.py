@@ -2,13 +2,26 @@
 配置管理 - 支持多环境
 """
 
+import json
 import os
 import warnings
 from functools import lru_cache
-from typing import Annotated, List, Optional, Dict, Union
+from typing import List, Optional, Dict, Union
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def __normalize_cors_env():
+    """逗号分隔的 CORS_ORIGINS env 值转 JSON 数组 (pydantic-settings 复杂类型要求 JSON 语法)"""
+    raw = os.environ.get("CORS_ORIGINS")
+    if raw and not raw.strip().startswith("["):
+        os.environ["CORS_ORIGINS"] = json.dumps(
+            [o.strip() for o in raw.split(",") if o.strip()]
+        )
+
+
+__normalize_cors_env()
 
 _DEVELOPMENT_SECRET = "dev-secret-key-must-be-at-least-32-chars-long-for-security"
 _KNOWN_UNSAFE_SECRETS = {
@@ -148,7 +161,7 @@ class Settings(BaseSettings):
     REDIS_URL: str = Field(default="redis://localhost:6379/0")
     
     # CORS
-    CORS_ORIGINS: Annotated[List[str], NoDecode] = Field(default=["http://localhost:3000", "http://localhost:3005"])
+    CORS_ORIGINS: List[str] = Field(default=["http://localhost:3000", "http://localhost:3005"])
     
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
