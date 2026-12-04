@@ -9,6 +9,7 @@ import '../../widgets/photo_widgets.dart';
 import '../library/energy_library.dart';
 import 'plan_usage_screen.dart';
 import '../../widgets/reading_column.dart';
+import '../../config/build_info.dart';
 
 /// Account screen. Every row does what it says: the profile is read from the server, export fetches the real
 /// data copy, delete calls the account-deletion API and signing out clears the stored token.
@@ -164,8 +165,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _tile(Icons.delete_forever_outlined, '删除账号', '永久删除账号及全部数据', const Key('deleteAccount'), _delete, danger: true),
             const EnergyLibraryEntry(),
             const Divider(height: 28),
-            _tile(Icons.info_outline, '关于', null, const Key('about'), () {
-              showAboutDialog(context: context, applicationName: '新能源智库', applicationLegalese: '测算结果依赖输入参数与数据来源，仅供参考，不构成投资或工程决策依据。');
+            _tile(Icons.info_outline, '关于', BuildInfo.label, const Key('about'), () {
+              showAboutDialog(context: context, applicationName: '新能源智库', applicationVersion: BuildInfo.label, applicationLegalese: '测算结果依赖输入参数与数据来源，仅供参考，不构成投资或工程决策依据。');
             }),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),

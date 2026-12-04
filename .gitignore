@@ -53,3 +53,6 @@ runtime/backend/data/improvement/proposals.jsonl
 runtime/backend/data/improvement/latest_metrics.json
 *.tsbuildinfo
 **/android/build/
+
+# scripts/release_build.sh 产物
+release-out/

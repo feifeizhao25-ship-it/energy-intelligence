@@ -21,10 +21,7 @@ class ApiService {
   static final _client = http.Client();
   static const _secureStorage = FlutterSecureStorage();
   static String? _token;
-  static String _baseUrl = const String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'https://energy-iq.app',
-  );
+  static String _baseUrl = const String.fromEnvironment('API_BASE_URL');
 
   /// Initialize with region — call from main() before runApp
   static Future<void> init({String region = 'CN'}) async {
