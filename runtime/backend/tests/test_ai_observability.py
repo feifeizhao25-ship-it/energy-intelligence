@@ -44,6 +44,8 @@ async def test_openrouter_circuit_opens_after_consecutive_failures(monkeypatch):
     monkeypatch.setattr(settings, "OPENROUTER_API_KEY", "test-key")
     monkeypatch.setattr(settings, "OPENROUTER_CIRCUIT_FAILURES", 2)
     monkeypatch.setattr(settings, "OPENROUTER_CIRCUIT_COOLDOWN_SECONDS", 60)
+    monkeypatch.setattr(settings, "AI_MAX_RETRIES", 3)
+    monkeypatch.setattr(settings, "AI_RETRY_BACKOFF_SECONDS", 0.0)
     assistant = AIAssistant()
     create = AsyncMock(side_effect=RuntimeError("provider unavailable"))
     assistant.openai_client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
@@ -54,7 +56,8 @@ async def test_openrouter_circuit_opens_after_consecutive_failures(monkeypatch):
         await assistant.chat_openai_with_metadata("问题2", "系统指令", market="global")
     with pytest.raises(RuntimeError, match="circuit is open"):
         await assistant.chat_openai_with_metadata("问题3", "系统指令", market="global")
-    assert create.await_count == 2
+    # 每个用户请求先重试 3 次（共 4 次调用）再计一次熔断失败；熔断打开后不再调用上游
+    assert create.await_count == 2 * 4
 
 
 @pytest.mark.asyncio
