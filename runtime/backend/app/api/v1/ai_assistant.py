@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.core.dependencies import get_current_user_id
 from app.core.database import get_db
-from app.services.ai_service import ai_assistant
+from app.services.ai_service import MODEL_UNAVAILABLE, PROVIDER_NOT_CONFIGURED, ai_assistant
 from uuid import uuid4
 
 from app.core.subscription import (
@@ -331,6 +331,16 @@ def _ai_unavailable(market: str) -> str:
     return "The AI service is temporarily unavailable. Please try again later." if market == "global" else "AI 服务暂时不可用，请稍后重试"
 
 
+def _model_failure(error: Exception, market: str) -> HTTPException:
+    """模型失败统一返回 503 + {error: 错误码, message: 用户文案}，不再用 2xx 包着失败。
+
+    错误码来自 ai_service：MODEL_UNAVAILABLE（重试后仍失败）、PROVIDER_REJECTED（上游拒绝，不重试）、
+    PROVIDER_NOT_CONFIGURED、CIRCUIT_OPEN。未带码的旧异常按 MODEL_UNAVAILABLE。
+    """
+    code = getattr(error, "code", None) or MODEL_UNAVAILABLE
+    return HTTPException(status_code=503, detail={"error": code, "message": _ai_unavailable(market)})
+
+
 class MobileChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4000)
     # plain = everyday words with jargon explained, pro = technical wording. Default: plain (cn) / pro (global).
@@ -437,14 +447,33 @@ async def chat(
     prompt = _grounded_prompt(SYSTEM_PROMPT if market == "global" else CN_SYSTEM_PROMPT, hits, market, style, query=message)
     sources = _evidence_for("", hits, market)["sources"]
 
+    # 先取到第一段正文再返回 200：模型在出字前失败（含重试后仍失败、空正文）时直接回 503 + 错误码，
+    # 不再先回 200 再给一个只有 [DONE] 的空流。
+    model_stream = ai_assistant.stream_openai(message, prompt, market=market)
+    try:
+        first_chunk = await model_stream.__anext__()
+    except StopAsyncIteration:
+        first_chunk = ""
+    except RuntimeError as error:
+        raise _model_failure(error, market) from error
+    if not first_chunk:
+        raise HTTPException(status_code=503, detail={"error": MODEL_UNAVAILABLE, "message": _ai_unavailable(market)})
+
     async def stream():
         # 先下发本次回答所依据的来源，前端可按 [S1] 编号渲染引用
         yield f"data: {json.dumps({'sources': sources}, ensure_ascii=False)}\n\n"
         # 底线过滤必须在下发前完成: 流式分片可能把禁词切开, 故先缓冲整段再过滤下发
-        chunks = []
-        async for chunk in ai_assistant.stream_openai(message, prompt, market=market):
-            if chunk:
-                chunks.append(chunk)
+        chunks = [first_chunk]
+        try:
+            async for chunk in model_stream:
+                if chunk:
+                    chunks.append(chunk)
+        except RuntimeError as error:
+            # 已经开始下发后中断：给出错误事件，不下发半截回答，不扣额度
+            code = getattr(error, "code", None) or MODEL_UNAVAILABLE
+            yield f"data: {json.dumps({'error': code, 'message': _ai_unavailable(market)}, ensure_ascii=False)}\n\n"
+            yield "data: [DONE]\n\n"
+            return
         full = _scrub_citations(enforce_bottom_line("".join(chunks), market=market), len(hits))
         if full:
             structured = _structured(_lead_with_reverification(full, message, market, bool(hits)), hits, market, style)
@@ -615,7 +644,8 @@ async def chat_json(
         try:
             result = await ai_assistant.chat_openai_with_metadata(body.message, prompt, market=market)
         except RuntimeError as error:
-            if "not configured" not in str(error).lower():
+            not_configured = getattr(error, "code", None) == PROVIDER_NOT_CONFIGURED or "not configured" in str(error).lower()
+            if not not_configured:
                 raise
             message, evidence, expired = _library_stand_in(body.message, hits, market, body.style)
             meta = {"stand_in": "library_only", "model_called": False, "provider": None, "model": None}
@@ -633,7 +663,7 @@ async def chat_json(
     except BudgetExceeded as error:
         raise HTTPException(status_code=429, detail={"error": "PRODUCT_BUDGET_EXCEEDED", "message": public_message("E_QUOTA", market)}) from error
     except RuntimeError as error:
-        raise HTTPException(status_code=503, detail=_ai_unavailable(market)) from error
+        raise _model_failure(error, market) from error
     await consume_ai_quota(user, db)
     _charge_cn(user_id, market)
     message = _scrub_citations(enforce_bottom_line(result["content"], market=market), len(hits))
@@ -685,7 +715,7 @@ async def analyze(
     except BudgetExceeded as error:
         raise HTTPException(status_code=429, detail={"error": "PRODUCT_BUDGET_EXCEEDED", "message": public_message("E_QUOTA", market)}) from error
     except RuntimeError as error:
-        raise HTTPException(status_code=503, detail=_ai_unavailable(market)) from error
+        raise _model_failure(error, market) from error
     await consume_ai_quota(user, db)
     _charge_cn(user_id, market)
     analysis, expired = _finish_answer(enforce_bottom_line(result["content"], market=market), hits, market, query=query)
@@ -892,7 +922,7 @@ async def ask(
     except BudgetExceeded as error:
         raise HTTPException(status_code=429, detail={"error": "PRODUCT_BUDGET_EXCEEDED", "message": public_message("E_QUOTA", market)}) from error
     except RuntimeError as error:
-        raise HTTPException(status_code=503, detail=_ai_unavailable(market)) from error
+        raise _model_failure(error, market) from error
     _charge_cn(user_id, market)
     answer = _scrub_citations(enforce_bottom_line(result["content"], market=market), len(hits))
     structured = _structured(_lead_with_reverification(answer, body.query, market, bool(hits)), hits, market, body.style)
