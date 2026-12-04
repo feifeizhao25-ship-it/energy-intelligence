@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Release builds merge only src/main; INTERNET declared in debug/profile alone leaves the store build offline (sign-in, policy library and calculations all fail). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Voice input fills the assistant composer. Recognition prefers on-device speech. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
