@@ -14,6 +14,7 @@ permissions:
 jobs:
   confirmation:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Require exact production confirmation
         run: test "${{ inputs.confirm_production }}" = "DEPLOY"
