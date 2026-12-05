@@ -376,8 +376,13 @@ class SmsLoginBody(BaseModel):
 
 
 @router.get("/signup-source")
-async def signup_source():
-    """注册来源题「从哪知道我们」的选项。开关关闭时 enabled=false、options 为空。不读任何用户信息。"""
+async def signup_source(request: Request):
+    """注册来源题「从哪知道我们」的选项。开关关闭时 enabled=false、options 为空。不读任何用户信息。
+    这是国内版的题目；国际版（G-I1）一律 enabled=false，不返回中文题干。"""
+    from app.core.market import request_market
+
+    if request_market(request) == "global":
+        return {"enabled": False, "question": "", "options": [], "skippable": True}
     return signup_source_options()
 
 

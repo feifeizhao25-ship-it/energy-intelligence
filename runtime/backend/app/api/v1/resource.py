@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,9 +18,15 @@ router = APIRouter(prefix="/resource")
 
 
 @router.get("/map-tiles")
-async def resource_map_tiles():
-    """国内底图是否可显示。密钥只从环境变量读取，响应里不出现。"""
-    return public_map_status()
+async def resource_map_tiles(request: Request):
+    """国内底图是否可显示。密钥只从环境变量读取，响应里不出现。国际版（G-I1）标签用英文。"""
+    from app.core.market import request_market
+
+    body = public_map_status()
+    if request_market(request) == "global":
+        approval = body.get("approval_no") or ""
+        body["approval_label"] = f"Map approval no. {approval}" if approval else "Map approval number not configured"
+    return body
 
 
 async def _owned_project_id(
