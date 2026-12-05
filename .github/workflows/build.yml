@@ -8,30 +8,83 @@ name: Build Pipeline
 permissions:
   contents: read
 
+# 镜像发布改为只能手动触发（2026-12）：
+#   * 不再因 push main / develop / v* 标签或 workflow_run 自动往 GHCR 推镜像
+#     （原 workflow_run 监听的 "Test Pipeline" 仓库里并不存在，是无效触发）。
+#   * 手动：Actions → Build Pipeline → Run workflow，confirm 输入 publish。
+#   * PR 阶段只做 web-global 镜像的「只构建、不推送、不登录」检查（push: false）。
 concurrency:
   group: energy-build-${{ github.ref }}
-  cancel-in-progress: true
+  # 手动发布不被后到的运行取消；PR 检查可以被新提交取消
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 on:
-  push:
-    branches: [main, develop]
-    tags: ['v*']
-  workflow_run:
-    workflows: ["Test Pipeline"]
-    types:
-      - completed
-    branches: [main, develop]
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: '请输入 publish 以确认：将构建并推送镜像到 GHCR（backend+api 同一镜像两个名字 / web-cn / web-global）'
+        required: true
+        type: string
+  pull_request:
+    branches: [main]
+    paths:
+      - 'web-global/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/build.yml'
 
 env:
   REGISTRY: ghcr.io
   IMAGE_PREFIX: ${{ github.repository }}
 
 jobs:
+  # 手动发布前的确认闸：confirm 必须等于 publish，否则整条流水线中止，不构建、不推送。
+  confirm:
+    name: Confirm intentional publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    steps:
+      - name: Require confirm=publish
+        env:
+          CONFIRM: ${{ github.event.inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "publish" ]; then
+            echo "::error::请将 confirm 输入填为 publish 后再运行。当前值不是 publish，已中止，未构建、未推送任何镜像。"
+            exit 1
+          fi
+
+  # PR 检查：web-global 镜像只构建不推送（push: false，不登录仓库，单架构）。
+  # web-cn 镜像已由 web-prod-build.yml 在 PR 上构建并冒烟；backend 镜像已由 security-gate.yml 的 Trivy 在 PR 上构建。
+  web-global-image-check:
+    name: Web Global image build check (no push)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Web Global image (push disabled)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./web-global/Dockerfile
+          push: false
+          tags: web-global:pr-check
+          cache-from: type=gha
+          platforms: linux/amd64
+
   build-backend:
-    name: Build Python Backend Image
+    name: Build Python Backend Image (tagged as backend and api)
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'push' }}
+    needs: confirm
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     permissions:
       contents: read
       packages: write
@@ -49,11 +102,16 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # backend 与 api 两个镜像名同一个构建上下文（./runtime/backend）、同一组 build-contexts、
+      # 没有 build-args，产物完全一样；只构建一次，用两个镜像名各打一套相同的标签后一起推送。
+      # 镜像名（.../backend 和 .../api）、标签规则、平台都不变，消费方不受影响。
       - name: Extract metadata
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/backend
+          images: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/backend
+            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/api
           tags: |
             type=ref,event=branch
             type=ref,event=pr
@@ -61,7 +119,7 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=sha,prefix=,suffix=,format=short
 
-      - name: Build and push Python backend image
+      - name: Build once and push to both backend and api names
         uses: docker/build-push-action@v5
         with:
           context: ./runtime/backend
@@ -76,58 +134,12 @@ jobs:
           cache-to: type=gha,mode=max
           platforms: linux/amd64,linux/arm64
 
-  build-apps-api:
-    name: Build Node.js API Image
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'push' }}
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Login to Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/api
-          tags: |
-            type=ref,event=branch
-            type=ref,event=pr
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha,prefix=,suffix=,format=short
-
-      - name: Build and push Node.js API image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./runtime/backend
-          build-contexts: |
-            services=./runtime/services
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          platforms: linux/amd64,linux/arm64
-
   build-web-cn:
     name: Build Web CN Image
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'push' }}
+    needs: confirm
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     permissions:
       contents: read
       packages: write
@@ -180,7 +192,8 @@ jobs:
     name: Build Web Global Image
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'push' }}
+    needs: confirm
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     permissions:
       contents: read
       packages: write
@@ -225,7 +238,8 @@ jobs:
     name: Security Scan
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: [build-backend, build-apps-api, build-web-cn, build-web-global]
+    needs: [build-backend, build-web-cn, build-web-global]
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     permissions:
       contents: read
       security-events: write
