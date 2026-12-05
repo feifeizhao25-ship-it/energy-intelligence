@@ -88,6 +88,7 @@ jobs:
   build-and-push:
     needs: test
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     # checkov:skip=CKV2_GHA_1: package publishing requires only packages:write; all other scopes remain read-only.
     permissions:
       contents: read
@@ -159,6 +160,7 @@ jobs:
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     environment: production
     steps:
     - uses: actions/checkout@v4
