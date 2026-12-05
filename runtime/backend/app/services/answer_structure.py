@@ -71,6 +71,40 @@ def extract_headline(text: str) -> tuple:
     return _CITE.sub("", _first_sentence(text)).strip(), (text or "").strip()
 
 
+_LABEL_MAX = 24
+_LABEL_MAX_EN = 40
+_LABEL_TAIL_EN = re.compile(r"(?:\s+(?:is|are|was|were|of|at|to|by|about|around|roughly|approximately|nearly|reaches|reached|be))+$", re.I)
+_LABEL_TAIL_ZH = re.compile(r"(?:约为|达到|约|为|是|达|在)+$")
+
+
+def _number_label(prefix: str) -> str:
+    """The words before a number, shortened without cutting a word in half (P1-14d).
+
+    It used to keep the last 24 characters, so labels read like "lectricity facilities is".
+    Now: keep the last clause; for Latin text keep whole words up to 40 characters; drop a
+    trailing "is / of about" or 「为 / 约」.
+    """
+    label = (prefix or "").strip(" ，,：:；;（()）")
+    if len(label) > _LABEL_MAX:
+        tail = re.split(r"[，,；;：:（(]", label)[-1].strip()
+        if tail:
+            label = tail
+    if re.search(r"[A-Za-z]", label) and not re.search(r"[\u4e00-\u9fff]", label):
+        label = _LABEL_TAIL_EN.sub("", label).strip()
+        if len(label) > _LABEL_MAX_EN:
+            words, kept = label.split(), []
+            for word in reversed(words):
+                if kept and len(" ".join([word] + kept)) > _LABEL_MAX_EN:
+                    break
+                kept.insert(0, word)
+            label = " ".join(kept)
+    else:
+        label = _LABEL_TAIL_ZH.sub("", label).strip()
+        if len(label) > _LABEL_MAX:
+            label = label[-_LABEL_MAX:]
+    return label.strip(" ，,：:；;（()）")
+
+
 def extract_key_numbers(text: str, limit: int = 4) -> List[Dict[str, str]]:
     out: List[Dict[str, str]] = []
     seen = set()
@@ -79,8 +113,7 @@ def extract_key_numbers(text: str, limit: int = 4) -> List[Dict[str, str]]:
             value = f"{m.group('num')}{'' if m.group('unit') in ('%', '$') else ' '}{m.group('unit')}".strip()
             if value in seen:
                 continue
-            label = sentence[: m.start()].strip(" ，,：:；;（()）")
-            label = label[-24:].strip() if len(label) > 24 else label
+            label = _number_label(sentence[: m.start()])
             out.append({"value": value, "label": label})
             seen.add(value)
             if len(out) >= limit:
