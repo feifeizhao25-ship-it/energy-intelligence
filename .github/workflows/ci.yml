@@ -195,6 +195,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # playwright.config.ts 的 webServer 会在 runtime/web 里执行 `npm run dev`，需要先装它自己的依赖
+      - name: Install CN web dependencies
+        working-directory: runtime/web
+        run: npm ci
+
       - name: Install Playwright browsers (chromium)
         run: pnpm exec playwright install --with-deps chromium
 
