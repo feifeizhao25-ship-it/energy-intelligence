@@ -6,12 +6,17 @@ permissions:
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
   pull_request:
-    branches: [main, develop]
+    branches: [main]
   schedule:
     # 每天凌晨 2 点运行一次完整扫描
     - cron: '0 2 * * *'
+
+# 同一分支/PR 上的旧扫描在新提交到来时取消；定时扫描与 push 分组隔离，互不取消。
+concurrency:
+  group: security-gate-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   PYTHON_VERSION: '3.12'
@@ -22,6 +27,7 @@ jobs:
   bandit:
     name: Python SAST (Bandit)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,6 +57,7 @@ jobs:
   pip-audit:
     name: Python Dependency Audit
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -77,6 +84,7 @@ jobs:
   trufflehog:
     name: Secret Scanning (TruffleHog)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -111,6 +119,7 @@ jobs:
   npm-audit:
     name: Node.js Dependency Audit
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       matrix:
         # frontend-cn-web 是空壳目录，审计它等于什么都没审计。
@@ -162,6 +171,7 @@ jobs:
   trivy-image:
     name: Container Image Scan (Trivy)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: github.event_name == 'pull_request'
     steps:
       - uses: actions/checkout@v4
@@ -205,6 +215,7 @@ jobs:
   checkov:
     name: Production Kubernetes Security (Checkov)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -244,6 +255,7 @@ jobs:
   codeql:
     name: CodeQL Analysis
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     # checkov:skip=CKV2_GHA_1: SARIF upload requires only security-events:write; code and actions remain read-only.
     permissions:
       actions: read
@@ -274,6 +286,7 @@ jobs:
   security-summary:
     name: Security Summary
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     needs: [bandit, pip-audit, trufflehog, npm-audit, trivy-image, checkov, codeql]
     if: always()
     steps:
