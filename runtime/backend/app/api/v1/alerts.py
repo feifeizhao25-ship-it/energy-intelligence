@@ -6,7 +6,9 @@ There is no price-alert table, so the price section says so instead of inventing
 """
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+
+from app.core.market import request_market
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,6 +24,8 @@ from app.models.product_usage import PolicyAlertSubscription
 router = APIRouter(prefix="/alerts")
 
 _PRICE_UNAVAILABLE = "没有电价提醒数据源，不生成价格告警"
+# G-I1: the international app must not receive Chinese text.
+_PRICE_UNAVAILABLE_EN = "No electricity price feed is connected, so no price alerts are generated."
 
 
 class PolicySubscriptionCreate(BaseModel):
@@ -57,6 +61,7 @@ def _rule_payload(row: AlertRule) -> dict:
 
 @router.get("")
 async def list_alerts(
+    request: Request,
     user_id: str = Depends(get_current_user_id),
     db: AsyncSession = Depends(get_db),
 ):
@@ -90,7 +95,7 @@ async def list_alerts(
                 "acknowledged_at": event.acknowledged_at.isoformat() if event.acknowledged_at else None,
             } for event in events],
         },
-        "price": {"available": False, "reason": _PRICE_UNAVAILABLE},
+        "price": {"available": False, "reason": _PRICE_UNAVAILABLE_EN if request_market(request) == "global" else _PRICE_UNAVAILABLE},
     }
 
 
