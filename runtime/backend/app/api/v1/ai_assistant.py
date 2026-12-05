@@ -57,13 +57,31 @@ def _llm_configured() -> bool:
     return bool(settings.DEEPSEEK_API_KEY or settings.DASHSCOPE_API_KEY or settings.GLM_API_KEY)
 
 
+# 诊断报告 P1-03b / G-D1：资料库里没有一条经人工复核，「机器摘录、未经人工复核」的条目却作为
+# 依据展示给普通用户。开关 RAG_HIDE_UNREVIEWED_SOURCES=1 时，只用经人工核读的条目
+# （evidence_status 不在下面集合里）作回答依据，未复核条目不出现在用户可见的回答和来源里。
+# 打开后政策问答多数会变成「资料库暂无来源」，所以默认关，由主人决定何时打开（与 Q01 同样的保守做法）。
+UNREVIEWED_EVIDENCE = frozenset({"auto_extracted", "legacy_unreviewed", "pending"})
+
+
+def _hide_unreviewed() -> bool:
+    import os
+    return os.getenv("RAG_HIDE_UNREVIEWED_SOURCES", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _reviewed_only(hits: list) -> list:
+    if not _hide_unreviewed():
+        return list(hits)
+    return [h for h in hits if (getattr(h, "metadata", None) or {}).get("evidence_status") not in UNREVIEWED_EVIDENCE]
+
+
 def _retrieve(query: str, market: str) -> list:
-    """先检索、后生成：只保留有词面命中、且未过期的来源；检索失败降级为空。"""
+    """先检索、后生成：只保留有词面命中、且未过期的来源（开关打开时再去掉未复核的）；检索失败降级为空。"""
     try:
-        hits = _RAG_SERVICE.search(query, top_k=3, market=market, exclude_stale=True).hits
+        found = _RAG_SERVICE.search(query, top_k=10 if _hide_unreviewed() else 3, market=market, exclude_stale=True).hits
     except Exception:
         return []
-    hits = [h for h in hits if h.score >= MIN_SOURCE_RELEVANCE]
+    hits = _reviewed_only([h for h in found if h.score >= MIN_SOURCE_RELEVANCE])[:3]
     from app.services import vector_rescue
     if market == "cn" and vector_rescue.enabled():
         # 本地向量补召回（默认关闭）：只在词面候选里重排/补召回，失败一律退回词面结果。
@@ -79,7 +97,7 @@ def _retrieve(query: str, market: str) -> list:
         except Exception:
             # 向量模型缺失、维度不对或检索抛错时保持词面结果，不把异常传给问答接口。
             hits = list(hits)
-    return hits
+    return _reviewed_only(hits)
 
 
 def _reverification_sentence(labels: list, market: str, has_other: bool) -> str:
