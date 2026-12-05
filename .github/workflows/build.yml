@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: '请输入 publish 以确认：将构建并推送镜像到 GHCR（backend / api / web-cn / web-global）'
+        description: '请输入 publish 以确认：将构建并推送镜像到 GHCR（backend+api 同一镜像两个名字 / web-cn / web-global）'
         required: true
         type: string
   pull_request:
@@ -80,7 +80,7 @@ jobs:
           platforms: linux/amd64
 
   build-backend:
-    name: Build Python Backend Image
+    name: Build Python Backend Image (tagged as backend and api)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     needs: confirm
@@ -102,11 +102,16 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # backend 与 api 两个镜像名同一个构建上下文（./runtime/backend）、同一组 build-contexts、
+      # 没有 build-args，产物完全一样；只构建一次，用两个镜像名各打一套相同的标签后一起推送。
+      # 镜像名（.../backend 和 .../api）、标签规则、平台都不变，消费方不受影响。
       - name: Extract metadata
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/backend
+          images: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/backend
+            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/api
           tags: |
             type=ref,event=branch
             type=ref,event=pr
@@ -114,60 +119,12 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=sha,prefix=,suffix=,format=short
 
-      - name: Build and push Python backend image
+      - name: Build once and push to both backend and api names
         uses: docker/build-push-action@v5
         with:
           context: ./runtime/backend
           # runtime/backend/Dockerfile 里 COPY --from=services 需要 compose
           # additional_contexts 的等价物：services 指向 runtime/services
-          build-contexts: |
-            services=./runtime/services
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          platforms: linux/amd64,linux/arm64
-
-  build-apps-api:
-    name: Build Node.js API Image
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    needs: confirm
-    if: ${{ github.event_name == 'workflow_dispatch' }}
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Login to Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/api
-          tags: |
-            type=ref,event=branch
-            type=ref,event=pr
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha,prefix=,suffix=,format=short
-
-      - name: Build and push Node.js API image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./runtime/backend
           build-contexts: |
             services=./runtime/services
           push: true
@@ -281,7 +238,7 @@ jobs:
     name: Security Scan
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: [build-backend, build-apps-api, build-web-cn, build-web-global]
+    needs: [build-backend, build-web-cn, build-web-global]
     if: ${{ github.event_name == 'workflow_dispatch' }}
     permissions:
       contents: read
