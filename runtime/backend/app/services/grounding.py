@@ -134,14 +134,41 @@ _COUNTRY_ALIASES = {
     "gb": "GB", "uk": "GB", "united kingdom": "GB", "great britain": "GB", "england": "GB",
     "au": "AU", "australia": "AU",
 }
+# Diagnosis report P1-14c: a user who asked about "Section 48E" and got no source was told to try
+# "Section 48E". Each hint is now (lead, examples, where to check); an example the question already
+# names is dropped, and when none is left the reply only points to the official publisher.
 _EXAMPLE_HINT = {
-    "US": 'Try naming the law, section or notice (for example "IRS Notice 2025-42" or "Section 48E"), or check the IRS or Treasury directly.',
-    "DE": 'Try naming the law and section (for example "EEG 2023, § 48" for the solar feed-in tariff), or check the Bundesnetzagentur or gesetze-im-internet.de directly.',
-    "GB": 'Try naming the scheme (for example "Smart Export Guarantee"), or check Ofgem or GOV.UK directly.',
-    "AU": 'Try naming the scheme (for example "Small-scale Renewable Energy Scheme"), or check the Clean Energy Regulator directly.',
-    "EU": 'Try naming the act (for example "Directive (EU) 2023/2413"), or check EUR-Lex directly.',
-    None: "Try naming the law or notice and the country it applies to, or check the official publisher directly.",
+    "US": ("Try naming the law, section or notice", ['"IRS Notice 2025-42"', '"Section 48E"'], "check the IRS or Treasury directly"),
+    "DE": ("Try naming the law and section", ['"EEG 2023, § 48" for the solar feed-in tariff'], "check the Bundesnetzagentur or gesetze-im-internet.de directly"),
+    "GB": ("Try naming the scheme", ['"Smart Export Guarantee"'], "check Ofgem or GOV.UK directly"),
+    "AU": ("Try naming the scheme", ['"Small-scale Renewable Energy Scheme"'], "check the Clean Energy Regulator directly"),
+    "EU": ("Try naming the act", ['"Directive (EU) 2023/2413"'], "check EUR-Lex directly"),
+    None: ("Try naming the law or notice and the country it applies to", [], "check the official publisher directly"),
 }
+
+_HINT_STOP = {"for", "the", "of", "and", "solar", "feed", "in", "tariff", "section", "notice", "irs", "eu", "scheme"}
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"[^0-9a-z]+", " ", (text or "").lower().replace("§", " section ")).strip()
+
+
+def _already_named(example: str, query: str) -> bool:
+    """True when the question already names this example, e.g. "48E" for "Section 48E"."""
+    q = f" {_norm(query)} "
+    tokens = [t for t in _norm(example).split() if t not in _HINT_STOP]
+    distinctive = [t for t in tokens if any(c.isdigit() for c in t)] or tokens
+    return bool(distinctive) and all(f" {t} " in q for t in distinctive)
+
+
+def example_hint(code: Optional[str], query: str = "") -> str:
+    lead, examples, check = _EXAMPLE_HINT[code]
+    left = [e for e in examples if not _already_named(e, query)]
+    if left:
+        return f"{lead} (for example {' or '.join(left)}), or {check}."
+    if examples:
+        return f"The library has no source for what you named yet. Please {check}."
+    return f"{lead}, or {check}."
 
 
 def jurisdiction_of(query: str, user_country: Optional[str] = None) -> Optional[str]:
@@ -156,7 +183,7 @@ def jurisdiction_of(query: str, user_country: Optional[str] = None) -> Optional[
 def no_source_reply(market: str, query: str = "", user_country: Optional[str] = None) -> str:
     if market != "global":
         return NO_SOURCE["cn"]
-    hint = _EXAMPLE_HINT[jurisdiction_of(query, user_country)]
+    hint = example_hint(jurisdiction_of(query, user_country), query)
     return (
         "Status: No source in our library matches this question, so I can't give a factual answer on it.\n\n"
         "Policy, tax and legal questions are answered only from documents in the source library, with a link and a date. "
