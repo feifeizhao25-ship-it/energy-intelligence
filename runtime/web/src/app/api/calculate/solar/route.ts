@@ -45,13 +45,13 @@ export async function POST(req: Request) {
             );
         }
 
-        // 已取消固定分时的省份：必须由用户输入合同电价（contractPrice，元/kWh），否则不测算。
+        // 未核实或已取消固定分时：必须由用户输入电价，否则不测算，也不预填。
         const tariff = lookupTariff(province);
-        const contractPrice = Number(body.contractPrice);
-        if (tariff.status === 'market') {
+        const contractPrice = Number(body.contractPrice ?? body.electricityPrice);
+        if (tariff.status === 'market' || tariff.status === 'unverified') {
             if (!(contractPrice > 0)) {
                 return NextResponse.json(
-                    { success: false, error: tariff.message, code: 'MARKET_TOU' },
+                    { success: false, error: tariff.message, code: tariff.status === 'market' ? 'MARKET_TOU' : 'PRICE_UNAVAILABLE' },
                     { status: 422 },
                 );
             }
@@ -63,10 +63,10 @@ export async function POST(req: Request) {
             province: string; selfUsePrice: number; feedInTariff: number;
             sourceDoc: string; sourceVerified?: boolean; sourceStatus?: string; asOfLabel: string; stale: boolean; staleNote: string | null; updatedAt: string | null;
         };
-        if (tariff.status === 'market') {
+        if (tariff.status === 'market' || tariff.status === 'unverified') {
             pricing = {
                 province, selfUsePrice: contractPrice, feedInTariff: contractPrice,
-                sourceDoc: '用户输入的合同电价', sourceVerified: true, sourceStatus: '用户输入', asOfLabel: '电价为用户输入的合同电价', stale: false, staleNote: null, updatedAt: null,
+                sourceDoc: '用户输入的合同电价', sourceVerified: false, sourceStatus: '用户输入', asOfLabel: '电价为用户输入的合同电价', stale: false, staleNote: null, updatedAt: null,
             };
         } else {
             try {

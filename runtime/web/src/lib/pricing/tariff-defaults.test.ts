@@ -27,39 +27,38 @@ describe('电价表：上网电价改称燃煤发电基准价，并说明 136 �
         expect(NEW_ENERGY_FEED_IN_BASIS).toContain('机制电价');
     });
 
-    it('tariffDefaults：江苏带出分时价、燃煤发电基准价与「来源待核实」、数据截至', () => {
+    it('tariffDefaults：未核实的省不预填价格，状态为待核实', () => {
         const d = tariffDefaults('江苏省', NOW);
-        expect(d).toMatchObject({ status: 'ok', province: '江苏', peak: 1.08, flat: 0.64, valley: 0.31, coalBenchmarkPrice: 0.391, sourceStatus: '来源待核实', asOfLabel: '电价数据截至 2025-12', stale: true });
-        expect(tariffDefaults('河北', NOW)).toMatchObject({ status: 'market', peak: null, coalBenchmarkPrice: null });
-        expect(tariffDefaults('新疆', NOW).status).toBe('missing');
+        expect(d).toMatchObject({ status: 'unverified', province: '江苏', peak: null, valley: null, coalBenchmarkPrice: null, sourceStatus: '待核实' });
+        expect(d.message).toContain('待核实');
+        expect(tariffDefaults('新疆', NOW).status).toBe('unverified');
     });
 });
 
 describe('储能电价', () => {
-    it('没填就按电价表（江苏峰 1.08 / 谷 0.31），并标「来源待核实」', () => {
-        const r = resolveStoragePrices('江苏', {}, { now: NOW });
-        expect(r.peakPrice).toBe(1.08);
-        expect(r.valleyPrice).toBe(0.31);
-        expect(r.pricing).toMatchObject({ province: '江苏', sourceStatus: '来源待核实', userProvided: [] });
+    it('没填未核实电价时要求用户填写，不预填', () => {
+        expect(() => resolveStoragePrices('江苏', {}, { now: NOW })).toThrow(PriceInputError);
+        expect(() => resolveStoragePrices('江苏', {}, { now: NOW })).toThrow('待核实');
     });
 
-    it('用户填写的优先，并记录哪些是用户填的', () => {
-        const r = resolveStoragePrices('江苏', { peakPrice: '1.2' }, { now: NOW });
+    it('用户填写的峰谷价可以使用，并记录哪些是用户填的', () => {
+        const r = resolveStoragePrices('江苏', { peakPrice: '1.2', valleyPrice: '0.4' }, { now: NOW });
         expect(r.peakPrice).toBe(1.2);
-        expect(r.valleyPrice).toBe(0.31);
-        expect(r.pricing.userProvided).toEqual(['peakPrice']);
+        expect(r.valleyPrice).toBe(0.4);
+        expect(r.pricing.userProvided).toEqual(['peakPrice', 'valleyPrice']);
     });
 
-    it('已取消固定分时（河北）或未收录（新疆）的省份：不填就报错，填全了就按用户输入', () => {
+    it('未核实省份：不填就报错，峰谷都填了就按用户输入', () => {
         expect(() => resolveStoragePrices('河北', {}, { now: NOW })).toThrow(PriceInputError);
         expect(() => resolveStoragePrices('新疆', { peakPrice: 1 }, { now: NOW })).toThrow('请填写峰、谷电价');
         const r = resolveStoragePrices('河北', { peakPrice: 0.9, valleyPrice: 0.28 }, { now: NOW });
         expect(r.pricing.sourceStatus).toBe('用户输入');
+        expect(r.peakPrice).toBe(0.9);
     });
 
-    it('两充两放才需要平段价；山东电价表没有平段价时不按峰谷均值编造', () => {
-        expect(() => resolveStoragePrices('山东', {}, { needsFlat: true, now: NOW })).toThrow('平时电价');
-        expect(resolveStoragePrices('山东', {}, { now: NOW }).flatPrice).toBeUndefined();
+    it('需要平段价时，未核实的省必须由用户填写，不编造', () => {
+        expect(() => resolveStoragePrices('山东', {}, { needsFlat: true, now: NOW })).toThrow('待核实');
+        expect(() => resolveStoragePrices('山东', { peakPrice: 1, valleyPrice: 0.3 }, { needsFlat: true, now: NOW })).toThrow('峰、平、谷电价');
     });
 
     it('填了非法数值直接报错，不静默改成默认值', () => {
@@ -69,17 +68,16 @@ describe('储能电价', () => {
 });
 
 describe('风电电价', () => {
-    it('全额上网：默认取燃煤发电基准价作参考，并附 136 号文说明', () => {
-        const r = resolveWindPrices('江苏', {}, 'full_export', NOW);
-        expect(r.feedInTariff).toBe(0.391);
-        expect(r.electricityPrice).toBeUndefined();
+    it('全额上网：没有核实过的上网电价时请用户填写，并附 136 号文说明', () => {
+        expect(() => resolveWindPrices('江苏', {}, 'full_export', NOW)).toThrow('136');
+        const r = resolveWindPrices('江苏', { feedInTariff: 0.4 }, 'full_export', NOW);
+        expect(r.feedInTariff).toBe(0.4);
         expect(r.pricing.feedInBasis).toBe(NEW_ENERGY_FEED_IN_BASIS);
-        expect(r.pricing.sourceStatus).toBe('来源待核实');
     });
 
-    it('自发自用：自用电价取工商业平均电价，用户可覆盖', () => {
-        const r = resolveWindPrices('浙江', { electricityPrice: 0.7 }, 'self_use_export', NOW);
-        expect(r.feedInTariff).toBe(0.4153);
+    it('自发自用：用户填写自用电价和上网电价', () => {
+        const r = resolveWindPrices('浙江', { electricityPrice: 0.7, feedInTariff: 0.42 }, 'self_use_export', NOW);
+        expect(r.feedInTariff).toBe(0.42);
         expect(r.electricityPrice).toBe(0.7);
     });
 
@@ -100,31 +98,27 @@ const post = (handler: (req: Request) => Promise<Response>, body: object) => han
 describe('/api/calculate/storage、/api/calculate/wind 不再写死电价', () => {
     beforeEach(() => { calculateStorage.mockClear(); calculateWind.mockClear(); });
 
-    it('储能：江苏按电价表 1.08 / 0.31（原来写死 1.0 / 0.3），返回电价来源状态', async () => {
+    it('储能：江苏不预填电价，未填写时返回待核实', async () => {
         const res = await post(storagePost, { province: '江苏' });
-        expect(res.status).toBe(200);
-        const input = calculateStorage.mock.calls[0][0];
-        expect(input.arbitrageConfig.peakPrice).toBe(1.08);
-        expect(input.arbitrageConfig.valleyPrice).toBe(0.31);
-        const json = await res.json();
-        expect(json.pricing.sourceStatus).toBe('来源待核实');
+        expect(res.status).toBe(422);
+        expect((await res.json()).error).toContain('待核实');
     });
 
-    it('储能：用户填写的峰谷价优先；河北不填返回 422 中文提示', async () => {
+    it('储能：用户填写的峰谷价可以使用；河北不填返回 422', async () => {
         await post(storagePost, { province: '江苏', peakPrice: 1.3, valleyPrice: 0.2 });
         expect(calculateStorage.mock.calls[0][0].arbitrageConfig).toMatchObject({ peakPrice: 1.3, valleyPrice: 0.2 });
         const res = await post(storagePost, { province: '河北' });
         expect(res.status).toBe(422);
-        expect((await res.json()).error).toContain('已取消固定分时');
+        expect((await res.json()).error).toContain('待核实');
     });
 
-    it('风电：江苏上网电价取 0.391（原来写死 0.4）；旧参数 electricityPrice 仍可覆盖', async () => {
+    it('风电：江苏没有核实过的上网电价时请用户填写；填写后可以使用', async () => {
         const res = await post(windPost, { province: '江苏' });
-        expect(res.status).toBe(200);
-        expect(calculateWind.mock.calls[0][0].businessModel.feedInTariff).toBe(0.391);
-        expect((await res.json()).pricing.feedInBasis).toContain('136');
-        await post(windPost, { province: '江苏', electricityPrice: 0.35 });
-        expect(calculateWind.mock.calls[1][0].businessModel.feedInTariff).toBe(0.35);
+        expect(res.status).toBe(422);
+        expect((await res.json()).error).toContain('136');
+        const filled = await post(windPost, { province: '江苏', feedInTariff: 0.35 });
+        expect(filled.status).toBe(200);
+        expect(calculateWind.mock.calls[0][0].businessModel.feedInTariff).toBe(0.35);
     });
 
     it('风电：河北不填上网电价返回 422，提示讲上网电价原因而不是「已取消固定分时」', async () => {
@@ -145,10 +139,10 @@ describe('/api/calculate/storage、/api/calculate/wind 不再写死电价', () =
 describe('电价输入框说明', () => {
     it('上网电价框：有基准价显示参考值；没有时讲 136 号文；储能分时框才显示分时备注', () => {
         const { describeDefault } = require('@/components/calculator/TariffPriceFields');
-        expect(describeDefault(tariffDefaults('江苏', NOW), 'coalBenchmarkPrice')).toContain('燃煤发电基准价 0.391');
+        expect(describeDefault(tariffDefaults('江苏', NOW), 'coalBenchmarkPrice')).toContain('136');
         const hebei = describeDefault(tariffDefaults('河北', NOW), 'coalBenchmarkPrice');
         expect(hebei).toContain('机制电价');
         expect(hebei).not.toContain('分时');
-        expect(describeDefault(tariffDefaults('河北', NOW), 'peak')).toContain('已取消固定分时');
+        expect(describeDefault(tariffDefaults('河北', NOW), 'peak')).toContain('待核实');
     });
 });

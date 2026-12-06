@@ -15,10 +15,11 @@ describe('用户可见文案', () => {
             expect(t.source).not.toMatch(/price-crawler|electricity-price|tariffs\.ts|[A-Za-z_]+\.ts/);
         }
         const js = lookupTariff('江苏');
-        if (js.status !== 'ok') throw new Error('江苏应有电价');
-        const text = priceAsOfText({ asOfLabel: js.freshness.label, staleNote: js.freshness.staleNote, source: js.tariff.source });
+        expect(js.status).toBe('unverified');
+        if (js.status !== 'unverified') return;
+        const text = priceAsOfText({ asOfLabel: '电价数据截至：未标注', source: js.tariff.source });
         expect(text).not.toContain('来源：来源');
-        expect(text).toContain('来源待核实：原参考电价表注明为 2025 年第四季度参考值');
+        expect(js.tariff.source).toBe('待核实');
     });
 
     it('结果页指标名配中文；装机单位按类型（风电不写 kWp）', () => {
