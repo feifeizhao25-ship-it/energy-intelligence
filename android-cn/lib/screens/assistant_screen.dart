@@ -20,7 +20,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     _messages.add({
       'role': 'assistant',
       'content':
-          '您好！我是新能源智库AI助手。\n\n可以帮您：\n\n☀️ 查询光伏/风资源\n💰 计算项目收益\n🔧 诊断电站故障\n📄 搜索行业论文\n📋 了解政策法规',
+          '您好！我是艾瑞能见AI助手。\n\n可以帮您：\n\n☀️ 查询光伏/风资源\n💰 计算项目收益\n🔧 诊断电站故障\n📄 搜索行业论文\n📋 了解政策法规',
     });
   }
 

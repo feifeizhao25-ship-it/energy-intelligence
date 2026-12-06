@@ -232,6 +232,8 @@ async def fetch_wind_resource(req: WindResourceRequest) -> WindResourceResponse:
         wpd = weibull_power_density(mean_speed, k=k)
         resource_class = iec_wind_class(mean_speed)
 
+        from app.utils.wind_calculations import POWER_CURVE_NOTE_EN, estimate_capacity_factor
+
         return WindResourceResponse(
             lat=req.lat, lng=req.lng,
             mean_speed=round(mean_speed, 2),
@@ -244,6 +246,8 @@ async def fetch_wind_resource(req: WindResourceRequest) -> WindResourceResponse:
             wpd_method="P = 0.5 * rho * c^3 * Gamma(1+3/k), c = mean / Gamma(1+1/k), k=2, rho=1.225",
             verification_status="unverified",
             verification_note="Not verified against a measured mast or a manufacturer power curve. Figures are a resource screen, not a revenue forecast. Turbulence intensity is omitted because this response has no measurement.",
+            capacity_factor_generic=round(estimate_capacity_factor(mean_speed, weibull_k=k), 4),
+            power_curve_note=POWER_CURVE_NOTE_EN,
         )
     except Exception as exc:
         raise RuntimeError("Open-Meteo wind resource data is currently unavailable") from exc

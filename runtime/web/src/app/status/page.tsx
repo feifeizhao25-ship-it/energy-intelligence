@@ -23,7 +23,7 @@ export default function StatusPage() {
     }, []);
     const yes = (value?: boolean) => value ? '已配置' : '未配置';
     return <main className="mx-auto min-h-screen max-w-3xl bg-slate-50 px-4 py-10 text-slate-900">
-        <p className="text-sm text-slate-500">新能源智库</p>
+        <p className="text-sm text-slate-500">艾瑞能见</p>
         <h1 className="mt-2 text-3xl font-black">服务状态</h1>
         <p className="mt-2 text-sm text-slate-600">这里只显示是否已配置和最近更新时间，不显示密钥，也不编造在线率。状态未连接时不展示虚构心跳。</p>
         <Link href="/" className="mt-3 inline-block text-sm font-bold text-emerald-700">返回首页</Link>

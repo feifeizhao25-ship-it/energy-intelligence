@@ -191,6 +191,14 @@ class _SolarResourceScreenState extends State<SolarResourceScreen> {
                   ),
                 ],
               ),
+              if ((_result!.emissionFactorNote ?? '').isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _result!.emissionFactorNote!,
+                  key: const Key('emissionFactorNote'),
+                  style: TextStyle(fontSize: 12, height: 1.4, color: context.eiMuted),
+                ),
+              ],
               SizedBox(height: 24),
               BarChart(
                 title: '月均水平面总辐照量分布',

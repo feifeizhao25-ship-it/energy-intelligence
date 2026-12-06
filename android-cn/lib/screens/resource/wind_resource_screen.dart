@@ -157,8 +157,23 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
                     (_result!.turbulenceIntensity * 100).toStringAsFixed(1),
                     '%',
                   ),
+                  if (_result!.capacityFactorGeneric != null)
+                    _buildDataCard(
+                      '通用曲线容量因子',
+                      (_result!.capacityFactorGeneric! * 100).toStringAsFixed(1),
+                      '%',
+                    ),
                 ],
               ),
+              if ((_result!.powerCurveNote ?? '').isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    _result!.powerCurveNote!,
+                    key: const Key('powerCurveNote'),
+                    style: TextStyle(fontSize: 12, height: 1.4, color: context.eiMuted),
+                  ),
+                ),
               SizedBox(height: 24),
               BarChart(
                 title: '月均风速',

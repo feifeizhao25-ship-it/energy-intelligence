@@ -128,6 +128,22 @@ def lookup(lat: float, lng: float) -> dict:
     }
 
 
+def _emission_fields(province: str | None) -> dict:
+    from app.services.emission_units import resolve_grid_factor
+
+    factor, sentence = resolve_grid_factor(province)
+    return {
+        "emission_factor_kg_per_kwh": factor,
+        "emission_factor_note": sentence,
+    }
+
+
+def _generic_capacity_factor(mean_speed: float, weibull_k: float) -> float:
+    from app.utils.wind_calculations import estimate_capacity_factor
+
+    return estimate_capacity_factor(mean_speed, weibull_k=weibull_k)
+
+
 def solar_response_fields(lat: float, lng: float) -> dict:
     row = lookup(lat, lng)
     annual = row["ghi_annual"]
@@ -159,7 +175,7 @@ def solar_response_fields(lat: float, lng: float) -> dict:
         "score": score,
         "data_source": row["data_source"],
         "monthly_ghi": [round(v, 1) for v in monthly],
-    }
+    } | _emission_fields(row.get("station_province"))
 
 
 def nasa_shaped(lat: float, lng: float) -> dict:
@@ -194,6 +210,8 @@ def wind_response_fields(lat: float, lng: float) -> dict:
         raise DomesticResourceNotLoaded(DomesticResourceNotLoaded.message)
     from app.services.wind_grade_gbt18710 import assess as gbt18710_assess
 
+    from app.utils.wind_calculations import POWER_CURVE_NOTE_ZH
+
     k = 2.0
     c_weibull = mean_speed / 0.886
     g = gbt18710_assess(monthly, height_m=100.0)
@@ -218,4 +236,6 @@ def wind_response_fields(lat: float, lng: float) -> dict:
         "wpd_method": g["wpd_method"],
         "verification_status": "unverified",
         "verification_note": "未核验：风速来自省级离线样本或再分析，不是测风塔实测，也未接入厂商功率曲线。国内测算使用人民币，不套用美国 ITC。",
+        "capacity_factor_generic": round(_generic_capacity_factor(mean_speed, k), 4),
+        "power_curve_note": POWER_CURVE_NOTE_ZH,
     }

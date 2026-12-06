@@ -122,6 +122,15 @@ class LibrarySource {
   final String readScope;
 }
 
+/// 发布、检索已经在卡片第一行。这里补生效、失效和记录中的复核日。空字段不写。
+String libraryTimeLine(LibraryEntry e) {
+  final parts = <String>[];
+  if (e.effectiveDate.isNotEmpty) parts.add('生效 ${e.effectiveDate}');
+  if (e.expiryDate.isNotEmpty) parts.add('失效 ${e.expiryDate}');
+  if (e.reviewedAt.isNotEmpty) parts.add('记录中的复核日 ${e.reviewedAt}（不是人工审核）');
+  return parts.join(' · ');
+}
+
 class LibraryEntry {
   LibraryEntry({
     required this.id,
@@ -138,6 +147,8 @@ class LibraryEntry {
     required this.publishDate,
     required this.effectiveDate,
     required this.retrievedAt,
+    this.reviewedAt = '',
+    this.expiryDate = '',
     required this.reviewStatus,
     this.display,
     this.visitBadge,
@@ -158,6 +169,8 @@ class LibraryEntry {
         publishDate: (j['publish_date'] ?? '') as String,
         effectiveDate: (j['effective_date'] ?? '') as String,
         retrievedAt: (j['retrieved_at'] ?? '') as String,
+        reviewedAt: (j['last_verified_at'] ?? '') as String,
+        expiryDate: (j['expiry_date'] ?? j['expiry'] ?? '') as String,
         reviewStatus: (j['review_status'] ?? '') as String,
         display: j['display'] is Map ? LiveDisplay.fromJson(Map<String, dynamic>.from(j['display'] as Map)) : null,
         visitBadge: j['badge'] as String?,
@@ -177,6 +190,9 @@ class LibraryEntry {
   final String publishDate;
   final String effectiveDate;
   final String retrievedAt;
+  /// 记录里的复核日。空表示资料没有这一项，不写成已核验。
+  final String reviewedAt;
+  final String expiryDate;
   final String reviewStatus;
 
   /// 后端给的展示结论（连不上后端、读的是离线资料时为空）。
@@ -599,6 +615,8 @@ class _ReferenceLibraryPageState extends State<ReferenceLibraryPage> {
             const SizedBox(height: 10),
             Text('${s.sourceLabel}${s.colon}${e.source.publisher} · ${e.source.title}', maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             Text('${s.publishedLabel} ${s.formatDate(e.publishDate)} · ${s.retrievedLabel} ${s.formatDate(e.retrievedAt)}', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            if (libraryTimeLine(e).isNotEmpty)
+              Text(libraryTimeLine(e), key: Key('library-times-${e.id}'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.4)),
           ]),
         ),
       ),
@@ -727,6 +745,13 @@ class LibraryEntryPage extends StatelessWidget {
                 _row(context, s.publishedLabel, s.formatDate(e.publishDate)),
                 _row(context, s.effectiveLabel, e.effectiveDate.isEmpty ? '' : s.formatDate(e.effectiveDate)),
                 _row(context, s.retrievedLabel, s.formatDate(e.retrievedAt)),
+                if (e.reviewedAt.isNotEmpty) _row(context, '记录中的复核日', s.formatDate(e.reviewedAt)),
+                if (e.expiryDate.isNotEmpty) _row(context, '失效日', s.formatDate(e.expiryDate)),
+                if (e.reviewedAt.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text('复核日来自资料记录，不是人工审核。', key: const Key('library-review-note'), style: theme.textTheme.bodySmall),
+                  ),
                 _row(context, s.readScopeLabel, e.source.readScope),
                 if (e.source.urlNote.isNotEmpty) _row(context, '', e.source.urlNote),
                 const SizedBox(height: 4),

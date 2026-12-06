@@ -38,7 +38,7 @@ class NewEnergyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '新能源智库',
+      title: '艾瑞能见',
       theme: AppTheme.buildTheme(),
       darkTheme: AppTheme.buildDarkTheme(),
       themeMode: ThemeMode.system,

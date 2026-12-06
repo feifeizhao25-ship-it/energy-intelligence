@@ -189,7 +189,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            '新能源智库',
+                            '艾瑞能见',
                             textAlign: TextAlign.center,
                             style: TextStyle(fontSize: wide ? 36 : 28, fontWeight: FontWeight.bold, color: Colors.white),
                           ),

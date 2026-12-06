@@ -7,7 +7,7 @@ describe('正式界面不展示提交号', () => {
         const config = readFileSync(join(__dirname, '../../../next.config.js'), 'utf8');
         expect(stamp).not.toContain('NEXT_PUBLIC_GIT_SHA');
         expect(stamp).not.toContain('git');
-        expect(stamp).toContain('新能源智库');
+        expect(stamp).toContain('艾瑞能见');
         expect(config).not.toContain('NEXT_PUBLIC_GIT_SHA');
         expect(config).not.toContain('rev-parse');
     });

@@ -20,6 +20,9 @@ class ResourceAssessment {
   /// 国内版风资源：GB/T 18710 表 4 等级说明（后端有就显示）。
   final String? gradeLabel;
   final String dataSource;
+  final String? emissionFactorNote;
+  final double? capacityFactorGeneric;
+  final String? powerCurveNote;
 
   ResourceAssessment({
     required this.id,
@@ -41,6 +44,9 @@ class ResourceAssessment {
     this.avgTemperature,
     this.gradeLabel,
     this.dataSource = '',
+    this.emissionFactorNote,
+    this.capacityFactorGeneric,
+    this.powerCurveNote,
   });
 
   /// 同时认 App 自己的 camelCase 和后端 /api/v1/resource/solar|wind 返回的 snake_case（ghi、mean_speed、
@@ -71,6 +77,17 @@ class ResourceAssessment {
     final avgT = json['avgTemperature'] ?? json['avg_temperature'];
     final source = (json['data_source'] ?? json['dataSource'] ?? '').toString();
     final label = json['gb_grade_label'] ?? json['gradeLabel'];
+    String? textOf(Object? value) {
+      final text = value?.toString().trim() ?? '';
+      return text.isEmpty ? null : text;
+    }
+    double? optNum(List<String> keys) {
+      for (final key in keys) {
+        final value = json[key];
+        if (value is num) return value.toDouble();
+      }
+      return null;
+    }
     return ResourceAssessment(
       id: json['id'] ?? '',
       assessmentType: json['assessmentType'] ?? (isWind ? 'wind' : 'solar'),
@@ -96,6 +113,9 @@ class ResourceAssessment {
       avgTemperature: avgT is num ? avgT.toDouble() : null,
       gradeLabel: label == null ? null : '$label',
       dataSource: source,
+      emissionFactorNote: textOf(json['emission_factor_note'] ?? json['emissionFactorNote']),
+      capacityFactorGeneric: optNum(['capacity_factor_generic', 'capacityFactorGeneric']),
+      powerCurveNote: textOf(json['power_curve_note'] ?? json['powerCurveNote']),
     );
   }
 
