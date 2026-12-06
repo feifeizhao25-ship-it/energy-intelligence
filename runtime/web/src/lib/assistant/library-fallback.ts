@@ -164,26 +164,62 @@ function toSource(doc: LibraryDoc): StoredSource {
   };
 }
 
+const NAMED_DOC = /(\d{4})\s*[〕\]）)]\s*(\d+)\s*号|第\s*(\d+)\s*号令/;
+
+function namesADocument(query: string): boolean {
+  return NAMED_DOC.test(query);
+}
+
+function documentNumberHit(query: string, doc: LibraryDoc): boolean {
+  const match = query.match(NAMED_DOC);
+  if (!match) return false;
+  const blob = `${doc.doc_number || ''} ${doc.title || ''} ${doc.version || ''}`;
+  if (match[3]) return new RegExp(`第\\s*${match[3]}\\s*号令`).test(blob);
+  const year = match[1];
+  const serial = match[2];
+  return blob.includes(year) && new RegExp(`(?:^|\\D)${serial}\\s*号`).test(blob);
+}
+
 export function searchLibrary(query: string, market: 'cn' | 'en' = 'cn'): StoredSource[] {
   const queryTokens = tokens(query);
-  if (!queryTokens.length) return [];
+  if (!queryTokens.length && !namesADocument(query)) return [];
   const overseas = allowsOverseas(query);
-  const ranked = documents()
-    .filter((doc) => !blocked(doc) && !isExpiredPolicy(doc))
-    .filter((doc) => (market === 'cn' && !overseas ? doc.lang === 'cn' : true))
+  const pool = documents()
+    .filter((doc) => !blocked(doc))
+    .filter((doc) => (market === 'cn' && !overseas ? doc.lang === 'cn' : true));
+  if (namesADocument(query)) {
+    return pool.filter((doc) => documentNumberHit(query, doc) && !isExpiredPolicy(doc)).slice(0, 1).map(toSource);
+  }
+  const ranked = pool
+    .filter((doc) => !isExpiredPolicy(doc))
     .map((doc) => {
       const hay = tokens([doc.title, doc.content, doc.doc_number, doc.locator].filter(Boolean).join(' '));
       const hit = new Set(hay);
       const score = queryTokens.reduce((sum, token) => sum + (hit.has(token) ? 1 : 0), 0);
       return { doc, score };
     })
-    .filter((row) => row.score >= 2 && row.score / queryTokens.length >= 0.2)
+    .filter((row) => row.score >= 2 && row.score / queryTokens.length >= 0.35)
     .sort((a, b) => b.score - a.score)
     .slice(0, 4);
   return ranked.map((row) => toSource(row.doc));
 }
 
+function expiredNamedLead(query: string): { text: string; sources: StoredSource[] } | null {
+  if (!namesADocument(query)) return null;
+  const hit = documents().find((doc) => !blocked(doc) && documentNumberHit(query, doc) && (isExpiredPolicy(doc) || doc.status === '失效'));
+  if (!hit) return null;
+  const label = hit.doc_number || hit.title || '该文件';
+  const until = hit.expiry_date || hit.expiry || '';
+  const when = until ? `（有效期至 ${until}）` : '';
+  return {
+    text: `该文件已失效：「${label}」${when}。不得作为现行依据。未调用模型。`,
+    sources: [toSource(hit)],
+  };
+}
+
 export function libraryStandIn(query: string): { text: string; sources: StoredSource[]; synthetic: boolean } {
+  const expired = expiredNamedLead(query);
+  if (expired) return { ...expired, synthetic: false };
   const sources = searchLibrary(query, 'cn');
   const synthetic = sources.some((source) => isSyntheticUrl(source.url));
   if (!sources.length) {

@@ -31,6 +31,20 @@ test('待核实条目不能被国内助手当作已发布来源', () => {
   expect(sources.map((source) => source.title)).not.toContain('新型储能并网调度规则');
 });
 
+test('点名不存在的文号不拿别的文件顶上', () => {
+  const reply = libraryStandIn('发改能源规〔2099〕999号现在还有效吗');
+  expect(reply.sources).toEqual([]);
+  expect(reply.text).toContain('没有可引用的来源');
+});
+
+test('点名已失效文号时首句说明失效，来源就是该文号', () => {
+  const reply = libraryStandIn('发改办价格〔2021〕809号现在还有效吗');
+  expect(reply.text.startsWith('该文件已失效')).toBe(true);
+  expect(reply.text).toContain('2022-12-31');
+  expect(reply.sources).toHaveLength(1);
+  expect(reply.sources[0]?.title).toContain('809号');
+});
+
 test('没有命中时拒绝作答，不生成替代结论', () => {
   const reply = libraryStandIn('虚构县 ZZQQ-999 的区划罚则');
   expect(reply.sources).toEqual([]);
