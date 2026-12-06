@@ -77,11 +77,15 @@ void main() {
     currentFeed = Map<String, dynamic>.from(jsonDecode(jsonEncode(feedJson)) as Map);
   });
 
-  Future<void> pump(WidgetTester tester, LibraryLiveApi a) async {
+  Future<void> pump(WidgetTester tester, LibraryLiveApi a, {bool bundledFallback = true}) async {
     tester.view.physicalSize = const Size(900, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(home: ReferenceLibraryPage(strings: kEnergyLibraryStrings, assetPath: kEnergyLibraryAsset, live: a)));
+    await tester.pumpWidget(MaterialApp(home: ReferenceLibraryPage(
+      strings: kEnergyLibraryStrings,
+      assetPath: bundledFallback ? kEnergyLibraryAsset : null,
+      live: a,
+    )));
     await tester.pumpAndSettle();
   }
 
@@ -152,9 +156,11 @@ void main() {
     expect(find.text('Personalised picks are off'), findsOneWidget);
   });
 
-  testWidgets('Backend unreachable: falls back to the offline copy with a note, no picks', (tester) async {
-    await pump(tester, api(failEntries: true));
-    expect(find.byKey(const Key('library-offline-note')), findsOneWidget);
+  testWidgets('Backend unreachable: shows the load error and does not open the bundled copy', (tester) async {
+    await pump(tester, api(failEntries: true), bundledFallback: false);
+    expect(find.byKey(const Key('library-load-error')), findsOneWidget);
+    expect(find.text('Could not load the library'), findsOneWidget);
+    expect(find.byKey(const Key('library-offline-note')), findsNothing);
     expect(find.byKey(const Key('library-foryou')), findsNothing);
     expect(visits, 0);
   });

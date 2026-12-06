@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
+import '../../services/display_units.dart';
 
 class CompareScreen extends StatefulWidget {
   const CompareScreen({super.key});
@@ -9,7 +10,7 @@ class CompareScreen extends StatefulWidget {
   State<CompareScreen> createState() => _CompareScreenState();
 }
 
-class _CompareScreenState extends State<CompareScreen> {
+class _CompareScreenState extends State<CompareScreen> with UnitListener {
   final List<Map<String, dynamic>> _sites = [];
   bool _isComparing = false;
   List<Map<String, dynamic>>? _results;
@@ -92,6 +93,13 @@ class _CompareScreenState extends State<CompareScreen> {
     } finally {
       if (mounted) setState(() => _isComparing = false);
     }
+  }
+
+  String _areaReading(dynamic raw, {required bool perYear}) {
+    final n = raw is num ? raw.toDouble() : double.tryParse('$raw');
+    if (n == null) return '$raw';
+    final units = DisplayUnits.current.value;
+    return perYear ? units.irradiancePerYear(n) : units.powerDensity(n);
   }
 
   Color _classColor(String cls) {
@@ -413,7 +421,7 @@ class _CompareScreenState extends State<CompareScreen> {
                           Expanded(
                             child: _buildResourceTile(
                               'GHI',
-                              '${r['ghi']} kWh/m²/yr',
+                              _areaReading(r['ghi'], perYear: true),
                               'Class ${r['solarClass']}',
                               _classColor(r['solarClass'] as String),
                             ),
@@ -422,7 +430,7 @@ class _CompareScreenState extends State<CompareScreen> {
                           Expanded(
                             child: _buildResourceTile(
                               'WPD',
-                              '${r['wpd']} W/m²',
+                              _areaReading(r['wpd'], perYear: false),
                               'Class ${r['windClass']}',
                               _classColor(r['windClass'] as String),
                             ),

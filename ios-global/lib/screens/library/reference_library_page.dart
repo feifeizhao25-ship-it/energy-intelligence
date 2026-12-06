@@ -337,6 +337,8 @@ class _ReferenceLibraryPageState extends State<ReferenceLibraryPage> {
             feed = null; // 推荐失败不影响资料本身
           }
         } catch (_) {
+          // 产品页不传打包资料。接口失败就停在错误态，避免再读一份可能和库不一致的 JSON。
+          if (widget.assetPath == null && widget.loader == null) rethrow;
           offline = true;
           list = await loadVisibleLibrary(strings: widget.strings, assetPath: widget.assetPath, loader: widget.loader, showPending: widget.showPending);
         }
@@ -406,7 +408,7 @@ class _ReferenceLibraryPageState extends State<ReferenceLibraryPage> {
   Widget _body(BuildContext context, LibraryStrings s) {
     if (_error != null) {
       return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: Column(key: const Key('library-load-error'), mainAxisSize: MainAxisSize.min, children: [
           Text(s.loadFailed),
           const SizedBox(height: 12),
           OutlinedButton(onPressed: _load, child: Text(s.retry)),

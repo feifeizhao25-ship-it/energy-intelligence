@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData, rootBundle;
 
+import 'library_freshness.dart';
 import 'library_live.dart';
 
 const bool kShowPendingLibrary = bool.fromEnvironment('SHOW_PENDING_LIBRARY');
@@ -139,6 +140,7 @@ class LibraryEntry {
     required this.effectiveDate,
     required this.retrievedAt,
     required this.reviewStatus,
+    this.freshnessStatus = '',
     this.display,
     this.visitBadge,
   });
@@ -159,6 +161,7 @@ class LibraryEntry {
         effectiveDate: (j['effective_date'] ?? '') as String,
         retrievedAt: (j['retrieved_at'] ?? '') as String,
         reviewStatus: (j['review_status'] ?? '') as String,
+        freshnessStatus: (j['freshness_status'] ?? '') as String,
         display: j['display'] is Map ? LiveDisplay.fromJson(Map<String, dynamic>.from(j['display'] as Map)) : null,
         visitBadge: j['badge'] as String?,
       );
@@ -178,6 +181,7 @@ class LibraryEntry {
   final String effectiveDate;
   final String retrievedAt;
   final String reviewStatus;
+  final String freshnessStatus;
 
   /// 后端给的展示结论（连不上后端、读的是离线资料时为空）。
   final LiveDisplay? display;
@@ -599,6 +603,8 @@ class _ReferenceLibraryPageState extends State<ReferenceLibraryPage> {
             const SizedBox(height: 10),
             Text('${s.sourceLabel}${s.colon}${e.source.publisher} · ${e.source.title}', maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             Text('${s.publishedLabel} ${s.formatDate(e.publishDate)} · ${s.retrievedLabel} ${s.formatDate(e.retrievedAt)}', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            if (libraryFreshnessLine(e.freshnessStatus).isNotEmpty)
+              Text(libraryFreshnessLine(e.freshnessStatus), key: Key('library-freshness-${e.id}'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.4)),
           ]),
         ),
       ),
@@ -727,6 +733,12 @@ class LibraryEntryPage extends StatelessWidget {
                 _row(context, s.publishedLabel, s.formatDate(e.publishDate)),
                 _row(context, s.effectiveLabel, e.effectiveDate.isEmpty ? '' : s.formatDate(e.effectiveDate)),
                 _row(context, s.retrievedLabel, s.formatDate(e.retrievedAt)),
+                if (libraryFreshnessLine(e.freshnessStatus).isNotEmpty)
+                  Padding(
+                    key: const Key('library-freshness-detail'),
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(libraryFreshnessLine(e.freshnessStatus), style: theme.textTheme.bodySmall?.copyWith(height: 1.4)),
+                  ),
                 _row(context, s.readScopeLabel, e.source.readScope),
                 if (e.source.urlNote.isNotEmpty) _row(context, '', e.source.urlNote),
                 const SizedBox(height: 4),

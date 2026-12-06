@@ -1,5 +1,5 @@
-// Energy Intelligence · Reference Library (global edition): market data, outlooks and auction results,
-// each entry written from the original publication. Data: assets/library/energy_library_intl_v1.json.
+// Energy Intelligence · Reference Library (global edition). Runtime reads GET /api/v1/library/entries only.
+// The bundled JSON is not a second source of policy text.
 import 'package:flutter/material.dart';
 
 import 'library_strings_en.dart';
@@ -20,7 +20,6 @@ class EnergyLibraryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ReferenceLibraryPage(
         strings: kEnergyLibraryStrings,
-        assetPath: kEnergyLibraryAsset,
         live: energyLibraryLiveApi(),
       );
 }
@@ -32,11 +31,12 @@ class EnergyLibraryEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        child: ReferenceLibraryEntryTile(
-          strings: kEnergyLibraryStrings,
-          assetPath: kEnergyLibraryAsset,
-          title: 'Reference Library',
-          subtitle: 'Written from original sources, with dates and licences',
+        child: ListTile(
+          key: const Key('openLibrary'),
+          leading: const Icon(Icons.menu_book_outlined),
+          title: const Text('Reference Library'),
+          subtitle: const Text('Written from original sources, with dates and licences'),
+          trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).pushNamed('/library'),
         ),
       );

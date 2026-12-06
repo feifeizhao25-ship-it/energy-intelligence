@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
+import '../../services/display_units.dart';
 import '../../widgets/bar_chart.dart';
 
 class SolarResourceScreen extends StatefulWidget {
@@ -9,7 +10,7 @@ class SolarResourceScreen extends StatefulWidget {
   State<SolarResourceScreen> createState() => _SolarResourceScreenState();
 }
 
-class _SolarResourceScreenState extends State<SolarResourceScreen> {
+class _SolarResourceScreenState extends State<SolarResourceScreen> with UnitListener {
   final _lat = TextEditingController();
   final _lng = TextEditingController();
   Map<String, dynamic>? _result;
@@ -135,18 +136,11 @@ class _SolarResourceScreenState extends State<SolarResourceScreen> {
                 _result?['resource_class']?.toString() ?? '—',
               ),
               _Metric('Score', _number('score').toStringAsFixed(1)),
-              _Metric(
-                'GHI',
-                '${_number('ghi').toStringAsFixed(1)} kWh/m²/year',
-              ),
-              _Metric(
-                'DNI',
-                '${_number('dni').toStringAsFixed(1)} kWh/m²/year',
-              ),
-              _Metric(
-                'DHI',
-                '${_number('dhi').toStringAsFixed(1)} kWh/m²/year',
-              ),
+              _Metric('GHI', DisplayUnits.current.value.irradiancePerYear(_number('ghi'))),
+              _Metric('DNI', DisplayUnits.current.value.irradiancePerYear(_number('dni'))),
+              _Metric('DHI', DisplayUnits.current.value.irradiancePerYear(_number('dhi'))),
+              if (_result?['temperature_c'] is num)
+                _Metric('Temperature', DisplayUnits.current.value.temperature((_result!['temperature_c'] as num).toDouble())),
               _Metric(
                 'Peak sun hours',
                 _number('peak_sun_hours').toStringAsFixed(2),

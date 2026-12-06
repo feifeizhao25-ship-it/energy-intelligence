@@ -13,7 +13,7 @@ import { AigcLabel } from '@/components/ui/AigcLabel';
 import { buildAnswerDateLine } from '@/lib/ai/answer-date-line';
 import { VerificationBadge } from '@/components/evidence/VerificationBadge';
 import type { EvidenceVerification } from '@/lib/evidence/verification';
-import { citationText, dateLines } from '@/lib/assistant/citation-text';
+import { citationText, dateLines, freshnessLine } from '@/lib/assistant/citation-text';
 import { ASSISTANT_UNREACHABLE_ZH, visibleAssistantError } from '@/lib/assistant/chat-failure';
 import { applyAssistantStreamEvent, runAssistantRequest, settleAssistantMessages } from '@/lib/assistant/live-turn';
 import type { StoredSource } from '@/lib/assistant/answer-store';
@@ -319,9 +319,7 @@ export default function AssistantPage() {
                                                         {source.url && <a className="block break-all text-primary" href={source.url}>{source.url}</a>}
                                                         {source.locator && <span className="block">定位：{source.locator}</span>}
                                                         {source.excerpt && <span className="block whitespace-pre-wrap">摘录：{source.excerpt}</span>}
-                                                        {source.freshness_status === 'current' && <span className="block">时效：现行</span>}
-                                                        {source.freshness_status === 'review_recommended' && <span className="block">时效：建议复核</span>}
-                                                        {source.freshness_status === 'stale' && <span className="block">时效：已过期</span>}
+                                                        {freshnessLine(source.freshness_status) && <span className="block">{freshnessLine(source.freshness_status)}</span>}
                                                         {source.note && <span className="block">{source.note}</span>}
                                                     </li>
                                                 ))}

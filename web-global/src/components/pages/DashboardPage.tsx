@@ -195,11 +195,11 @@ const DashboardPage: React.FC = () => {
                 </div>
                 {/* Key Metrics */}
                 <div className="space-y-1">
-                  <MiniLinePlaceholder label="Capacity Factor" value="—" trend="Not connected" />
-                  <MiniLinePlaceholder label="Availability" value="—" trend="Not connected" />
-                  <MiniLinePlaceholder label="Revenue (YTD)" value="—" trend="Not connected" />
-                  <MiniLinePlaceholder label="DSCR" value="—" trend="Not connected" />
-                  <MiniLinePlaceholder label="LCOE" value="—" trend="Not connected" />
+                  <MiniLinePlaceholder label="Capacity Factor" value="—" trend="No verified series" />
+                  <MiniLinePlaceholder label="Availability" value="—" trend="No verified series" />
+                  <MiniLinePlaceholder label="Revenue (YTD)" value="—" trend="No verified series" />
+                  <MiniLinePlaceholder label="DSCR" value="—" trend="No verified series" />
+                  <MiniLinePlaceholder label="LCOE" value="—" trend="No verified series" />
                 </div>
               </div>
             </Card>

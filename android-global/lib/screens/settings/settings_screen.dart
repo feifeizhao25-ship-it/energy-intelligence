@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/api_service.dart';
+import '../../services/display_units.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/photo_widgets.dart';
 import '../library/energy_library.dart';
@@ -33,6 +34,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     _loadAccount();
+    DisplayUnits.refresh();
   }
 
   Future<void> _loadAccount() async {
@@ -163,6 +165,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _tile(Icons.download_outlined, 'Export my data', 'Get a copy of your data in this app', const Key('exportData'), _export),
             _tile(Icons.delete_forever_outlined, 'Delete account', 'Permanently delete your account and data', const Key('deleteAccount'), _delete, danger: true),
             const EnergyLibraryEntry(),
+            _header('Units'),
+            ValueListenableBuilder<DisplayUnits>(
+              valueListenable: DisplayUnits.current,
+              builder: (context, units, _) => Column(children: [
+                SwitchListTile(
+                  key: const Key('unitFahrenheit'),
+                  secondary: const Icon(Icons.thermostat_outlined),
+                  title: const Text('Temperature'),
+                  subtitle: Text(units.fahrenheit ? 'Fahrenheit (°F)' : 'Celsius (°C)'),
+                  value: units.fahrenheit,
+                  onChanged: (value) => DisplayUnits.set(fahrenheit: value),
+                ),
+                SwitchListTile(
+                  key: const Key('unitSquareFeet'),
+                  secondary: const Icon(Icons.square_foot_outlined),
+                  title: const Text('Area'),
+                  subtitle: Text(units.squareFeet ? 'Square feet (ft²)' : 'Square metres (m²)'),
+                  value: units.squareFeet,
+                  onChanged: (value) => DisplayUnits.set(squareFeet: value),
+                ),
+              ]),
+            ),
             const Divider(height: 28),
             _tile(Icons.info_outline, 'About', null, const Key('about'), () {
               showAboutDialog(context: context, applicationName: 'Energy Intelligence', applicationLegalese: 'Results depend on the inputs and sources used. They are for reference only and are not investment or engineering advice.');

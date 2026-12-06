@@ -170,7 +170,7 @@ const BillingPage: React.FC<{ prices?: Record<string, string> }> = ({ prices }) 
         </Card>
 
         {/* ── Pricing Tiers ── */}
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {TIERS.map((tier) => {
             const price = priceFor(tier.id);
             const isCurrent = tier.id === currentPlan;
