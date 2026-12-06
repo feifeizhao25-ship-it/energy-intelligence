@@ -11,6 +11,23 @@
 
 未改 EI #260、#261、#262、#265。
 
+## 第二轮（2026-12-06 续）
+
+依赖审计在 main 上同样失败，不是这几个 PR 改出来的。单独开了 #276。并把同一提交拣到 #271–#275，否则那些分支的 CI 仍会因旧锁文件失败。
+
+| PR | 标题 | 提交 | 说明 |
+|---|---|---|---|
+| [#276](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/276) | 修复 main 上已有的高危依赖审计 | `5a68ff75` | cross-spawn 7.1.1、ws ^8.23.0、dompurify ^3.5.0。`pnpm audit --audit-level high` 退出码 0。 |
+| [#277](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/277) | 没有快照时报告走财务引擎 | `c2c499d9` | XG-智4。叠在 #276 上。 |
+| [#279](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/279) | 网页资料兜底按文号精确匹配 | `ffc0d229` | XG-能1 的网页兜底。叠在 #276 上。 |
+| [#280](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/280) | 去掉 SSO 未上线这句 | `c7daa3d3` | XG-智2。web-int 删文案，web-global 用测试锁住。叠在 #276 上。 |
+| [#281](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/281) | 未核实省电价不再预填 | `3be55b7f` | XG-能20。31 省在表里，价格为空，标「待核实」。叠在 #276 上。 |
+| [#282](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/282) | 国际模型与语音开关默认关闭 | `2222a204` | U-智-MODEL。不绑定供应商。叠在 #276 上。 |
+
+#271 追加提交 `0b8f3fb2`，#272 `fd9665c4`，#273 `9dd0d4e5`，#274 `3e835ae9`，#275 `44b6b8ae`。都是拣入 #276 的依赖修复。
+
+仍未改：XG-能15 资料库时效说明、XG-智13 手机单位、XG-智6 手机运行时只读一份、P3 的 187 条。需要真机验收的仍只列在实施清单文末，不改代码。
+
 ## 批次
 - P0：7 条。已改 2（能2、能4）。main 已无缺口 1（智5）。部分未改完 3（能1、智4、智6）。未改 1（智2）。
 - P1：3 条加端间同步 2 项。已改 2（国际权益表、iOS 底图）。main 已有设置入口 1。待拍板不改 1（腾讯配额）。未改 1（国际模型开关）。
@@ -31,15 +48,15 @@
 | 端间同步 | f0569af | 新能源智库 iOS / EnergyIQ | main 已无此问题 | 271 | `6ccb41b5` | ios-cn 标题行原本就有设置按钮。本 PR 只补测试键。android-global 与 ios-global 的设置按钮也已在 main。 |
 | P0 | XG-能4 | 新能源智库 | 已实现 | 274 | 477f4cf8 | 安卓/iOS 光伏结果展示三套收益率；网页预览标明不是三套口径。后端公式原本已分开，测试锁定 irr 与 equity_irr 不同，且国内假设不含投资税收抵免字样。 |
 | P0 | XG-能2 | 新能源智库 | 已实现 | 273 | 8d9cd608 | 检索结果附已入库条款；同义词放宽且不超过精确命中。未入库条文不补写。 |
-| P0 | XG-能1 | 新能源智库 | 后端 main 已无此问题；网页失败兜底未改 | — | c06b37a3（既有） | 待验证清单要求后端不改。test_unknown_document_number 与 exact_name_match 仍在。网页主路径走后端。library-fallback.ts 仍是词重合，未改。 |
+| P0 | XG-能1 | 新能源智库 | 网页兜底已改；后端待验证不改 | 279 | `ffc0d229` | 后端精确匹配仍以 c06b37a3 为准，不改。网页 library-fallback 改为文号精确匹配，失效文件首句说明已失效。 |
 | P0 | XG-智6 | EnergyIQ | 网页待验证不改；移动端未改成单一远程源 | — | 2865cb99（既有，网页） | web-global 与两套英文站的冲突条目已在 main。android-global/ios-global 资料 JSON 已有 under review 文案，仍是打包副本，不是运行时只读一份。 |
 | P0 | XG-智5 | EnergyIQ | main 已无此问题 | — | — | financial_utils.py _assumption_lines 已写折现率、税率、MACRS/直线折旧、ITC 基数调减、风电 PTC，并分开三套 IRR。本轮先核未改公式。 |
-| P0 | XG-智4 | EnergyIQ | 部分，未改代码 | — | — | 有 finance_engine 快照时 reports.py 复用同一结果；LCOE 已是折现成本/折现发电量。没有快照时仍用报告侧简化现金流。 |
-| P0 | XG-智2 | EnergyIQ | 未改 | — | — | runtime/web-int/src/app/pricing/page.tsx 仍有 “SSO and white-label are not available yet”。web-global 账单页测试已禁止 SSO/SLA 字样。哪套网页为准待拍板，本轮未改 web-int。 |
+| P0 | XG-智4 | EnergyIQ | 已实现 | 277 | `c2c499d9` | 没有快照时也调用 evaluate_power_project。已有快照仍原样复用。 |
+| P0 | XG-智2 | EnergyIQ | 已实现 | 280 | `c7daa3d3` | web-int 删掉「SSO 未上线」。web-global 原本没有这句，测试禁止它再出现。哪套网页为准仍待拍板。 |
 | P1 | U-能-MAP | 新能源智库 | 待主人拍板，不改代码 | — | — | 底图代码已在 main。缺口是腾讯控制台地理编码配额，配额与密钥不在本轮填写。 |
 | P1 | U-智-ENT1 | EnergyIQ | 已实现结构，默认关闭 | 272 | 41efcca6 | 新增 entitlements_intl.json。名称、美元价格、配额为 null。INTL_ENTITLEMENTS_ENABLED 默认 0。 |
-| P1 | U-智-MODEL | EnergyIQ | 未改 | — | — | VOICE_PROVIDER / INTL_MODEL_PROVIDER 尚未加。国际模型在有密钥时仍会走现有客户端。未调用付费模型。 |
-| P2 | XG-能20 | 新能源智库 | 未改 | — | — | 现表 15 省且未核实价格仍预填。31 省代理购电价不能编造，故不入库假电价。 |
+| P1 | U-智-MODEL | EnergyIQ | 已实现开关，默认关闭 | 282 | `2222a204` | 不绑定供应商，不填金额。开关关闭时国际模型调用直接拒绝。 |
+| P2 | XG-能20 | 新能源智库 | 已实现不预填 | 281 | `3be55b7f` | 31 省都在表里，价格为空，状态「待核实」，用户自己填写。没有编造电价。 |
 | P2 | XG-能15 | 新能源智库 | 未改 | — | — | 资料库卡片仍未解释 freshness_status。后端条目待验证清单不改。 |
 | P2 | XG-能14 | 新能源智库 | 已实现 | 274 | 477f4cf8 | solar.ts / wind.ts 收不回时返回空。手机光伏结果空回收期显示「寿命期内无法回收」。后端原本返回空。 |
 | P2 | XG-智13 | EnergyIQ | 网页待验证不改；手机未改 | — | ec324636（既有，网页） | web-global RegionUnitsCard 已在 main。android-global/ios-global 没有温度和面积单位设置。 |
