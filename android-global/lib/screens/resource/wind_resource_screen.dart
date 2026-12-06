@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
+import '../../services/display_units.dart';
 import '../../widgets/bar_chart.dart';
 
 class WindResourceScreen extends StatefulWidget {
@@ -9,7 +10,7 @@ class WindResourceScreen extends StatefulWidget {
   State<WindResourceScreen> createState() => _WindResourceScreenState();
 }
 
-class _WindResourceScreenState extends State<WindResourceScreen> {
+class _WindResourceScreenState extends State<WindResourceScreen> with UnitListener {
   final _lat = TextEditingController();
   final _lng = TextEditingController();
   Map<String, dynamic>? _result;
@@ -142,8 +143,10 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
               ),
               _WindMetric(
                 'Power density',
-                '${_number('wind_power_density').toStringAsFixed(1)} W/m²',
+                DisplayUnits.current.value.powerDensity(_number('wind_power_density')),
               ),
+              if (_result?['temperature_c'] is num)
+                _WindMetric('Temperature', DisplayUnits.current.value.temperature((_result!['temperature_c'] as num).toDouble())),
               _WindMetric('Weibull k', _number('weibull_k').toStringAsFixed(2)),
               _WindMetric(
                 'Turbulence',
