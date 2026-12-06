@@ -64,18 +64,9 @@ def _retrieve(query: str, market: str) -> list:
     except Exception:
         return []
     hits = [h for h in hits if h.score >= MIN_SOURCE_RELEVANCE]
-    # 拒答前放宽一次：去掉覆盖率下限，仍丢掉低于相关度门槛的命中，点名文号时不拿别的文件顶上。
-    if not hits:
-        from app.services.rag_service import _names_a_cn_document
-
-        if not (market == "cn" and _names_a_cn_document(query)):
-            try:
-                widened = _RAG_SERVICE.search(
-                    query, top_k=5, market=market, exclude_stale=True, apply_coverage_floor=False,
-                ).hits
-            except Exception:
-                widened = []
-            hits = [h for h in widened if h.score >= MIN_SOURCE_RELEVANCE]
+    # 同义词已经在 search 里参与打分。这里不再关掉覆盖率下限：
+    # 下限挡住的是“火星光伏”“烤鸭”这类原词对不上的问题，关掉之后会把通用词撞上的文件当成来源。
+    # 点名文号时 search 本身只返回那一份，不会拿别的文件顶上。
     from app.services import vector_rescue
     if market == "cn" and vector_rescue.enabled():
         # 本地向量补召回（默认关闭）：只在词面候选里重排/补召回，失败一律退回词面结果。

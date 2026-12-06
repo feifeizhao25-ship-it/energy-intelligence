@@ -580,9 +580,10 @@ class RAGService:
             doc_tokens = tokenize(_doc_text(doc))
             plain_overlap = len(base_tokens & doc_tokens)
             score = plain_overlap / max(len(base_tokens) or 1, 1)
-            if extra_tokens:
-                # 同义词最多把分数抬到 0.9，不能压过文号或书名号的精确命中（0.95）。
-                boosted = len(query_tokens & doc_tokens) / max(len(base_tokens) or len(extra_tokens), 1)
+            if extra_tokens and (extra_tokens & doc_tokens) and (base_tokens & doc_tokens):
+                # 同义词只在问句原词已经对上一些字时加分，并且封顶 0.9，不能压过文号精确命中（0.95）。
+                # 不把同义词写进覆盖率：否则“火星光伏”会因为补上的“光伏”抬过 0.42。
+                boosted = len((base_tokens | extra_tokens) & doc_tokens) / max(len(base_tokens) or len(extra_tokens), 1)
                 score = max(score, min(boosted, 0.9))
             alias = alias_score(query, doc_tokens)
             if alias is not None and alias > score:
@@ -594,13 +595,13 @@ class RAGService:
                 numbered = max(numbered, EXACT_NAME_SCORE)
             if numbered > score:
                 score = numbered
-            elif len(query_tokens & doc_tokens) < 2 and len(query_tokens) > 1:
+            elif len(base_tokens & doc_tokens) < 2 and len(base_tokens) > 1:
                 continue  # one stray shared word ("work" in "Physical Work Test" vs "how does IRR work") is not a match
             if score <= 0 or score < min_relevance():
                 continue
             if numbered < 0.85 and coverage_floor > 0 and apply_coverage_floor:
                 df, n_docs = self._document_frequency()
-                if weighted_coverage(query_tokens, doc_tokens, df, n_docs) < coverage_floor:
+                if weighted_coverage(base_tokens, doc_tokens, df, n_docs) < coverage_floor:
                     if names_registered is None:
                         owners = _serial_owners(self._corpus)
                         names_registered = any(name_in_query(query, other, owners) for other in self._corpus)
