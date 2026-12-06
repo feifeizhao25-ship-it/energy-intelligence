@@ -37,6 +37,13 @@ async def synthesize(body: TtsIn, request: Request):
         market = request_market(request)
         message = "Text is required." if market == "global" else "请提供要朗读的文字。"
         return {"success": False, "error": {"code": "empty", "message": message}}
+    from app.config import settings
+
+    provider = str(getattr(settings, "VOICE_PROVIDER", "") or "").strip().lower()
+    if provider and provider != "local":
+        market = request_market(request)
+        message = "No external voice provider is connected." if market == "global" else "没有接入外部语音供应商，请使用系统语音。"
+        return {"success": False, "error": {"code": "voice-provider-off", "message": message}}
     wav = speech_wav(text)
     clip_id = _store(wav)
     elapsed = round(time.perf_counter() - started, 4)

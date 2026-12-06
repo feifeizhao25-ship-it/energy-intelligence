@@ -280,6 +280,12 @@ class Settings(BaseSettings):
     NENGJIAN_NASA_BATCH_IMPORT: str = "0"
     NENGJIAN_KILL_SWITCH: str = "0"
     
+    # 国际版模型与语音。默认关闭，不绑定任何供应商；名称和金额由主人填写。
+    INTL_MODEL_ENABLED: str = "0"
+    INTL_MODEL_PROVIDER: str = ""
+    VOICE_PROVIDER: str = ""
+    INTL_DAILY_COST_CAP_ENABLED: str = "0"
+    INTL_DAILY_COST_CAP_USD: str = ""
     # 国际版
     ANTHROPIC_API_KEY: Optional[str] = None
     OPENAI_API_KEY: Optional[str] = None

@@ -8,7 +8,20 @@ from app.config import settings
 
 
 @pytest.mark.asyncio
+def _enable_international_model(monkeypatch):
+    monkeypatch.setattr(settings, "INTL_MODEL_ENABLED", "1")
+    monkeypatch.setattr(settings, "INTL_MODEL_PROVIDER", "configured")
+    monkeypatch.setattr(settings, "INTL_DAILY_COST_CAP_ENABLED", "0")
+
+
+async def test_international_model_stays_off_by_default():
+    assistant = AIAssistant()
+    with pytest.raises(RuntimeError, match="disabled"):
+        await assistant.chat_openai_with_metadata("问题", "系统指令", market="global")
+
+
 async def test_chat_returns_model_token_and_latency_metadata(monkeypatch):
+    _enable_international_model(monkeypatch)
     assistant = AIAssistant()
     response = SimpleNamespace(
         model="deepseek/deepseek-v3.2",
@@ -27,7 +40,8 @@ async def test_chat_returns_model_token_and_latency_metadata(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_chat_rejects_empty_provider_response():
+async def test_chat_rejects_empty_provider_response(monkeypatch):
+    _enable_international_model(monkeypatch)
     assistant = AIAssistant()
     response = SimpleNamespace(
         model="test-model",
@@ -41,6 +55,7 @@ async def test_chat_rejects_empty_provider_response():
 
 @pytest.mark.asyncio
 async def test_openrouter_circuit_opens_after_consecutive_failures(monkeypatch):
+    _enable_international_model(monkeypatch)
     monkeypatch.setattr(settings, "OPENROUTER_API_KEY", "test-key")
     monkeypatch.setattr(settings, "OPENROUTER_CIRCUIT_FAILURES", 2)
     monkeypatch.setattr(settings, "OPENROUTER_CIRCUIT_COOLDOWN_SECONDS", 60)
@@ -59,6 +74,7 @@ async def test_openrouter_circuit_opens_after_consecutive_failures(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_stream_uses_same_openrouter_privacy_routing(monkeypatch):
+    _enable_international_model(monkeypatch)
     monkeypatch.setattr(settings, "OPENROUTER_API_KEY", "test-key")
     assistant = AIAssistant()
 
@@ -79,6 +95,7 @@ async def test_stream_uses_same_openrouter_privacy_routing(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_cn_market_never_calls_openrouter(monkeypatch):
+    _enable_international_model(monkeypatch)
     monkeypatch.setattr(settings, "DEEPSEEK_API_KEY", "cn-key")
     monkeypatch.setattr(settings, "OPENROUTER_API_KEY", "global-key")
     assistant = AIAssistant()

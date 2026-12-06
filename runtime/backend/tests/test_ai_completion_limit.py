@@ -32,6 +32,8 @@ def _assistant(monkeypatch, *, provider="deepseek"):
         assistant.cn_provider = "deepseek"
         assistant.cn_model = "deepseek-flash"
     else:
+        monkeypatch.setattr(settings, "INTL_MODEL_ENABLED", "1")
+        monkeypatch.setattr(settings, "INTL_MODEL_PROVIDER", "configured")
         assistant.openai_client = client
     return assistant, create
 
