@@ -449,6 +449,51 @@ def exact_name_match(query: str, doc: Dict, owners: Dict[str, List[str]]) -> boo
     return any(name in q for name in title_names(doc))
 
 
+# 词面同义，不是法律等同。只用来放宽检索，不把两个文件说成同一份。
+_CN_SYNONYM_GROUPS = (
+    ("光伏", "太阳能"),
+    ("风电", "风力发电"),
+    ("绿证", "绿色电力证书"),
+    ("储能", "电化学储能"),
+)
+_CLAUSE_IN_QUERY = re.compile(r"第\s*[0-9一二三四五六七八九十百零〇两]+\s*条")
+
+
+def synonym_tokens(query: str) -> set:
+    """问句用了同组里的一种写法时，补上同组其他写法的分词。"""
+    text = query or ""
+    extra: set = set()
+    for group in _CN_SYNONYM_GROUPS:
+        if any(word in text for word in group):
+            for word in group:
+                if word not in text:
+                    extra |= tokenize(word)
+    return extra
+
+
+def _attach_clauses(hit: "RAGHit", query: str) -> None:
+    """把已入库正文按「第X条」切开，挂到命中上。不补写资料库里没有的条文。"""
+    from app.services.policy_diff import split_clauses
+
+    clauses = [c for c in split_clauses(hit.content or "") if str(c.get("key") or "").startswith("第")]
+    hit.metadata["clauses"] = [
+        {"key": c["key"], "excerpt": (c.get("body") or "")[:180]}
+        for c in clauses[:12]
+    ]
+    named = _CLAUSE_IN_QUERY.search(query or "")
+    if not named:
+        return
+    wanted = re.sub(r"\s+", "", named.group(0))
+    for clause in clauses:
+        key = re.sub(r"\s+", "", str(clause.get("key") or ""))
+        if key.startswith(wanted):
+            hit.metadata["matched_clause"] = {
+                "key": clause["key"],
+                "excerpt": (clause.get("body") or "")[:400],
+            }
+            break
+
+
 def tokenize(text: str) -> set:
     """中英混合分词：英文/数字按词，中文按字 unigram + bigram。
 
@@ -505,7 +550,9 @@ class RAGService:
         countries = _detect_countries(query, market)
         # Filler words (what, is, the, of ...) are in every document; counting them made "what is the capital of France"
         # score 0.5 against a US tax-credit page. Only content words are scored.
-        query_tokens = tokenize(query) - STOPWORDS
+        base_tokens = tokenize(query) - STOPWORDS
+        extra_tokens = synonym_tokens(query)
+        query_tokens = base_tokens | extra_tokens
         if not query_tokens:
             return RAGResult(hits=[])
         today = date.today()
@@ -531,8 +578,12 @@ class RAGService:
             if exclude_stale and freshness == "stale" and not named_exact:
                 continue
             doc_tokens = tokenize(_doc_text(doc))
-            overlap = len(query_tokens & doc_tokens)
-            score = overlap / max(len(query_tokens), 1)
+            plain_overlap = len(base_tokens & doc_tokens)
+            score = plain_overlap / max(len(base_tokens) or 1, 1)
+            if extra_tokens:
+                # 同义词最多把分数抬到 0.9，不能压过文号或书名号的精确命中（0.95）。
+                boosted = len(query_tokens & doc_tokens) / max(len(base_tokens) or len(extra_tokens), 1)
+                score = max(score, min(boosted, 0.9))
             alias = alias_score(query, doc_tokens)
             if alias is not None and alias > score:
                 score = alias
@@ -543,7 +594,7 @@ class RAGService:
                 numbered = max(numbered, EXACT_NAME_SCORE)
             if numbered > score:
                 score = numbered
-            elif overlap < 2 and len(query_tokens) > 1:
+            elif len(query_tokens & doc_tokens) < 2 and len(query_tokens) > 1:
                 continue  # one stray shared word ("work" in "Physical Work Test" vs "how does IRR work") is not a match
             if score <= 0 or score < min_relevance():
                 continue
@@ -599,6 +650,7 @@ class RAGService:
             )
             if doc.get("source_id") == _PV_MEASURES_ID:
                 hit.metadata["excerpt_limit"] = "资料库正文收录到第六条，第六条之后没有入库。"
+            _attach_clauses(hit, query)
             scored.append(hit)
 
         if market == "cn" and not named_document and _distributed_pv_topic(query):
