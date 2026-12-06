@@ -591,7 +591,7 @@ function calculateNPV(initialInvestment: number, cashFlow: number[], discountRat
 /**
  * 计算回收期
  */
-function calculatePaybackPeriod(initialInvestment: number, annualCashFlows: number[]): number {
+function calculatePaybackPeriod(initialInvestment: number, annualCashFlows: number[]): number | null {
   let remaining = initialInvestment;
 
   for (let year = 0; year < annualCashFlows.length; year++) {
@@ -604,7 +604,7 @@ function calculatePaybackPeriod(initialInvestment: number, annualCashFlows: numb
     }
   }
 
-  return 25; // 25年未回收
+  return null;
 }
 
 /**

@@ -217,6 +217,8 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
     return Column(
       children: [
         Text('计算结果', style: Theme.of(context).textTheme.headlineSmall),
+        SizedBox(height: 8),
+        Text('光伏与风电分开计算。下面三套收益率口径不同。折现率、税率和折旧见接口返回的假设。', style: TextStyle(color: context.eiMuted, height: 1.4)),
         SizedBox(height: 16),
         GridView.count(
           crossAxisCount: 2,
@@ -226,9 +228,19 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
           crossAxisSpacing: 12,
           children: [
             _buildResultCard(
-              '内部收益率',
-              '${_result!.irrEquity.toStringAsFixed(2)}%',
+              '全投资税前收益率',
+              _pct(_result!.projectIrrPretax),
               Color(0xFF10B981),
+            ),
+            _buildResultCard(
+              '全投资税后收益率',
+              _pct(_result!.projectIrrAftertax ?? _result!.irrEquity),
+              Color(0xFF059669),
+            ),
+            _buildResultCard(
+              '资本金收益率',
+              _pct(_result!.equityIrr),
+              Color(0xFF047857),
             ),
             _buildResultCard(
               '净现值',
@@ -241,8 +253,8 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
               Color(0xFFF59E0B),
             ),
             _buildResultCard(
-              '投资回收',
-              '${_result!.paybackStatic.toStringAsFixed(1)}年',
+              '资本金回收期',
+              _result!.paybackStatic == null ? '寿命期内无法回收' : '${_result!.paybackStatic!.toStringAsFixed(1)}年',
               Color(0xFF06B6D4),
             ),
           ],
@@ -259,6 +271,8 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
       ],
     );
   }
+
+  String _pct(double? value) => value == null ? '无法确认唯一值' : '${value.toStringAsFixed(2)}%';
 
   Widget _buildResultCard(String label, String value, Color color) {
     return Card(

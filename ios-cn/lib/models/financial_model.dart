@@ -9,7 +9,10 @@ class FinancialModel {
   final double irrEquity;
   final double npv;
   final double lcoe;
-  final double paybackStatic;
+  final double? paybackStatic;
+  final double? projectIrrPretax;
+  final double? projectIrrAftertax;
+  final double? equityIrr;
   final List<double> annualCashflow;
 
   FinancialModel({
@@ -24,6 +27,9 @@ class FinancialModel {
     required this.npv,
     required this.lcoe,
     required this.paybackStatic,
+    this.projectIrrPretax,
+    this.projectIrrAftertax,
+    this.equityIrr,
     required this.annualCashflow,
   });
 
@@ -39,7 +45,10 @@ class FinancialModel {
       irrEquity: (json['irrEquity'] ?? 0.0).toDouble(),
       npv: (json['npv'] ?? 0.0).toDouble(),
       lcoe: (json['lcoe'] ?? 0.0).toDouble(),
-      paybackStatic: (json['paybackStatic'] ?? 0.0).toDouble(),
+      paybackStatic: json['paybackStatic'] == null ? null : (json['paybackStatic'] as num).toDouble(),
+      projectIrrPretax: json['projectIrrPretax'] == null ? null : (json['projectIrrPretax'] as num).toDouble(),
+      projectIrrAftertax: json['projectIrrAftertax'] == null ? null : (json['projectIrrAftertax'] as num).toDouble(),
+      equityIrr: json['equityIrr'] == null ? null : (json['equityIrr'] as num).toDouble(),
       annualCashflow: List<double>.from(
         (json['annualCashflow'] ?? []).map((v) => (v as num).toDouble()),
       ),
