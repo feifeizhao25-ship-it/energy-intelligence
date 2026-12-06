@@ -46,7 +46,7 @@ interface OnboardingStep {
 const ONBOARDING_STEPS: OnboardingStep[] = [
     {
         id: 'welcome',
-        title: '欢迎加入新能源智库',
+        title: '欢迎加入艾瑞能见',
         subtitle: '让我们花1分钟了解您的需求，为您定制专属体验',
         icon: Sparkles,
     },

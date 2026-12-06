@@ -165,7 +165,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const EnergyLibraryEntry(),
             const Divider(height: 28),
             _tile(Icons.info_outline, '关于', null, const Key('about'), () {
-              showAboutDialog(context: context, applicationName: '新能源智库', applicationLegalese: '测算结果依赖输入参数与数据来源，仅供参考，不构成投资或工程决策依据。');
+              showAboutDialog(context: context, applicationName: '艾瑞能见', applicationLegalese: '测算结果依赖输入参数与数据来源，仅供参考，不构成投资或工程决策依据。');
             }),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),

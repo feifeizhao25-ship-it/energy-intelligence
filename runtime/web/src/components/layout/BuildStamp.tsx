@@ -2,7 +2,7 @@
 export function BuildStamp() {
     return (
         <footer data-testid="build-stamp" className="max-w-full text-xs text-[var(--ink-soft)] [overflow-wrap:anywhere]">
-            新能源智库
+            艾瑞能见
         </footer>
     );
 }

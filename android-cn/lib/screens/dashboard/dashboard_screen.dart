@@ -110,7 +110,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(width: 8),
             const Expanded(
               child: Text(
-                '新能源智库',
+                '艾瑞能见',
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
               ),
             ),

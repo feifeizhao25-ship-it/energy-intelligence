@@ -24,6 +24,18 @@ String cleanAnswerText(String raw) {
   return lines.join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
 }
 
+const bottomLineNotice = '本平台只提供事实、数据、政策原文和可复核的计算，不提供投资建议、收益承诺或价格预测，也不代表任何政府或官方机构。';
+
+/// 服务端已经拦过一遍。这里再看展示文本，避免禁词直接出现在气泡里。免责声明本身放行。
+String presentAnswer(String raw) {
+  final clean = cleanAnswerText(raw);
+  const negations = ['不提供投资建议', '不构成投资建议', '不是投资建议', '不做投资建议'];
+  if (negations.any(clean.contains)) return clean;
+  const bans = ['建议投资', '值得投资', '稳赚', '保证收益', '保本承诺'];
+  if (bans.any(clean.contains)) return bottomLineNotice;
+  return clean;
+}
+
 class _Msg {
   final String text;
   final bool isUser;
@@ -170,7 +182,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           const EnBanner(
             asset: 'assets/images/en_ai_control.webp',
-            caption: '新能源智库AI助手',
+            caption: '艾瑞能见AI助手',
             chips: [(Icons.wb_sunny_outlined, '光伏风电'), (Icons.trending_up, '收益测算'), (Icons.battery_charging_full_outlined, '储能')],
             height: 150,
           ),
@@ -211,7 +223,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   }
 
   String _speakable(_Msg m) {
-    final body = cleanAnswerText(m.text);
+    final body = presentAnswer(m.text);
     final headline = m.structured == null ? '' : '${m.structured!['headline'] ?? ''}'.trim();
     if (headline.isEmpty || body.contains(headline)) return body;
     if (body.isEmpty) return headline;
@@ -265,7 +277,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         if (m.grounding != null) _groundingBanner(context, m.grounding!),
         if (_expiredDates(m).isNotEmpty) _dateCheckBanner(context, _expiredDates(m), m.timeCheck?['today']),
         _speaker(m, index),
-        m.structured == null ? SelectableText(cleanAnswerText(m.text), style: const TextStyle(fontSize: 14, height: 1.5)) : _answer(context, m),
+        m.structured == null ? SelectableText(presentAnswer(m.text), style: const TextStyle(fontSize: 14, height: 1.5)) : _answer(context, m),
           ]),
         ),
       ),
@@ -427,7 +439,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           childrenPadding: const EdgeInsets.only(bottom: 8),
           initiallyExpanded: headline.isEmpty,
           title: Text('完整回答', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-          children: [Align(alignment: Alignment.centerLeft, child: SelectableText(cleanAnswerText(m.text), style: const TextStyle(fontSize: 14, height: 1.55)))],
+          children: [Align(alignment: Alignment.centerLeft, child: SelectableText(presentAnswer(m.text), style: const TextStyle(fontSize: 14, height: 1.55)))],
         ),
       ),
       _label(context, '依据'),

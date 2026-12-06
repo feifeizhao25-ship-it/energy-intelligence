@@ -119,7 +119,7 @@ export default function Sidebar() {
                     <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
                         <span className="material-symbols-outlined text-primary text-xl"><Zap className="w-5 h-5" aria-hidden="true" /></span>
                     </div>
-                    <span className="text-sm font-bold text-white">新能源智库</span>
+                    <span className="text-sm font-bold text-white">艾瑞能见</span>
                 </div>
 
                 {/* 右侧 */}
@@ -143,7 +143,7 @@ export default function Sidebar() {
                             <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
                                 <span className="material-symbols-outlined text-primary text-xl"><Zap className="w-5 h-5" aria-hidden="true" /></span>
                             </div>
-                            <h1 className="text-lg font-bold tracking-tight text-white">新能源智库</h1>
+                            <h1 className="text-lg font-bold tracking-tight text-white">艾瑞能见</h1>
                         </div>
                         <p className="text-xs font-normal text-white/80">事实、数据与可复核方法</p>
                     </div>

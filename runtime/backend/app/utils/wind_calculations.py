@@ -117,6 +117,54 @@ def iec_wind_class(mean_speed: float) -> str:
     return "S"
 
 
+# 通用功率曲线，不是某一厂家机型。与网页 wind.ts 的切入/额定/切出默认值一致。
+GENERIC_CUT_IN_MS = 3.0
+GENERIC_RATED_MS = 12.0
+GENERIC_CUT_OUT_MS = 25.0
+POWER_CURVE_NOTE_ZH = (
+    "容量因子按通用功率曲线（切入 3 m/s、额定 12 m/s、切出 25 m/s）与 Weibull 分布积分，"
+    "不是厂商机型，未与 windpowerlib 对账。"
+)
+POWER_CURVE_NOTE_EN = (
+    "Capacity factor uses a generic power curve (cut-in 3 m/s, rated 12 m/s, cut-out 25 m/s) "
+    "integrated against a Weibull distribution. It is not a manufacturer turbine and has not been checked against windpowerlib."
+)
+
+
+def generic_power_curve(speed: float, cut_in: float, rated: float, cut_out: float, density_ratio: float = 1.0) -> float:
+    """标幺功率：切入到额定按 v³，额定到切出为 1，其余为 0。"""
+    if speed < cut_in or speed >= cut_out or rated <= cut_in:
+        return 0.0
+    if speed >= rated:
+        return 1.0
+    raw = density_ratio * (speed ** 3 - cut_in ** 3) / (rated ** 3 - cut_in ** 3)
+    return min(1.0, max(0.0, raw))
+
+
+def estimate_capacity_factor(
+    mean_speed: float,
+    cut_in: float = GENERIC_CUT_IN_MS,
+    rated: float = GENERIC_RATED_MS,
+    cut_out: float = GENERIC_CUT_OUT_MS,
+    weibull_k: float = 2.0,
+    air_density: float = 1.225,
+) -> float:
+    """容量因子 = ∫ 功率曲线(v) × Weibull 密度 dv，步长 0.1 m/s。与网页 estimateCapacityFactor 同一口径。"""
+    if mean_speed <= 0 or weibull_k <= 0:
+        return 0.0
+    scale = mean_speed / math.gamma(1 + 1 / weibull_k)
+    density_ratio = air_density / 1.225
+    step = 0.1
+    total = 0.0
+    speed = step / 2
+    limit = max(cut_out, 40.0)
+    while speed < limit:
+        pdf = (weibull_k / scale) * (speed / scale) ** (weibull_k - 1) * math.exp(-((speed / scale) ** weibull_k))
+        total += generic_power_curve(speed, cut_in, rated, cut_out, density_ratio) * pdf * step
+        speed += step
+    return total
+
+
 def capacity_factor_estimate(mean_speed: float, rated_power_mw: float = 12) -> float:
     """
     Estimate capacity factor based on mean wind speed.

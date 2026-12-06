@@ -65,7 +65,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('新能源智库'),
+        title: const Text('艾瑞能见'),
         centerTitle: true,
         backgroundColor: Colors.blue[700],
         actions: [

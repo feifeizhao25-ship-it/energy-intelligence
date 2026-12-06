@@ -6,7 +6,7 @@ void main() {
     await tester.pumpWidget(const NewEnergyApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('新能源智库'), findsOneWidget);
+    expect(find.text('艾瑞能见'), findsOneWidget);
     expect(find.text('登录'), findsWidgets);
     expect(find.text('Sign in to your account'), findsNothing);
   });

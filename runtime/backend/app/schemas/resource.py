@@ -32,6 +32,8 @@ class SolarResourceResponse(BaseModel):
     gb_grade: Optional[str] = None
     gb_grade_label: Optional[str] = None
     grading_standard: Optional[str] = None
+    emission_factor_kg_per_kwh: Optional[float] = None
+    emission_factor_note: Optional[str] = None
 
 
 class WindResourceRequest(BaseModel):
@@ -61,3 +63,5 @@ class WindResourceResponse(BaseModel):
     wpd_method: Optional[str] = None
     verification_status: Optional[str] = None
     verification_note: Optional[str] = None
+    capacity_factor_generic: Optional[float] = None
+    power_curve_note: Optional[str] = None
