@@ -53,12 +53,24 @@ class AIAssistant:
     def _normalize_market(market: str) -> str:
         return "global" if market == "global" else "cn"
 
+    @staticmethod
+    def international_model_enabled() -> bool:
+        """Off unless the owner turns the switch on and names a provider. No vendor is selected here."""
+        enabled = str(getattr(settings, "INTL_MODEL_ENABLED", "0") or "").strip() == "1"
+        provider = str(getattr(settings, "INTL_MODEL_PROVIDER", "") or "").strip()
+        if enabled and str(getattr(settings, "INTL_DAILY_COST_CAP_ENABLED", "0") or "").strip() == "1":
+            if not str(getattr(settings, "INTL_DAILY_COST_CAP_USD", "") or "").strip():
+                return False
+        return enabled and bool(provider)
+
     def _provider(self, market: str):
         market = self._normalize_market(market)
         if market == "cn":
             if self.cn_client is None:
                 raise RuntimeError("CN AI provider is not configured")
             return self.cn_client, self.cn_provider, self.cn_model, None
+        if not self.international_model_enabled():
+            raise RuntimeError("International model provider is disabled")
         if self.openai_client is None:
             raise RuntimeError("Global AI provider is not configured")
         if settings.OPENROUTER_API_KEY:
