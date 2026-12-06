@@ -57,14 +57,14 @@ describe('5 种角色同一天的工作台各不相同', () => {
 describe('按省份显示电价', () => {
     it('江苏：分时电价与燃煤发电基准价，原样显示「来源待核实」', () => {
         const v = buildPersonalization({ ...base, prefs: prefs({ role: 'investor', province: '江苏' }) });
-        expect(v.tariff).toMatchObject({ status: 'ok', peak: 1.08, valley: 0.31, sourceStatus: '来源待核实' });
+        expect(v.tariff).toMatchObject({ status: 'unverified', peak: null, valley: null, sourceStatus: '待核实' });
         expect(v.reasons.join()).toContain('按江苏显示（你的设置）');
     });
 
     it('河北：已取消固定分时，投资者主卡改为提示用合同电价', () => {
         const v = buildPersonalization({ ...base, prefs: prefs({ role: 'investor', province: '河北' }) });
-        expect(v.tariff!.status).toBe('market');
-        expect(v.focus!.title).toContain('已取消固定分时');
+        expect(v.tariff!.status).toBe('unverified');
+        expect(v.focus!.title).toContain('待核实');
     });
 
     it('没设置省份时按最近项目的所在地推断，并写明是推断', () => {

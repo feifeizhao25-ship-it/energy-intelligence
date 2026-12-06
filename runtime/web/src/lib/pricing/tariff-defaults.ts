@@ -39,7 +39,7 @@ export type PricingInfo = {
 
 export interface TariffDefaults {
     province: string;
-    status: 'ok' | 'market' | 'missing';
+    status: 'ok' | 'market' | 'missing' | 'unverified';
     /** status 不是 ok 时给用户看的中文说明 */
     message: string | null;
     peak: number | null;
@@ -83,6 +83,16 @@ export function tariffDefaults(provinceName: string | null | undefined, now: Dat
     };
     if (found.status === 'missing') {
         return { ...base, status: 'missing', message: found.province ? `${found.province}${NO_PROVINCE_DATA}，请按你的电费单或合同填写电价` : '请选择省份，或直接填写电价' };
+    }
+    if (found.status === 'unverified') {
+        return {
+            ...base,
+            status: 'unverified',
+            message: found.message,
+            source: found.tariff.source,
+            sourceStatus: '待核实',
+            note: found.tariff.note ?? null,
+        };
     }
     const t: ProvinceTariff = found.tariff;
     // 上网电价参考（燃煤发电基准价）与分时电价是两回事：已取消固定分时的省份只要表里有基准价也照样给出

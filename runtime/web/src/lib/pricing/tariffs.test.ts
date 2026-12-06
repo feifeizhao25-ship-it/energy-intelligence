@@ -1,6 +1,6 @@
 import {
     TARIFFS, lookupTariff, tariffFreshness, provincesWithPrices, priceAsOfText,
-    MARKET_TOU_NOTICE, NO_PROVINCE_DATA,
+    NO_PROVINCE_DATA,
 } from './tariffs';
 import { AI_TOOLS } from '@/lib/ai/tools';
 
@@ -16,31 +16,34 @@ describe('统一电价表', () => {
             expect(t.source.length).toBeGreaterThan(0);
             expect('effectiveDate' in t).toBe(true);
             expect('asOf' in t).toBe(true);
-            if (!t.sourceVerified) expect(t.source).toContain('来源待核实');
+            if (!t.sourceVerified) expect(t.source).toBe('待核实');
+            expect(t.peak).toBeUndefined();
+            expect(t.valley).toBeUndefined();
+            expect(t.coalBenchmarkPrice).toBeUndefined();
         }
     });
 
-    it.each(MARKET_PROVINCES)('%s：已取消固定分时，不输出峰谷时段和价格', (province) => {
+    it.each(MARKET_PROVINCES)('%s：未核实，不预填峰谷价', (province) => {
         const t = TARIFFS[province];
-        expect(t.touStatus).toBe('market');
-        expect(t.peaks).toBeUndefined();
-        expect(t.valleys).toBeUndefined();
         expect(t.peak).toBeUndefined();
         expect(t.valley).toBeUndefined();
-        expect(t.source).toContain('发改能源规〔2025〕1656 号');
         const found = lookupTariff(province);
-        expect(found.status).toBe('market');
-        if (found.status === 'market') expect(found.message).toContain(MARKET_TOU_NOTICE);
+        expect(found.status).toBe('unverified');
+        if (found.status === 'unverified') expect(found.message).toContain('待核实');
     });
 
-    it('查不到的省份返回「暂无该省数据」', () => {
+    it('31 个省级行政区都在表里，但都没有预填电价', () => {
+        expect(Object.keys(TARIFFS)).toHaveLength(31);
+        expect(provincesWithPrices()).toEqual([]);
         const found = lookupTariff('新疆');
+        expect(found.status).toBe('unverified');
+        if (found.status === 'unverified') expect(found.message).toContain('待核实');
+    });
+
+    it('表外名称仍返回「暂无该省数据」', () => {
+        const found = lookupTariff('某某');
         expect(found.status).toBe('missing');
         if (found.status === 'missing') expect(found.message).toBe(NO_PROVINCE_DATA);
-    });
-
-    it('收录价格的省份正好 6 个（首页「覆盖省份」须与此一致）', () => {
-        expect(provincesWithPrices().sort()).toEqual(['上海', '北京', '山东', '广东', '江苏', '浙江'].sort());
     });
 
     it('数据截至：超过 90 天提示「可能已变化」，90 天内不提示；只写年份的按年末算', () => {
@@ -54,16 +57,13 @@ describe('统一电价表', () => {
         expect(priceAsOfText({ asOfLabel: '电价数据截至 2025-12', source: '某省发改委文件' })).toBe('电价数据截至 2025-12（来源：某省发改委文件）');
     });
 
-    it('AI 工具 get_electricity_price 读同一张表：江苏谷价 0.31；查不到不再按北京返回', async () => {
+    it('AI 工具 get_electricity_price 不预填未核实电价', async () => {
         const js: any = await AI_TOOLS.get_electricity_price.handler({ region: '江苏', type: 'commercial' });
-        expect(js.prices.valley).toBe(0.31);
-        expect(js.asOfLabel).toBe('电价数据截至 2025-12');
-        const unknown: any = await AI_TOOLS.get_electricity_price.handler({ region: '新疆' });
-        expect(unknown.success).toBe(false);
-        expect(unknown.message).toBe('暂无该省数据');
-        expect(JSON.stringify(unknown)).not.toContain('0.4883');
-        const hebei: any = await AI_TOOLS.get_electricity_price.handler({ region: '河北' });
-        expect(hebei.touStatus).toBe('market');
-        expect(hebei.peaks).toBeUndefined();
+        expect(js.success).toBe(false);
+        expect(js.message).toContain('待核实');
+        expect(JSON.stringify(js)).not.toContain('0.31');
+        const xinjiang: any = await AI_TOOLS.get_electricity_price.handler({ region: '新疆' });
+        expect(xinjiang.success).toBe(false);
+        expect(xinjiang.message).toContain('待核实');
     });
 });

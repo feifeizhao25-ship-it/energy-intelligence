@@ -56,9 +56,6 @@ export const NO_PROVINCE_DATA = '暂无该省数据';
 export const PRICE_STALE_DAYS = 90;
 export const PRICE_STALE_NOTE = '可能已变化，请以最新文件为准';
 
-// 用户会看到这两句（结果页、报告），不写内部程序名
-const UNVERIFIED_Q4_2025 = '来源待核实：原参考电价表注明为 2025 年第四季度参考值，未附依据文件';
-const UNVERIFIED_2024 = '来源待核实：原参考电价表注明为 2024 年参考电价，未附依据文件';
 /**
  * 燃煤发电基准价的说明，只在涉及上网电价（风电、光伏余电上网）时显示；储能、分时电价与它无关，不显示。
  * （原表把它叫「脱硫煤标杆上网电价」，2020 年起改称燃煤发电基准价。）
@@ -74,79 +71,32 @@ export const NEW_ENERGY_FEED_IN_BASIS = '发改价格〔2025〕136 号后新能�
 
 /** 「来源待核实」等状态，用于页面原样显示 */
 export function sourceStatusLabel(t: Pick<ProvinceTariff, 'sourceVerified'>): string {
-    return t.sourceVerified ? '来源已核实' : '来源待核实';
+    return t.sourceVerified ? '来源已核实' : '待核实';
 }
 
-function marketProvince(province: string, note?: string): ProvinceTariff {
+/** 未核实的省不放价格。测算必须改由用户填写，界面只标「待核实」。 */
+export function unverifiedProvince(province: string): ProvinceTariff {
     return {
         province,
-        touStatus: 'market',
-        source: TOU_REFORM_BASIS,
-        sourceVerified: true,
-        effectiveDate: '2026-03-01',
+        touStatus: 'fixed',
+        source: '待核实',
+        sourceVerified: false,
+        effectiveDate: null,
         asOf: null,
-        note,
+        note: '代理购电价和分时时段尚未核实，请填写合同电价。',
     };
 }
 
-export const TARIFFS: Record<string, ProvinceTariff> = {
-    '江苏': {
-        province: '江苏', touStatus: 'fixed',
-        valley: 0.31, flat: 0.64, peak: 1.08, sharp: 1.25, coalBenchmarkPrice: 0.391,
-        peaks: [{ start: 8, end: 11 }, { start: 17, end: 22 }], valleys: [{ start: 0, end: 8 }],
-        source: UNVERIFIED_Q4_2025, sourceVerified: false, effectiveDate: null, asOf: '2025-12-01',
-        note: '峰谷时段沿用原 2024 年参考电价表，来源待核实',
-    },
-    '浙江': {
-        province: '浙江', touStatus: 'fixed',
-        valley: 0.28, flat: 0.62, peak: 1.12, sharp: 1.35, coalBenchmarkPrice: 0.4153,
-        peaks: [{ start: 9, end: 11 }, { start: 15, end: 17 }, { start: 19, end: 21 }], valleys: [{ start: 0, end: 8 }],
-        source: UNVERIFIED_Q4_2025, sourceVerified: false, effectiveDate: null, asOf: '2025-12-05',
-        note: '峰谷时段沿用原 2024 年参考电价表，来源待核实',
-    },
-    '广东': {
-        province: '广东', touStatus: 'fixed',
-        valley: 0.25, flat: 0.68, peak: 1.20, sharp: 1.45, coalBenchmarkPrice: 0.453,
-        peaks: [{ start: 10, end: 12 }, { start: 14, end: 19 }], valleys: [{ start: 0, end: 8 }],
-        source: UNVERIFIED_Q4_2025, sourceVerified: false, effectiveDate: null, asOf: '2025-12-10',
-        note: '峰谷时段沿用原 2024 年参考电价表，来源待核实',
-    },
-    '北京': {
-        province: '北京', touStatus: 'fixed',
-        valley: 0.35, flat: 0.72, peak: 1.15, coalBenchmarkPrice: 0.3533,
-        peaks: [{ start: 10, end: 15 }, { start: 18, end: 21 }], valleys: [{ start: 23, end: 7 }],
-        residential: { peak: 0.4883, flat: 0.3883, valley: 0.2883 },
-        source: UNVERIFIED_Q4_2025, sourceVerified: false, effectiveDate: null, asOf: '2025-11-20',
-        note: '峰谷时段沿用原 2024 年参考电价表；居民电价为原表示例值，均来源待核实',
-    },
-    '上海': {
-        province: '上海', touStatus: 'fixed',
-        valley: 0.32, flat: 0.70, peak: 1.18, sharp: 1.30, coalBenchmarkPrice: 0.4155,
-        peaks: [{ start: 8, end: 11 }, { start: 18, end: 21 }], valleys: [{ start: 22, end: 6 }],
-        residential: { peak: 0.617, flat: 0.462, valley: 0.307 },
-        source: UNVERIFIED_Q4_2025, sourceVerified: false, effectiveDate: null, asOf: '2025-12-08',
-        note: '峰谷时段沿用原 2024 年参考电价表；居民电价为原表示例值，均来源待核实',
-    },
-    '山东': {
-        province: '山东', touStatus: 'fixed',
-        retailPrice: 0.72, peak: 1.05, valley: 0.15, coalBenchmarkPrice: 0.3949,
-        peaks: [{ start: 18, end: 22 }], valleys: [{ start: 11, end: 14 }], // 午间深谷
-        source: UNVERIFIED_2024, sourceVerified: false, effectiveDate: null, asOf: '2024',
-    },
-    // 河北：河北南网已取消固定分时；原表的峰谷时段（谷段 11–16 点）与政策冲突，已删除。
-    // 冀北电网是否同样取消未核实，表里只有一个「河北」条目，统一按市场化处理。
-    '河北': {
-        ...marketProvince('河北', '河北南网已取消固定分时；冀北电网未核实。原表工商业平均电价 0.68 元/kWh（2024 年，来源待核实）仅供参考，不参与测算'),
-    },
-    '贵州': marketProvince('贵州'),
-    '湖北': marketProvince('湖北'),
-    '陕西': marketProvince('陕西'),
-    '吉林': marketProvince('吉林'),
-    '云南': marketProvince('云南'),
-    '重庆': marketProvince('重庆'),
-    '辽宁': marketProvince('辽宁'),
-    '河南': marketProvince('河南'),
-};
+const UNVERIFIED_PROVINCES = [
+    '北京', '天津', '河北', '山西', '内蒙古', '辽宁', '吉林', '黑龙江',
+    '上海', '江苏', '浙江', '安徽', '福建', '江西', '山东', '河南',
+    '湖北', '湖南', '广东', '广西', '海南', '重庆', '四川', '贵州',
+    '云南', '西藏', '陕西', '甘肃', '青海', '宁夏', '新疆',
+];
+
+export const TARIFFS: Record<string, ProvinceTariff> = Object.fromEntries(
+    UNVERIFIED_PROVINCES.map((province) => [province, unverifiedProvince(province)]),
+);
 
 /** 「江苏省」「北京市」「河北南网」「广西壮族自治区」→ 表里的键 */
 export function normalizeProvince(name: string | null | undefined): string {
@@ -195,6 +145,7 @@ export function tariffFreshness(asOf: string | null | undefined, now: Date = new
 export type TariffLookup =
     | { status: 'ok'; province: string; tariff: ProvinceTariff; retailPrice: number; freshness: TariffFreshness }
     | { status: 'market'; province: string; tariff: ProvinceTariff; message: string }
+    | { status: 'unverified'; province: string; tariff: ProvinceTariff; message: string }
     | { status: 'missing'; province: string; message: string };
 
 export function lookupTariff(provinceName: string | null | undefined, now: Date = new Date()): TariffLookup {
@@ -203,6 +154,9 @@ export function lookupTariff(provinceName: string | null | undefined, now: Date 
     if (!tariff) return { status: 'missing', province: province || String(provinceName ?? ''), message: NO_PROVINCE_DATA };
     if (tariff.touStatus === 'market') {
         return { status: 'market', province, tariff, message: `${province}${MARKET_TOU_NOTICE}（依据${TOU_REFORM_BASIS}）` };
+    }
+    if (!tariff.sourceVerified || averageRetailPrice(tariff) === undefined) {
+        return { status: 'unverified', province, tariff, message: `${province}电价待核实，请填写合同电价` };
     }
     const retailPrice = averageRetailPrice(tariff);
     if (retailPrice === undefined) return { status: 'missing', province, message: NO_PROVINCE_DATA };

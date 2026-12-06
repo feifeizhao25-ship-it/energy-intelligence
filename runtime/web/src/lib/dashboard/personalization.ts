@@ -199,8 +199,8 @@ function focusCard(role: Role, province: string | null, interest: Interest | nul
     const calcName = interest === 'wind' ? '风电' : interest === 'storage' ? '储能' : '光伏';
     switch (role) {
         case 'investor':
-            return tariff?.status === 'market'
-                ? { title: `${where}已取消固定分时，测算需用合同电价`, reason: '你是投资者/开发商：收益对电价最敏感，按合同价或市场价重算一次', href: calc }
+            return tariff?.status === 'market' || tariff?.status === 'unverified'
+                ? { title: `${where}电价待核实，测算需填写合同电价`, reason: '你是投资者/开发商：收益对电价最敏感，按你填写的合同价重算一次', href: calc }
                 : { title: `按${where}电价测一次${calcName}收益`, reason: '你是投资者/开发商：先看内部收益率与回收期', href: calc };
         case 'owner':
             return hasStationAlerts

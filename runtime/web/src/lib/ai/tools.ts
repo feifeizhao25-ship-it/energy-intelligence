@@ -122,6 +122,9 @@ export const AI_TOOLS = {
       if (found.status === 'market') {
         return { success: true, region: found.province, touStatus: 'market', message: found.message, source: found.tariff.source };
       }
+      if (found.status === 'unverified') {
+        return { success: false, region: found.province, message: found.message, sourceStatus: '待核实' };
+      }
       const t = found.tariff;
       const commercial = { peak: t.peak, flat: t.flat, valley: t.valley, sharp: t.sharp, average: found.retailPrice };
       const prices = params.type === 'residential'
