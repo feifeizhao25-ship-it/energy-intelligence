@@ -69,6 +69,7 @@ describe('international plan prices', () => {
       expect(source).not.toContain('1234');
       expect(source).not.toContain('John Doe');
       expect(source).not.toContain('SSO / SAML');
+      expect(source).not.toContain('SSO and white-label are not available yet');
       expect(source).not.toContain('99.9% SLA');
       expect(source).toContain('Pricing coming soon');
       expect(source).toContain('disabled={offer.disabled}');
