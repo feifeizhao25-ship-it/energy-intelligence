@@ -111,6 +111,14 @@ class _PlanUsageScreenState extends State<PlanUsageScreen> {
                 Text('${_data['plan_name'] ?? ''}',
                     key: const Key('planName'),
                     style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
+                if (_data['international_registry_enabled'] == false) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '${_data['international_registry_note'] ?? 'EnergyIQ tier names, prices, and quotas are not published.'}',
+                    key: const Key('intlRegistryOff'),
+                    style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.35),
+                  ),
+                ],
                 if (features.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   const Text('Included in your plan', style: TextStyle(color: Colors.white70, fontSize: 12)),

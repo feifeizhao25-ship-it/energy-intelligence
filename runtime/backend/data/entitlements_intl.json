@@ -1,0 +1,121 @@
+{
+  "product": "EnergyIQ",
+  "market": "global",
+  "enabled": false,
+  "version": "0.0.0",
+  "owner_pending": [
+    "tier_display_names",
+    "usd_prices",
+    "quota_numbers",
+    "which_tiers_are_sold"
+  ],
+  "tier_order": ["free", "pro", "full", "team", "enterprise"],
+  "tiers": {
+    "free": {
+      "name": null,
+      "name_en": null,
+      "description": null,
+      "description_en": null,
+      "price": {"yearly_usd": null, "monthly_usd": null},
+      "purchasable": false,
+      "quotas": {
+        "ai_queries_per_day": null,
+        "resource_queries_per_day": null,
+        "calculations_per_day": null,
+        "max_projects": null,
+        "report_exports_per_month": null
+      },
+      "knowledge": {},
+      "personalization": {},
+      "export": {},
+      "collaboration": {},
+      "service": {},
+      "features_en": []
+    },
+    "pro": {
+      "name": null,
+      "name_en": null,
+      "description": null,
+      "description_en": null,
+      "price": {"yearly_usd": null, "monthly_usd": null},
+      "purchasable": false,
+      "quotas": {
+        "ai_queries_per_day": null,
+        "resource_queries_per_day": null,
+        "calculations_per_day": null,
+        "max_projects": null,
+        "report_exports_per_month": null
+      },
+      "knowledge": {},
+      "personalization": {},
+      "export": {},
+      "collaboration": {},
+      "service": {},
+      "features_en": []
+    },
+    "full": {
+      "name": null,
+      "name_en": null,
+      "description": null,
+      "description_en": null,
+      "price": {"yearly_usd": null, "monthly_usd": null},
+      "purchasable": false,
+      "quotas": {
+        "ai_queries_per_day": null,
+        "resource_queries_per_day": null,
+        "calculations_per_day": null,
+        "max_projects": null,
+        "report_exports_per_month": null
+      },
+      "knowledge": {},
+      "personalization": {},
+      "export": {},
+      "collaboration": {},
+      "service": {},
+      "features_en": []
+    },
+    "team": {
+      "name": null,
+      "name_en": null,
+      "description": null,
+      "description_en": null,
+      "price": {"yearly_usd": null, "monthly_usd": null},
+      "purchasable": false,
+      "quotas": {
+        "ai_queries_per_day": null,
+        "resource_queries_per_day": null,
+        "calculations_per_day": null,
+        "max_projects": null,
+        "report_exports_per_month": null
+      },
+      "knowledge": {},
+      "personalization": {},
+      "export": {},
+      "collaboration": {},
+      "service": {},
+      "features_en": []
+    },
+    "enterprise": {
+      "name": null,
+      "name_en": null,
+      "description": null,
+      "description_en": null,
+      "price": {"yearly_usd": null, "monthly_usd": null},
+      "purchasable": false,
+      "quotas": {
+        "ai_queries_per_day": null,
+        "resource_queries_per_day": null,
+        "calculations_per_day": null,
+        "max_projects": null,
+        "report_exports_per_month": null
+      },
+      "knowledge": {},
+      "personalization": {},
+      "export": {},
+      "collaboration": {},
+      "service": {},
+      "features_en": []
+    }
+  },
+  "note": "Structure only. Tier names, USD prices, and quota numbers stay unset until the owner publishes them. enabled is false, so this file is not the live quota source."
+}

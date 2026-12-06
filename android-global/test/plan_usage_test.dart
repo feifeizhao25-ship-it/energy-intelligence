@@ -61,6 +61,18 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('disabled international registry tells the reader quotas are not published', (t) async {
+    final data = _data()
+      ..['plan_features'] = <String>[]
+      ..['international_registry_enabled'] = false
+      ..['international_registry_note'] = 'EnergyIQ tier names, prices, and quotas are not published. Checkout stays off.';
+    await t.pumpWidget(MaterialApp(home: PlanUsageScreen(loader: () async => data)));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('intlRegistryOff')), findsOneWidget);
+    expect(find.textContaining('not published'), findsOneWidget);
+    expect(find.text('5 AI interactions per day'), findsNothing);
+  });
+
   testWidgets('screen text follows the edition language', (t) async {
     await t.pumpWidget(MaterialApp(home: PlanUsageScreen(loader: () async => _data())));
     await t.pumpAndSettle();
