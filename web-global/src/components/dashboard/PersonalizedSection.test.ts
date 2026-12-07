@@ -1,20 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolvePersonaDay } from './personalization-preview';
+import { personalizationPath, resolvePersonaPreview } from './personalization-preview';
 
-describe('international personalization preview isolation', () => {
-  it('accepts the two international personas and valid days', () => {
-    expect(resolvePersonaDay(new URLSearchParams('persona=sarah_miller&day=7')))
-      .toEqual({ persona: 'sarah_miller', day: 7 });
+describe('signed-in layout is not a sample persona', () => {
+  it('uses the signed-in route when no persona is requested', () => {
+    expect(resolvePersonaPreview(new URLSearchParams())).toBeNull();
+    expect(personalizationPath(null)).toBe('/api/v1/personalization/daily-layout/me');
   });
 
-  it('rejects a domestic persona instead of mixing Chinese content', () => {
-    expect(resolvePersonaDay(new URLSearchParams('persona=chen_xin&day=4')))
-      .toEqual({ persona: 'john_smith', day: 4 });
+  it('does not fall back to a named sample when the persona is unknown or domestic', () => {
+    expect(resolvePersonaPreview(new URLSearchParams('persona=chen_xin&day=4'))).toBeNull();
+    expect(resolvePersonaPreview(new URLSearchParams('persona=unknown&day=99'))).toBeNull();
+    expect(personalizationPath(null)).not.toContain('john_smith');
   });
 
-  it('bounds invalid days and unknown personas to safe defaults', () => {
-    expect(resolvePersonaDay(new URLSearchParams('persona=unknown&day=99')))
-      .toEqual({ persona: 'john_smith', day: 1 });
+  it('keeps an explicit international sample on the demo route', () => {
+    const preview = resolvePersonaPreview(new URLSearchParams('persona=sarah_miller&day=7'));
+    expect(preview).toEqual({ persona: 'sarah_miller', day: 7 });
+    expect(personalizationPath(preview)).toBe(
+      '/api/v1/personalization/daily-layout?persona_id=sarah_miller&day=7',
+    );
   });
 });
