@@ -166,6 +166,31 @@ void main() {
     expect(find.byKey(const Key('personal-home-card-c0')), findsOneWidget);
   });
 
+  testWidgets('deleting memory asks first, then clears and reloads', (tester) async {
+    var cleared = 0;
+    await tester.pumpWidget(host(PersonalHomeSection(
+      strings: strings,
+      api: PersonalHomeApi(
+        load: () async => energyJson(),
+        setEnabled: (_) async {},
+        clearMemory: () async { cleared += 1; },
+      ),
+    )));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('personal-home-clear')));
+    await tester.pumpAndSettle();
+    expect(find.text(zh ? '删除个性化记忆？' : 'Delete personalization memory?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('personal-home-clear-cancel')));
+    await tester.pumpAndSettle();
+    expect(cleared, 0);
+    await tester.tap(find.byKey(const Key('personal-home-clear')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('personal-home-clear-confirm')));
+    await tester.pumpAndSettle();
+    expect(cleared, 1);
+    expect(find.byKey(const Key('personal-home-card-e0')), findsOneWidget);
+  });
+
   testWidgets('cards with a link are tappable and report which card', (tester) async {
     PersonalHomeCard? opened;
     await tester.pumpWidget(host(PersonalHomeSection(strings: strings, api: fake(() async => energyJson()), onOpen: (c) => opened = c)));

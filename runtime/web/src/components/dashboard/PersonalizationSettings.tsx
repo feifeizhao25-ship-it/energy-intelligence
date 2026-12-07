@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Loader2, Save, SlidersHorizontal } from 'lucide-react';
-import { ROLE_LABELS, INTERESTS, INTEREST_LABELS, PROVINCES, type Preferences } from '@/lib/dashboard/personalization';
+import { ROLE_LABELS, INTERESTS, INTEREST_LABELS, PROVINCES, clearedPersonalization, type Preferences } from '@/lib/dashboard/personalization';
 import { SELECTABLE_ROLES } from '@/lib/dashboard/visible-role';
 
 /** 设置页「工作台个性化」：角色、所在省份、关注领域，以及关闭个性化的开关。免费用户同样可用。 */
@@ -24,11 +24,11 @@ export default function PersonalizationSettings() {
             .catch(() => setState('idle'));
     }, []);
 
-    async function save() {
+    async function save(next: Preferences = prefs) {
         setState('saving');
         setMessage('');
         try {
-            const res = await fetch('/api/user/preferences', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...prefs, nickname }) });
+            const res = await fetch('/api/user/preferences', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...next, nickname }) });
             const body = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(typeof body.error === 'string' ? body.error : '保存失败');
             setState('saved');
@@ -94,6 +94,11 @@ export default function PersonalizationSettings() {
                 开启个性化（关闭后工作台显示通用版）
             </label>
             <button type="button" className="text-sm font-bold text-slate-700 underline" onClick={() => setPrefs({ ...prefs, personalized: false })}>一键关闭个性化</button>
+            <button type="button" className="text-sm font-bold text-rose-700 underline" onClick={() => {
+                const next = clearedPersonalization(prefs);
+                setPrefs(next);
+                void save(next);
+            }}>删除个性化记忆</button>
             <div className="flex items-center gap-3">
                 <button type="button" onClick={save} disabled={state === 'saving' || state === 'loading'}
                     className="bg-green-600 text-white px-6 py-2.5 rounded-2xl font-bold text-sm flex items-center gap-2 disabled:opacity-50">

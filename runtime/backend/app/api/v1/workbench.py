@@ -35,6 +35,7 @@ class PreferencesBody(BaseModel):
     region: Optional[str] = Field(None, max_length=60)
     timezone: Optional[str] = Field(None, max_length=60)
     reset_history: bool = False
+    clear_memory: bool = False
 
 
 def _lang(user: User) -> str:
@@ -86,6 +87,15 @@ def _clean_prefs(body: PreferencesBody, prefs: Dict) -> Dict:
             out["timezone"] = ""
     if body.reset_history:
         out["seen"], out["open_days"] = {}, []
+    if body.clear_memory:
+        # 删的是个性化记忆：角色、关注、地区、已看过的卡片。账号、开关和时区不动。
+        out["role"] = ""
+        out["goal"] = ""
+        out["tech_focus"] = []
+        out["region"] = ""
+        out["seen"] = {}
+        out["open_days"] = []
+        out["board"] = {}
     return out
 
 
