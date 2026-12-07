@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../widgets/reading_column.dart';
+import 'signed_in_home.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -35,7 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
         email: _emailCtrl.text.trim(),
         password: _passCtrl.text,
       );
-      if (mounted) Navigator.pushReplacementNamed(context, '/main');
+      if (mounted) openSignedInHome(context);
     } catch (error) {
       final msg = error is ApiException
           ? error.message

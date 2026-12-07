@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../widgets/reading_column.dart';
+import 'signed_in_home.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -51,7 +52,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         role: _role,
         dataTransferConsent: _gdprAccepted,
       );
-      if (mounted) Navigator.pushReplacementNamed(context, '/main');
+      if (mounted) openSignedInHome(context);
     } on ApiException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
