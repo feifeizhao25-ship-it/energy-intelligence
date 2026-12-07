@@ -506,21 +506,57 @@ def _demo_data() -> Dict[str, Any]:
 # 5. 财务指标计算
 # ═══════════════════════════════════════════════════════════════
 
+def _given_number(fin: Dict[str, Any], key: str):
+    """A number the caller actually sent. A missing key is not filled with a sample."""
+    if not isinstance(fin, dict) or key not in fin:
+        return None
+    value = fin.get(key)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def _missing_metrics(inv, years, opex) -> Dict[str, Any]:
+    return {
+        "npv": None,
+        "irr": None,
+        "payback_years": None,
+        "lcoe": None,
+        "roi": None,
+        "initial_investment": inv,
+        "annual_revenue_year1": None,
+        "annual_opex_year1": opex,
+        "project_life": years,
+        "cashflows": [],
+        "metrics_source": "missing_input",
+    }
+
+
 def calc_financial_metrics(fin: Dict[str, Any]) -> Dict[str, Any]:
     """NPV / IRR / payback / LCOE.
 
     A saved finance-engine result is reused for the headline numbers so the report matches
     /api/v1/finance. A price what-if drops that snapshot and recalculates. LCOE discounts
     both cost and generation. Payback is null when the project does not recover its cost.
+    Missing investment, life, discount rate, generation, price, or operating cost stays empty.
+    A missing escalation rate is treated as no change, not as a sample growth rate.
     """
-    inv = fin.get("initial_investment", 360_000_000)
-    years = fin.get("project_life_years", 25)
-    dr = fin.get("discount_rate", 0.08)
-    gen_mwh = fin.get("annual_generation_mwh", 165_000)
-    tariff = fin.get("electricity_price", 0.32)
-    esc = fin.get("price_escalation_rate", 0.02)
-    opex = fin.get("opex_annual", 7_200_000)
-    opex_esc = fin.get("opex_escalation_rate", 0.025)
+    fin = fin or {}
+    inv = _given_number(fin, "initial_investment")
+    years_n = _given_number(fin, "project_life_years")
+    dr = _given_number(fin, "discount_rate")
+    gen_mwh = _given_number(fin, "annual_generation_mwh")
+    tariff = _given_number(fin, "electricity_price")
+    esc = _given_number(fin, "price_escalation_rate")
+    if esc is None:
+        esc = 0.0
+    opex = _given_number(fin, "opex_annual")
+    opex_esc = _given_number(fin, "opex_escalation_rate")
+    if opex_esc is None:
+        opex_esc = 0.0
+    if None in (inv, years_n, dr, gen_mwh, tariff, opex):
+        return _missing_metrics(inv, int(years_n) if years_n is not None else None, opex)
+    years = int(years_n)
 
     engine = fin.get("finance_engine") if isinstance(fin.get("finance_engine"), dict) else None
     replay = (engine or {}).get("replay") if isinstance(engine, dict) else None
@@ -609,6 +645,8 @@ def _calc_irr(cashflows: List[float], max_iter: int = 200, tol: float = 1e-12) -
 
 def fmt_money(v: float, unit: str = "元", decimals: int = 0) -> str:
     """千分位金额格式化"""
+    if v is None or not isinstance(v, (int, float)) or (isinstance(v, float) and v != v):
+        return "无法计算"
     if abs(v) >= 100_000_000:
         return f"{v / 100_000_000:,.2f} 亿{unit}"
     elif abs(v) >= 10_000:
@@ -618,9 +656,42 @@ def fmt_money(v: float, unit: str = "元", decimals: int = 0) -> str:
 
 def fmt_pct(v: float, decimals: int = 1) -> str:
     """百分比格式化 — 全报告统一 1 位小数。无唯一解时不编造数字。"""
-    if v is None or (isinstance(v, float) and v != v):
+    if v is None or not isinstance(v, (int, float)) or (isinstance(v, float) and v != v):
         return "无法确认唯一值"
     return f"{v * 100:.{decimals}f}%"
+
+
+def fmt_lcoe(v, suffix: str = "元/kWh") -> str:
+    if v is None or not isinstance(v, (int, float)) or (isinstance(v, float) and v != v):
+        return "无法计算"
+    return f"{v:.4f} {suffix}".rstrip()
+
+
+def _above(value, threshold: float = 0) -> bool:
+    return isinstance(value, (int, float)) and value == value and float(value) > threshold
+
+
+def stated_percent(fin: Dict[str, Any], key: str) -> str:
+    value = _given_number(fin or {}, key)
+    return "未填写" if value is None else fmt_pct(value)
+
+
+def stated_years(fin: Dict[str, Any], key: str) -> str:
+    value = _given_number(fin or {}, key)
+    return "未填写" if value is None else f"{int(value)} 年"
+
+
+def assumption_rows(fin: Dict[str, Any]) -> list:
+    fin = fin or {}
+    return [
+        ["折现率", stated_percent(fin, "discount_rate")],
+        ["电价年涨幅", stated_percent(fin, "price_escalation_rate")],
+        ["运维成本年涨幅", stated_percent(fin, "opex_escalation_rate")],
+        ["组件年衰减率", stated_percent(fin, "degradation_rate")],
+        ["贷款比例", stated_percent(fin, "loan_ratio")],
+        ["贷款利率", stated_percent(fin, "loan_interest_rate")],
+        ["贷款期限", stated_years(fin, "loan_term_years")],
+    ]
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -1285,13 +1356,13 @@ def _add_feasibility_content(doc, data: Dict, metrics: Dict):
         doc, ["指标", "数值", "对照"],
         [
             ["净现值 (NPV)", fmt_money(metrics["npv"]),
-             "相对 0 为正" if metrics["npv"] > 0 else "相对 0 为负"],
+             "相对 0 为正" if _above(metrics["npv"]) else "相对 0 为负" if _above(metrics["npv"], -10**18) and metrics["npv"] is not None and not _above(metrics["npv"]) else "无法计算"],
             ["内部收益率 (IRR)", irr_display,
              "高于对照折现率 8%" if _irr_above(metrics["irr"], 0.08) else "不高于对照折现率 8%"],
             ["投资回收期", fmt_payback(metrics["payback_years"]),
              "短于 10 年" if _payback_shorter_than(metrics["payback_years"], 10) else "不少于 10 年"],
-            ["LCOE 度电成本", f"{metrics['lcoe']:.4f} 元/kWh",
-             "高于 0.35 元/kWh" if metrics["lcoe"] > 0.35 else "不高于 0.35 元/kWh"],
+            ["LCOE 度电成本", fmt_lcoe(metrics["lcoe"]),
+             "高于 0.35 元/kWh" if _above(metrics["lcoe"], 0.35) else "不高于 0.35 元/kWh" if metrics.get("lcoe") is not None else "无法计算"],
             ["投资回报率 (ROI)", fmt_pct(metrics["roi"]), "按输入假设"],
         ],
         col_widths=[5, 5, 6],
@@ -1367,7 +1438,7 @@ def _add_investment_content(doc, data: Dict, metrics: Dict):
             ["NPV", fmt_money(metrics["npv"]), "> 0"],
             ["IRR", fmt_pct(metrics["irr"]), "≥ 8%"],
             ["回收期", fmt_payback(metrics["payback_years"]), "≤ 10 年"],
-            ["LCOE", f"{metrics['lcoe']:.4f} 元/kWh", "≤ 0.35 元/kWh"],
+            ["LCOE", fmt_lcoe(metrics["lcoe"]), "≤ 0.35 元/kWh"],
             ["ROI", fmt_pct(metrics["roi"]), "≥ 50%"],
         ],
         col_widths=[5, 5, 6],
@@ -1378,39 +1449,44 @@ def _add_investment_content(doc, data: Dict, metrics: Dict):
     _add_body(doc, "以下分析关键变量变动 ±10% 对 IRR 的影响：")
     base_irr = metrics["irr"]
     fin = data.get("financial", {})
-    tariff = fin.get("electricity_price", 0.32)
-
-    sens_rows = []
-    for delta in [-0.10, -0.05, 0, 0.05, 0.10]:
-        adjusted_tariff = tariff * (1 + delta)
-        adjusted_fin = {**fin, "electricity_price": adjusted_tariff}
-        adjusted_metrics = calc_financial_metrics(adjusted_fin)
-        label = f"{delta:+.1%}"
-        sens_rows.append([label, fmt_pct(adjusted_metrics["irr"]),
-                         f"{(adjusted_metrics['irr'] - base_irr):+.1%}"])
-    _add_styled_table(
-        doc, ["电价变动", "调整后 IRR", "IRR 变化"],
-        sens_rows, col_widths=[5, 5, 6],
-        caption="电价敏感性分析 (±10%)",
-    )
+    tariff = _given_number(fin, "electricity_price")
+    if tariff is None or not isinstance(base_irr, (int, float)) or base_irr != base_irr:
+        _add_body(doc, "没有电价或内部收益率，本节不计算敏感性。")
+    else:
+        sens_rows = []
+        for delta in [-0.10, -0.05, 0, 0.05, 0.10]:
+            adjusted_fin = {**fin, "electricity_price": tariff * (1 + delta)}
+            adjusted_metrics = calc_financial_metrics(adjusted_fin)
+            adj_irr = adjusted_metrics["irr"]
+            change = "无法确认唯一值" if not isinstance(adj_irr, (int, float)) or adj_irr != adj_irr else f"{(adj_irr - base_irr):+.1%}"
+            sens_rows.append([f"{delta:+.1%}", fmt_pct(adj_irr), change])
+        _add_styled_table(
+            doc, ["电价变动", "调整后 IRR", "IRR 变化"],
+            sens_rows, col_widths=[5, 5, 6],
+            caption="电价敏感性分析 (±10%)",
+        )
 
     _add_heading(doc, "第五章  排放核算", level=1)
-    annual_gen_kwh = fin.get("annual_generation_mwh", 0) * 1000
+    gen_mwh = _given_number(fin, "annual_generation_mwh")
     province = data.get("province_or_region")
-    co2_wan_ton = avoided_wan_ton(annual_gen_kwh, province=province)
-    _add_body(doc,
-        f"按年发电量约 {annual_gen_kwh / 1e6:,.1f} GWh，"
-        f"{factor_sentence(province)}，"
-        f"年等效减排 CO₂ 约 {co2_wan_ton:,.2f} 万吨。"
-        "这是电力消费间接排放的测算值，不是评级结果。"
-        "标煤、二氧化硫和氮氧化物若未单独引用公告，标为待核实。"
-    )
+    if gen_mwh is None:
+        _add_body(doc, "年发电量未填写，不计算减排量。")
+    else:
+        annual_gen_kwh = gen_mwh * 1000
+        co2_wan_ton = avoided_wan_ton(annual_gen_kwh, province=province)
+        _add_body(doc,
+            f"按年发电量约 {annual_gen_kwh / 1e6:,.1f} GWh，"
+            f"{factor_sentence(province)}，"
+            f"年等效减排 CO₂ 约 {co2_wan_ton:,.2f} 万吨。"
+            "这是电力消费间接排放的测算值，不是评级结果。"
+            "标煤、二氧化硫和氮氧化物若未单独引用公告，标为待核实。"
+        )
 
     _add_heading(doc, "第六章  测算结果", level=1)
     _add_body(doc,
         f"按本报告输入与假设：IRR 为 {fmt_pct(metrics['irr'])}，"
         f"对照常用折现基准 8% {'高于' if _irr_above(metrics['irr'], 0.08) else '低于'}该基准；"
-        f"NPV {'为正' if metrics['npv'] > 0 else '为负'}（{fmt_money(metrics['npv'])}）。"
+        f"NPV {'为正' if _above(metrics['npv']) else '为负' if isinstance(metrics.get('npv'), (int, float)) else '无法计算'}（{fmt_money(metrics['npv'])}）。"
         "对照基准只用于读数，不是投资结论。"
     )
     _add_body(doc,
@@ -1579,14 +1655,7 @@ def _add_appendix(doc, data: Dict, metrics: Dict):
     _add_styled_table(
         doc, ["假设参数", "数值"],
         [
-            ["折现率", fmt_pct(fin.get("discount_rate", 0.08))],
-            ["电价年涨幅", fmt_pct(fin.get("price_escalation_rate", 0.02))],
-            ["运维成本年涨幅", fmt_pct(fin.get("opex_escalation_rate", 0.025))],
-            ["组件年衰减率", "0.5%"],
-            ["贷款比例", fmt_pct(fin.get("loan_ratio", 0.70))],
-            ["贷款利率", fmt_pct(fin.get("loan_interest_rate", 0.045))],
-            ["贷款期限", f"{fin.get('loan_term_years', 15)} 年"],
-        ] + _storage_assumption_rows(fin),
+        ] + assumption_rows(fin) + _storage_assumption_rows(fin),
         col_widths=[6, 10],
         caption="财务模型假设条件",
     )
@@ -1929,10 +1998,10 @@ def _build_pdf_content(story, data, metrics, report_type, style_h1, style_h2, st
         story.append(Paragraph("4.1 核心财务指标", style_h2))
         story.append(make_table(
             ["指标", "数值", "评价"],
-            [["NPV", fmt_money(metrics["npv"]), "达标" if metrics["npv"] > 0 else "超出基准"],
+            [["NPV", fmt_money(metrics["npv"]), "达标" if _above(metrics["npv"]) else "超出基准" if isinstance(metrics.get("npv"), (int, float)) else "无法计算"],
              ["IRR", fmt_pct(metrics["irr"]), "达标" if _irr_above(metrics["irr"], 0.08) else "需关注"],
              ["回收期", fmt_payback(metrics["payback_years"]), "达标" if _payback_shorter_than(metrics["payback_years"], 10) else "需关注"],
-             ["LCOE", f"{metrics['lcoe']:.4f} 元/kWh", "达标" if metrics["lcoe"] < 0.35 else "超出基准"]],
+             ["LCOE", fmt_lcoe(metrics["lcoe"]), "达标" if isinstance(metrics.get("lcoe"), (int, float)) and metrics["lcoe"] < 0.35 else "超出基准" if isinstance(metrics.get("lcoe"), (int, float)) else "无法计算"]],
             [5, 5, 5], caption="核心财务指标评价"))
         story.append(Spacer(1, 10))
         story.append(Paragraph("4.2 前5年净现金流", style_h2))
@@ -1974,27 +2043,35 @@ def _build_pdf_content(story, data, metrics, report_type, style_h1, style_h2, st
             [["NPV", fmt_money(metrics["npv"]), "> 0"],
              ["IRR", fmt_pct(metrics["irr"]), "≥ 8%"],
              ["回收期", fmt_payback(metrics["payback_years"]), "≤ 10 年"],
-             ["LCOE", f"{metrics['lcoe']:.4f}", "≤ 0.35"]],
+             ["LCOE", fmt_lcoe(metrics["lcoe"], suffix=""), "≤ 0.35"]],
             [5, 5, 5], caption="财务模型核心指标与行业基准"))
 
         story.append(Paragraph("第四章  敏感性分析", style_h1))
         base_irr = metrics["irr"]
-        tariff = fin.get("electricity_price", 0.32)
-        sens_rows = []
-        for delta in [-0.10, -0.05, 0, 0.05, 0.10]:
-            adj_fin = {**fin, "electricity_price": tariff * (1 + delta)}
-            adj_m = calc_financial_metrics(adj_fin)
-            sens_rows.append([f"{delta:+.1%}", fmt_pct(adj_m["irr"]),
-                              f"{(adj_m['irr'] - base_irr):+.1%}"])
-        story.append(make_table(["电价变动", "IRR", "变化"], sens_rows, [5, 5, 5],
-                                caption="电价敏感性分析"))
+        tariff = _given_number(fin, "electricity_price")
+        if tariff is None or not isinstance(base_irr, (int, float)) or base_irr != base_irr:
+            story.append(Paragraph("没有电价或内部收益率，本节不计算敏感性。", style_body))
+        else:
+            sens_rows = []
+            for delta in [-0.10, -0.05, 0, 0.05, 0.10]:
+                adj_fin = {**fin, "electricity_price": tariff * (1 + delta)}
+                adj_m = calc_financial_metrics(adj_fin)
+                adj_irr = adj_m["irr"]
+                change = "无法确认唯一值" if not isinstance(adj_irr, (int, float)) or adj_irr != adj_irr else f"{(adj_irr - base_irr):+.1%}"
+                sens_rows.append([f"{delta:+.1%}", fmt_pct(adj_irr), change])
+            story.append(make_table(["电价变动", "IRR", "变化"], sens_rows, [5, 5, 5],
+                                    caption="电价敏感性分析"))
 
         story.append(Paragraph("第五章  排放核算", style_h1))
         province = data.get("province_or_region")
-        co2 = avoided_wan_ton(fin.get("annual_generation_mwh", 0) * 1000, province=province)
-        story.append(Paragraph(
-            f"{factor_sentence(province)}，年减排 CO₂ 约 {co2:,.2f} 万吨。此为核算值，不是评级。",
-            style_body))
+        gen_mwh = _given_number(fin, "annual_generation_mwh")
+        if gen_mwh is None:
+            story.append(Paragraph("年发电量未填写，不计算减排量。", style_body))
+        else:
+            co2 = avoided_wan_ton(gen_mwh * 1000, province=province)
+            story.append(Paragraph(
+                f"{factor_sentence(province)}，年减排 CO₂ 约 {co2:,.2f} 万吨。此为核算值，不是评级。",
+                style_body))
 
         story.append(Paragraph("第六章  测算结果", style_h1))
         story.append(Paragraph(
@@ -2080,13 +2157,7 @@ def _build_pdf_appendix(story, data, metrics, style_h1, style_h2, style_body, cn
     if style_caption is not None and table_counter is not None:
         table_counter[0] += 1
         story.append(Paragraph(f"表 {table_counter[0]}  财务模型假设条件", style_caption))
-    rows = [
-        ["折现率", fmt_pct(fin.get("discount_rate", 0.08))],
-        ["电价年涨幅", fmt_pct(fin.get("price_escalation_rate", 0.02))],
-        ["运维成本年涨幅", fmt_pct(fin.get("opex_escalation_rate", 0.025))],
-        ["组件年衰减率", "0.5%"],
-        ["贷款比例", fmt_pct(fin.get("loan_ratio", 0.70))],
-    ] + _storage_assumption_rows(fin)
+    rows = assumption_rows(fin) + _storage_assumption_rows(fin)
     t = Table([["参数", "数值"]] + rows, colWidths=[6 * cm, 10 * cm])
     t.setStyle(TableStyle([
         ("FONT", (0, 0), (-1, -1), cn_font, LAYOUT["font_size"]["table_body"]),
