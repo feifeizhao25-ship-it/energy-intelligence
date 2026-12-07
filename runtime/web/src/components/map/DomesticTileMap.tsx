@@ -13,12 +13,14 @@ import {
 
 export default function DomesticTileMap({
     onPick,
+    markers = [],
     initial,
     focus,
     frameSize,
     controlsClassName = 'absolute right-3 top-3 z-20 flex gap-2',
 }: {
     onPick: (location: { lat: number; lng: number }) => void;
+    markers?: { id: string; label: string; lat: number; lng: number }[];
     initial?: { lat: number; lng: number };
     focus?: { lat: number; lng: number };
     frameSize?: { width: number; height: number };
@@ -120,6 +122,19 @@ export default function DomesticTileMap({
                         }}
                     />
                 ))}
+                {markers.map((item) => {
+                    if (!grid) return null;
+                    const px = latLngToPixel(center, zoom, grid.width, grid.height, item.lat, item.lng);
+                    return (
+                        <span
+                            key={item.id}
+                            data-testid={`project-point-${item.id}`}
+                            title={item.label}
+                            className="pointer-events-none absolute z-10 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-teal-700"
+                            style={{ left: px.x, top: px.y }}
+                        />
+                    );
+                })}
                 {markerPx && (
                     <span
                         data-testid="map-marker"

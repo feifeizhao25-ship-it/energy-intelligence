@@ -69,7 +69,7 @@ class EnergyIntelligenceApp extends StatelessWidget {
         '/main': (context) => const MainNavigation(),
         '/dashboard': (context) => const DashboardScreen(),
         '/resource': (context) => const ResourceScreen(),
-        '/map': (context) => const MapScreen(),
+        '/map': (context) => const ProjectMapScreen(),
         '/resource/solar': (context) => const SolarResourceScreen(),
         '/resource/wind': (context) => const WindResourceScreen(),
         '/finance': (context) => const FinanceScreen(),

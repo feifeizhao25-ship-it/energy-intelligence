@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import DomesticTileMap from './DomesticTileMap';
+import { projectMapPoints, type ProjectPoint } from '@/lib/map/project-points';
 
 interface ResourceMapProps {
     layer: string;
@@ -64,6 +65,7 @@ export default function ResourceMap({ layer, mapStyle, onSelectLocation, focus }
     const [ready, setReady] = useState(false);
     const [domestic, setDomestic] = useState(false);
     const [reason, setReason] = useState('key-unset');
+    const [markers, setMarkers] = useState<ProjectPoint[]>([]);
 
     useEffect(() => {
         let cancelled = false;
@@ -83,14 +85,33 @@ export default function ResourceMap({ layer, mapStyle, onSelectLocation, focus }
         return () => { cancelled = true; };
     }, []);
 
+    useEffect(() => {
+        let cancelled = false;
+        fetch('/api/projects')
+            .then((response) => response.ok ? response.json() : { data: [] })
+            .then((body) => {
+                if (cancelled) return;
+                const rows = Array.isArray(body?.data) ? body.data : [];
+                setMarkers(projectMapPoints(rows));
+            })
+            .catch(() => {
+                if (!cancelled) setMarkers([]);
+            });
+        return () => { cancelled = true; };
+    }, []);
+
     if (!ready) {
         return <div className="flex h-full w-full items-center justify-center text-sm text-slate-500">正在检查地图配置...</div>;
     }
     if (!domestic) return <MapUnavailable reason={reason} onSelect={onSelectLocation} />;
     return (
         <div className="relative h-full min-h-[400px] w-full flex-1">
+            <p className="absolute left-3 top-3 z-20 rounded bg-white/90 px-2 py-1 text-xs text-slate-700" data-testid="project-spread-count">
+                {markers.length > 0 ? `${markers.length} 个已保存位置` : '还没有带坐标的项目'}
+            </p>
             <DomesticTileMap
-                focus={focus}
+                markers={markers}
+                focus={focus ?? (markers[0] ? { lat: markers[0].lat, lng: markers[0].lng } : undefined)}
                 controlsClassName="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-3 z-40 flex gap-1.5 sm:absolute sm:bottom-auto sm:top-3 sm:z-30"
                 onPick={(location) => onSelectLocation({
                     lat: location.lat,

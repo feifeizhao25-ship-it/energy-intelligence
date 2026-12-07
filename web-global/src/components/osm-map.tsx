@@ -23,7 +23,13 @@ function unworld(x: number, y: number, zoom: number) {
   return { lat, lng };
 }
 
-export function OsmMap({ onPick }: { onPick?: (point: { lat: number; lng: number }) => void }) {
+export function OsmMap({
+  onPick,
+  markers = [],
+}: {
+  onPick?: (point: { lat: number; lng: number }) => void;
+  markers?: { id: string; label: string; lat: number; lng: number }[];
+}) {
   const [center, setCenter] = useState({ lat: 39.8, lng: -98.5 });
   const [zoom, setZoom] = useState(4);
   const drag = useRef<{ x: number; y: number; lat: number; lng: number; moved: boolean } | null>(null);
@@ -90,6 +96,19 @@ export function OsmMap({ onPick }: { onPick?: (point: { lat: number; lng: number
           <img key={tile.key} alt="" src={tile.src} className="absolute max-w-none" style={{ left: tile.left, top: tile.top, width: TILE, height: TILE }} />
         ))}
         <span className="pointer-events-none absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-rose-600" />
+        {markers.map((item) => {
+          const origin = world(center.lat, center.lng, zoom);
+          const point = world(item.lat, item.lng, zoom);
+          return (
+            <span
+              key={item.id}
+              title={item.label}
+              data-testid={`project-point-${item.id}`}
+              className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-teal-700"
+              style={{ left: 320 + (point.x - origin.x) * TILE, top: 210 + (point.y - origin.y) * TILE }}
+            />
+          );
+        })}
         <div className="absolute right-3 top-3 flex gap-2">
           <button type="button" aria-label="Zoom in" className="rounded bg-white px-2 py-1 text-sm shadow" onClick={() => setZoom((value) => Math.min(12, value + 1))}>+</button>
           <button type="button" aria-label="Zoom out" className="rounded bg-white px-2 py-1 text-sm shadow" onClick={() => setZoom((value) => Math.max(2, value - 1))}>−</button>

@@ -3,6 +3,7 @@ import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/photo_widgets.dart';
 import 'compare_screen.dart';
+import 'project_spread_screen.dart';
 import 'resource_map.dart';
 import 'solar_resource_screen.dart';
 import 'wind_resource_screen.dart';
@@ -182,6 +183,15 @@ class _ResourceScreenState extends State<ResourceScreen> {
                 },
               ),
             const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('openProjectSpread'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProjectSpreadScreen())),
+                icon: const Icon(Icons.scatter_plot_outlined),
+                label: const Text('项目分布'),
+              ),
+            ),
             Text(
               status?.approvalLabel ?? '审图号未配置',
               key: const Key('resourceMapApproval'),
