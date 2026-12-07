@@ -477,6 +477,7 @@ def _format_citation(index: int, src: Dict[str, Any], lang: str = "zh") -> str:
 def _demo_data() -> Dict[str, Any]:
     """Demo 数据用于样例报告"""
     return {
+        "sample": True,
         "name": "示例光伏电站项目 (100MW)",
         "project_type": "solar_pv",
         "capacity_mw": 100.0,
