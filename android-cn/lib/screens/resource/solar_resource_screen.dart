@@ -4,9 +4,14 @@ import '../../services/api_service.dart';
 import '../../models/resource_assessment.dart';
 import '../../widgets/site_score_card.dart';
 import '../../widgets/bar_chart.dart';
+import 'assessment_map_picker.dart';
+import 'resource_map.dart';
 
 class SolarResourceScreen extends StatefulWidget {
-  const SolarResourceScreen({super.key});
+  const SolarResourceScreen({super.key, this.mapStatusLoader, this.tileBuilder});
+
+  final Future<Map<String, dynamic>> Function()? mapStatusLoader;
+  final ResourceTileBuilder? tileBuilder;
 
   @override
   State<SolarResourceScreen> createState() => _SolarResourceScreenState();
@@ -73,7 +78,15 @@ class _SolarResourceScreenState extends State<SolarResourceScreen> {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     SizedBox(height: 12),
+                    AssessmentMapPicker(
+                      latController: _latController,
+                      lngController: _lngController,
+                      statusLoader: widget.mapStatusLoader,
+                      tileBuilder: widget.tileBuilder,
+                    ),
+                    SizedBox(height: 12),
                     TextField(
+                      key: const Key('solarLat'),
                       controller: _latController,
                       decoration: InputDecoration(
                         labelText: '纬度 (例: 37.5273)',
