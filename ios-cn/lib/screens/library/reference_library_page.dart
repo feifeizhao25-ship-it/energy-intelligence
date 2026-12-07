@@ -158,7 +158,7 @@ class LibraryEntry {
         publishDate: (j['publish_date'] ?? '') as String,
         effectiveDate: (j['effective_date'] ?? '') as String,
         retrievedAt: (j['retrieved_at'] ?? '') as String,
-        reviewStatus: (j['review_status'] ?? '') as String,
+        reviewStatus: ((j['review_status'] ?? '') as String).trim().isEmpty ? '待审核' : (j['review_status'] as String),
         display: j['display'] is Map ? LiveDisplay.fromJson(Map<String, dynamic>.from(j['display'] as Map)) : null,
         visitBadge: j['badge'] as String?,
       );

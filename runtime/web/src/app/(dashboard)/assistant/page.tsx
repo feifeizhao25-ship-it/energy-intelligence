@@ -319,6 +319,7 @@ export default function AssistantPage() {
                                                         {source.url && <a className="block break-all text-primary" href={source.url}>{source.url}</a>}
                                                         {source.locator && <span className="block">定位：{source.locator}</span>}
                                                         {source.excerpt && <span className="block whitespace-pre-wrap">摘录：{source.excerpt}</span>}
+                                                        <span className="block">审核：{source.review_status?.trim() || '待审核'}</span>
                                                         {source.freshness_status === 'current' && <span className="block">时效：现行</span>}
                                                         {source.freshness_status === 'review_recommended' && <span className="block">时效：建议复核</span>}
                                                         {source.freshness_status === 'stale' && <span className="block">时效：已过期</span>}
