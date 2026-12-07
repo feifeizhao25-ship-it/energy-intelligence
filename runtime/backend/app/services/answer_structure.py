@@ -168,5 +168,6 @@ def structure_answer(text: str, market: str, sources: Sequence[Dict[str, Any]], 
         "risks": extract_risks(body, en),
         "limitations": list(limitations),
         "glossary": glossary_for(text, en) if style == "plain" else [],
+        "plain_terms": glossary_for(text, en),
         "has_sources": bool(basis_from_citations(text, sources, en=en)),
     }

@@ -64,6 +64,9 @@ def test_glossary_only_in_plain_style_and_in_the_right_language():
     en = structure_answer("Bottom line: LCOE and IRR are common.", "global", [], "plain")
     assert en["glossary"] and not any(re.search(r"[\u4e00-\u9fff]", g["plain"]) for g in en["glossary"])
     assert structure_answer("Bottom line: LCOE.", "global", [], "pro")["glossary"] == []
+    pro = structure_answer("Bottom line: LCOE is the cost.", "global", [], "pro")
+    assert pro["glossary"] == [] and pro["plain_terms"] and pro["plain_terms"][0]["term"] == "LCOE"
+    assert "LCOE" not in pro["plain_terms"][0]["plain"][:6]
     assert glossary_for("nothing technical here", True) == []
 
 
