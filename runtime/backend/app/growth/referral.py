@@ -1,7 +1,7 @@
 """Referral codes and anti-abuse evaluation (pure functions; storage is supplied by the caller).
 
 Principles (research: Management Science 2024 field experiment, G20; FTC fake-engagement rules, G14):
-- the invitee's reward is certain and fixed; the inviter's reward is a fixed amount too (no lottery here);
+- no reward amount is assumed; both sides stay at zero until the caller sets them;
 - a reward is only released after a qualifying action (e.g. first paid renewal or day-N retention) AND a hold period;
 - idempotent: one reward per (inviter, invitee) pair;
 - caps, velocity limits, self-referral and shared-device/payment checks; flagged claims go to manual review, never silently paid.
@@ -40,8 +40,8 @@ class Policy:
     max_rewarded_lifetime: int = 50
     hold_days: int = 14
     invitee_must_be_new: bool = True
-    reward_inviter: int = 1      # fixed units (e.g. months); never random
-    reward_invitee: int = 1      # fixed units; certain
+    reward_inviter: int = 0      # unset until a caller configures it; never random
+    reward_invitee: int = 0      # unset until a caller configures it
 
 
 @dataclass
@@ -66,7 +66,7 @@ class History:
 
 @dataclass(frozen=True)
 class Decision:
-    status: str                 # "pending" | "release" | "reject" | "review"
+    status: str                 # "pending" | "release" | "reject" | "review" | "unconfigured"
     reasons: tuple = ()
     release_at: datetime | None = None
     inviter_units: int = 0
@@ -96,4 +96,6 @@ def evaluate(claim: Claim, hist: History, pol: Policy, now: datetime) -> Decisio
     release_at = claim.qualified_at + timedelta(days=pol.hold_days)
     if now < release_at:
         return Decision("pending", ("hold_period",), release_at=release_at)
+    if pol.reward_inviter <= 0 and pol.reward_invitee <= 0:
+        return Decision("unconfigured", ("reward_not_configured",))
     return Decision("release", (), release_at=release_at, inviter_units=pol.reward_inviter, invitee_units=pol.reward_invitee)
