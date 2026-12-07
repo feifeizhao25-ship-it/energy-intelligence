@@ -42,12 +42,16 @@
 | [#300](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/300) | 地图标出已保存坐标的项目和电站 | `a618796e` | 基于 #292。0,0 和缺坐标不画点。 |
 | [#301](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/301) | 用离线辐照样本给省级地区上色 | `c2024d2d` | 基于 #292。不画未经许可的省界。 |
 | [#302](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/302) | 项目详情显示已保存坐标的位置图 | `1db8730f` | 基于 #292。没有坐标时为空状态。 |
+| [#303](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/303) | 资源页可以切换辐照和风速图层 | `865588db` | 基于 #292。离线样本。EnergyIQ 图层未配置。 |
+| [#304](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/304) | 政策可以按已有地区筛选 | `f5a93349` | 基于 #292。不编造政策。 |
+| [#305](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/305) | EnergyIQ 默认改用 DeepSeek | `eec66f26` | 2026-12-07 拍板。模型 deepseek-chat。密钥 DEEPSEEK_API_KEY。回答英文。 |
+| [#306](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/306) | EnergyIQ 默认使用 OpenStreetMap | `5056f3c0` | 基于 #292。可配置瓦片。署名保留。评估页可点选。 |
 
 #271 追加提交 `0b8f3fb2`，#272 `fd9665c4`，#273 `9dd0d4e5` 后因覆盖率门禁失败又追加 `c1412477`，#274 `3e835ae9`，#275 `44b6b8ae`。除 `c1412477` 外都是拣入 #276 的依赖修复。
 
 CI 抽样（2026-12-06）：#271–#282 里只有 #273 的 Coverage Gate 失败，原因是同义词把「火星光伏」这类问题的覆盖率抬过 0.42。`c1412477` 改为同义词只加分，覆盖率仍按问句原词，并跑过库外问题与同义词测试。#279–#282 当时还没有检查记录。其余失败数为 0，多数仍在排队。
 
-地图：#292 选址点选，#298 评估页选点，#300 项目和电站分布，#301 省级色块，#302 项目详情位置图。资源图层和政策按地区筛选还没有 PR。#295 检查已通过。#296、#297 的语言检查因国际版源码里的中文失败，已分别用 `2dd2e529` 和 `6b5ba780` 改成只保留英文，新检查还在跑。
+地图五项：#300 项目和电站分布，#301 区域着色，#303 资源图层，#304 政策按地区，#302 项目详情位置图。国际版地图是 #306。EnergyIQ 默认 DeepSeek 是 #305。真机其余缺陷（国际版本地财务、断网注册、模型不可用、湍流、Open-Meteo、键盘、鉴权语言、品牌名、根页面返回箭头）还没有单独 PR。#295 已覆盖国际版冷启动令牌。
 
 P3 其余：用户功能见 #284、#285。AI 见 #286 与 #289，会员见 #287 与 #290，内容库见 #288 与 #291。真人验收、WCAG 认证、分发账号数量只列出。语言、安全、平台、语音还没改。
 
