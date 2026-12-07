@@ -3,6 +3,7 @@
 import { FormEvent, useState } from 'react';
 import GlobalShell from '@/components/GlobalShell';
 import { accessTokenFrom, authApi, userApi } from '@/lib/api';
+import { REFRESH_KEY } from '@/lib/auth/session-token';
 import { userFromPayload } from '@/lib/auth/session-user';
 import { useAuth } from '@/stores/auth-store';
 import { TestLoginButton } from './test-login-button';
@@ -22,6 +23,8 @@ export default function LoginPage() {
       const tokens = await authApi.login(email, password);
       const token = accessTokenFrom(tokens);
       localStorage.setItem('auth_token', token);
+      const refresh = tokens.data?.refresh_token;
+      if (refresh) localStorage.setItem(REFRESH_KEY, refresh);
       const profile = await userApi.me();
       const user = userFromPayload(profile);
       if (!user?.name) throw new Error('Sign-in failed. Please try again.');
