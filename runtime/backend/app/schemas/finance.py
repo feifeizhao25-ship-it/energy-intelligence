@@ -1,3 +1,5 @@
+import os
+
 from pydantic import BaseModel, Field, PrivateAttr, model_validator
 from typing import Any, Dict, Literal, Optional, List
 
@@ -73,7 +75,7 @@ class SolarFinanceRequest(BaseModel):
         price, note = price_to_per_mwh_bilingual(self.electricity_price, self.electricity_price_unit, self.currency)
         if self.electricity_price_unit != "per_mwh" or note:
             object.__setattr__(self, "electricity_price", price)
-        self._price_notes = [note] if note else []
+        notes = [note] if note else []
         # The US investment tax credit (30%) is a US-only incentive; a CNY project with no itc_rate sent must not get it.
         if (
             "itc_rate" in type(self).model_fields
@@ -81,6 +83,23 @@ class SolarFinanceRequest(BaseModel):
             and self.currency.upper() == "CNY"
         ):
             self.itc_rate = 0.0
+        if self.currency.upper() == "CNY" and "tax_rate" not in self.model_fields_set:
+            raw = os.environ.get("FINANCE_CN_TAX_RATE", "").strip()
+            parsed = None
+            if raw:
+                try:
+                    parsed = float(raw)
+                except ValueError:
+                    parsed = None
+            if parsed is not None and 0 <= parsed <= 0.5:
+                self.tax_rate = parsed
+            else:
+                self.tax_rate = 0.0
+                notes.append((
+                    "CN income-tax rate is not configured (FINANCE_CN_TAX_RATE). This run uses 0 instead of the US default. Pending a decision.",
+                    "国内所得税率未配置（FINANCE_CN_TAX_RATE），本次按 0 计算，不套用美国默认税率。待拍板。",
+                ))
+        self._price_notes = notes
         self.electricity_price_unit = "per_mwh"
         return self
 
@@ -144,7 +163,7 @@ class WindFinanceRequest(BaseModel):
         price, note = price_to_per_mwh_bilingual(self.electricity_price, self.electricity_price_unit, self.currency)
         if self.electricity_price_unit != "per_mwh" or note:
             object.__setattr__(self, "electricity_price", price)
-        self._price_notes = [note] if note else []
+        notes = [note] if note else []
         # The US investment tax credit (30%) is a US-only incentive; a CNY project with no itc_rate sent must not get it.
         if (
             "itc_rate" in type(self).model_fields
@@ -152,6 +171,23 @@ class WindFinanceRequest(BaseModel):
             and self.currency.upper() == "CNY"
         ):
             self.itc_rate = 0.0
+        if self.currency.upper() == "CNY" and "tax_rate" not in self.model_fields_set:
+            raw = os.environ.get("FINANCE_CN_TAX_RATE", "").strip()
+            parsed = None
+            if raw:
+                try:
+                    parsed = float(raw)
+                except ValueError:
+                    parsed = None
+            if parsed is not None and 0 <= parsed <= 0.5:
+                self.tax_rate = parsed
+            else:
+                self.tax_rate = 0.0
+                notes.append((
+                    "CN income-tax rate is not configured (FINANCE_CN_TAX_RATE). This run uses 0 instead of the US default. Pending a decision.",
+                    "国内所得税率未配置（FINANCE_CN_TAX_RATE），本次按 0 计算，不套用美国默认税率。待拍板。",
+                ))
+        self._price_notes = notes
         self.electricity_price_unit = "per_mwh"
         return self
 

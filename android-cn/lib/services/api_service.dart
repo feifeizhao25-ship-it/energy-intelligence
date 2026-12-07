@@ -9,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'project_wire.dart';
+import 'solar_finance_body.dart';
 
 class ApiException implements Exception {
   final int statusCode;
@@ -222,45 +223,26 @@ class ApiService {
     Map<String, dynamic>? legacyParams,
   }) async {
     if (legacyParams != null) {
-      // Transform legacy screen params to real API format
-      final capMw =
-          legacyParams['capacityMwp'] ?? legacyParams['capacityMw'] ?? 0.0;
+      final request = domesticSolarFinanceBody(legacyParams);
+      final cf = request['capacity_factor'];
+      if (cf is num && (cf < 0.10 || cf > 0.35)) {
+        throw ApiException(422, solarFinanceFailure(Exception('422'), capacityFactor: cf.toDouble()));
+      }
+      final capMw = request['capacity_mw'];
       final capexTotal = legacyParams['capexTotal'] ?? 0.0;
-      final pr = legacyParams['pr'] ?? 0.78;
       final opexAnnual = legacyParams['opexAnnual'] ?? 0.0;
       final elecPrice = legacyParams['electricityPrice'] ?? 0.35;
-      final ghi = legacyParams['ghiAnnual'] ?? 1456.0;
-      // Convert: capexTotal (yuan) -> capex_per_w (yuan/W) = capexTotal / (capMw*1e6)
-      final cpW = capexTotal > 0 && capMw > 0
-          ? capexTotal / (capMw * 1e6)
-          : 4.85;
-      // pr (0-1) -> capacity_factor (0-100%)
-      final cf = (pr * 100).clamp(0.0, 100.0);
-      // opexAnnual (yuan/yr) -> opex_per_kw_yr = opexAnnual / (capMw*1000)
-      final opKw = capMw > 0 ? opexAnnual / (capMw * 1000) : 287.5;
-      final resp = await _post(
-        '/api/v1/finance/solar',
-        body: {
-          'capacity_mw': capMw,
-          'capex_per_w': cpW,
-          'opex_per_kw_yr': opKw,
-          'electricity_price': elecPrice,
-          'ghi_annual': ghi,
-          'capacity_factor': cf,
-          'degradation_rate': 0.005,
-          'project_life': 25,
-        },
-      );
+      final resp = await _post('/api/v1/finance/solar', body: request);
       return {
         'id': '',
         'modelType': 'solar',
         'modelName': '光伏财务模型',
         'capacityMwp': resp['capacity_mw'] ?? capMw,
-        'capexTotal': resp['capex_per_w'] != null
-            ? (resp['capex_per_w'] * capMw * 1e6)
+        'capexTotal': resp['capex_per_w'] is num
+            ? (resp['capex_per_w'] as num) * (capMw as num) * 100
             : capexTotal,
-        'opexAnnual': resp['opex_per_kw_yr'] != null
-            ? (resp['opex_per_kw_yr'] * capMw * 1000)
+        'opexAnnual': resp['opex_per_kw_yr'] is num
+            ? (resp['opex_per_kw_yr'] as num) * (capMw as num) / 10
             : opexAnnual,
         'electricityPrice': resp['electricity_price'] ?? elecPrice,
         'irrEquity': (resp['irr'] ?? resp['irr_equity'] ?? 0.0).toDouble(),
@@ -283,7 +265,8 @@ class ApiService {
         'ghi_annual': ?ghiAnnual,
         'capacity_factor': ?capacityFactor,
         'degradation_rate': degradationRate,
-        'itc_rate': ?itcRate,
+        'currency': 'CNY',
+        'itc_rate': itcRate ?? 0,
         'debt_ratio': ?debtRatio,
         'interest_rate': ?interestRate,
         'tax_rate': ?taxRate,

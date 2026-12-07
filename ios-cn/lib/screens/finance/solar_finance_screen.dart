@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
+import '../../services/solar_finance_body.dart';
 import '../../models/financial_model.dart';
 import '../../widgets/bar_chart.dart';
 import '../../widgets/reading_column.dart';
@@ -22,6 +23,7 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
   final _electricityController = TextEditingController(text: '0.35');
   FinancialModel? _result;
   bool _isCalculating = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -35,7 +37,10 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
   }
 
   void _calculate() async {
-    setState(() => _isCalculating = true);
+    setState(() {
+      _isCalculating = true;
+      _error = null;
+    });
     try {
       final result = await ApiService.calcSolarFinance(
         legacyParams: {
@@ -55,10 +60,11 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('计算失败')));
-      setState(() => _isCalculating = false);
+      final message = solarFinanceFailure(e);
+      setState(() {
+        _error = message;
+        _isCalculating = false;
+      });
     }
   }
 
@@ -76,6 +82,10 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
             if (_currentStep == 1) _buildStep2(),
             if (_currentStep == 2) _buildStep3(),
             if (_currentStep == 3 && _result != null) _buildResults(),
+            if (_error != null) ...[
+              SizedBox(height: 16),
+              Text(_error!, key: const Key('solarFinanceError'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ],
             SizedBox(height: 24),
             _buildActionButtons(),
           ],
