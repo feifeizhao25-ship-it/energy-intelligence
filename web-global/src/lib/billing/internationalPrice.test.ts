@@ -6,8 +6,10 @@ import { describe, expect, it } from 'vitest';
 import {
   PRICE_UNAVAILABLE,
   PRICING_COMING_SOON,
+  USAGE_NOT_LOADED,
   checkoutOffer,
   internationalPriceLabel,
+  pricePeriodNote,
   resolveInternationalPrice,
 } from './internationalPrice';
 
@@ -73,6 +75,16 @@ describe('international plan prices', () => {
       expect(source).toContain('Pricing coming soon');
       expect(source).toContain('disabled={offer.disabled}');
     }
+  });
+
+  it('does not show a billing period or a usage cap when no USD price is published', () => {
+    expect(pricePeriodNote('Free')).toBe('No charge');
+    expect(pricePeriodNote('USD 419.00')).toBe('Per year, before tax');
+    expect(pricePeriodNote(PRICE_UNAVAILABLE)).toBe('No billing period is shown until a USD price is published.');
+    expect(USAGE_NOT_LOADED).not.toMatch(/\d/);
+    const page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../pages/BillingPage.tsx'), 'utf8');
+    expect(page).not.toContain('0 / 5');
+    expect(page).toContain('pricePeriodNote(price)');
   });
 
   it('keeps the free plan free and leaves the domestic checkout in yuan', () => {

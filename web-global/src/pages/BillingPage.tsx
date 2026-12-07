@@ -16,7 +16,7 @@ import {
 } from '@energy-intelligence/ui-web';
 import { cn } from '@energy-intelligence/ui-web';
 import GlobalShell from '../components/GlobalShell';
-import { PRICE_UNAVAILABLE, checkoutOffer, internationalPriceLabel } from '../lib/billing/internationalPrice';
+import { PRICE_UNAVAILABLE, USAGE_NOT_LOADED, checkoutOffer, internationalPriceLabel, pricePeriodNote } from '../lib/billing/internationalPrice';
 
 // ── Types ──────────────────────────────────────────────
 
@@ -160,7 +160,7 @@ const BillingPage: React.FC<{ prices?: Record<string, string> }> = ({ prices }) 
             <div>
               <div className="flex items-baseline justify-between mb-1">
                 <span className="text-[12px] text-[var(--text-secondary)]">AI interactions today</span>
-                <span className="text-[13px] font-mono text-[var(--text-primary)]">0 / 5</span>
+                <span className="text-[13px] font-mono text-[var(--text-primary)]">{USAGE_NOT_LOADED}</span>
               </div>
               <div className="h-1.5 rounded-full bg-[var(--bg-secondary)] overflow-hidden">
                 <div className="h-full rounded-full bg-[var(--color-success)]" style={{ width: '0%' }} />
@@ -201,7 +201,7 @@ const BillingPage: React.FC<{ prices?: Record<string, string> }> = ({ prices }) 
                 <div className="py-4 border-b border-[var(--border-default)]">
                   <div className="text-[28px] font-bold text-[var(--text-primary)]">{price}</div>
                   <p className="text-[11px] text-[var(--text-tertiary)] mt-1">
-                    {price === 'Free' ? 'No charge' : 'Per year, before tax'}
+                    {pricePeriodNote(price)}
                   </p>
                 </div>
 
