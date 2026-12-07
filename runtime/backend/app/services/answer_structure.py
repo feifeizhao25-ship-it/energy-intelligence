@@ -143,17 +143,33 @@ def style_instruction(market: str, style: str) -> str:
     return "\n\n" + shape + "\n" + tone
 
 
+def data_as_of(sources: Sequence[Dict[str, Any]], english: bool) -> str:
+    """Use a date already written on a source. If none is stated, do not invent one."""
+    dates = []
+    for source in sources or []:
+        for key in ("published_at", "publish_date", "retrieved_at"):
+            value = str(source.get(key) or "")
+            if len(value) >= 10 and value[4:5] == "-" and value[:4].isdigit():
+                dates.append(value[:10])
+    if not dates:
+        return "Data as of: the sources do not state a date." if english else "数据截至：来源未标注日期。"
+    latest = max(dates)
+    return f"Data as of: {latest}." if english else f"数据截至：{latest}。"
+
+
 def structure_answer(text: str, market: str, sources: Sequence[Dict[str, Any]], style: str, limitations: Sequence[str] = ()) -> Dict[str, Any]:
     en = market == "global"
     style = style if style in STYLES else ("pro" if en else "plain")
     headline, body = extract_headline(text)
+    basis = basis_from_citations(text, sources)
     return {
         "style": style,
         "headline": headline,
         "key_numbers": extract_key_numbers(body),
-        "basis": basis_from_citations(text, sources),
+        "basis": basis,
         "risks": extract_risks(body, en),
         "limitations": list(limitations),
         "glossary": glossary_for(text, en) if style == "plain" else [],
-        "has_sources": bool(basis_from_citations(text, sources)),
+        "has_sources": bool(basis),
+        "data_as_of": data_as_of(sources, en),
     }

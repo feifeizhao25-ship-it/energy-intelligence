@@ -263,6 +263,11 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // The grounding status comes first, not as a footnote: the reader must know whether anything backs the answer.
         if (m.grounding != null) _groundingBanner(context, m.grounding!),
+        if ('${m.structured?['data_as_of'] ?? ''}'.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text('${m.structured?['data_as_of']}', key: const Key('dataAsOf'), style: TextStyle(fontSize: 12, height: 1.4, color: scheme.onSurfaceVariant)),
+          ),
         if (_expiredDates(m).isNotEmpty) _dateCheckBanner(context, _expiredDates(m), m.timeCheck?['today']),
         _speaker(m, index),
         m.structured == null ? SelectableText(cleanAnswerText(m.text), style: const TextStyle(fontSize: 14, height: 1.5)) : _answer(context, m),

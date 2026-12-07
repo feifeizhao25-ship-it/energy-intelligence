@@ -14,6 +14,7 @@ import { buildAnswerDateLine } from '@/lib/ai/answer-date-line';
 import { VerificationBadge } from '@/components/evidence/VerificationBadge';
 import type { EvidenceVerification } from '@/lib/evidence/verification';
 import { citationText, dateLines } from '@/lib/assistant/citation-text';
+import { dataAsOfLine } from '@/lib/assistant/data-as-of';
 import { ASSISTANT_UNREACHABLE_ZH, visibleAssistantError } from '@/lib/assistant/chat-failure';
 import { applyAssistantStreamEvent, runAssistantRequest, settleAssistantMessages } from '@/lib/assistant/live-turn';
 import type { StoredSource } from '@/lib/assistant/answer-store';
@@ -308,6 +309,7 @@ export default function AssistantPage() {
                                         {msg.synthetic && (
                                             <p className="text-xs font-semibold text-red-300" data-testid="synthetic-banner">合成测试数据。不是国家能源局、税务机关或其他机构的出版物。</p>
                                         )}
+                                        <p className="text-xs text-white/80" data-testid="data-as-of">{dataAsOfLine(msg.sources)}</p>
                                         {!!msg.sources?.length && (
                                             <ul className="space-y-2">
                                                 {msg.sources.map((source, index) => (
