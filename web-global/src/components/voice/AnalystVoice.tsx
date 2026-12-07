@@ -98,6 +98,7 @@ export function AnalystSpeaker({ id, text }: { id: string; text: string }) {
   if (!spoken) return null;
   const label = playing ? 'Stop reading' : 'Read aloud';
   return (
+    <span className="mt-1 inline-flex items-center gap-2">
     <button
       type="button"
       data-testid="voice-speak"
@@ -108,5 +109,7 @@ export function AnalystSpeaker({ id, text }: { id: string; text: string }) {
     >
       {playing ? <Square size={12} aria-hidden /> : <Volume2 size={14} aria-hidden />}
     </button>
+    <span data-testid="voice-provider" className="text-[11px] text-[var(--text-tertiary)]">On-device speech. A voice provider is pending a decision.</span>
+    </span>
   );
 }
