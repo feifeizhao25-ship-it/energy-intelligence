@@ -18,6 +18,7 @@ export interface StoredSource {
   locator?: string;
   excerpt?: string;
   freshness_status?: string;
+  review_status?: string;
   evidence_status?: string;
   status?: string;
   license?: string;
