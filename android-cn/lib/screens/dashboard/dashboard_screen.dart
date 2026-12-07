@@ -82,8 +82,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               label: '项目',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.terrain_outlined),
-              label: '资源',
+              icon: Icon(Icons.map_outlined),
+              label: '地图',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.calculate_outlined),
@@ -136,6 +136,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
             (Icons.air, '风电'),
             (Icons.battery_charging_full, '储能'),
           ],
+        ),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          key: const Key('openMap'),
+          onPressed: () => setState(() => _selectedIndex = 2),
+          icon: const Icon(Icons.map_outlined),
+          label: const Text('打开地图'),
         ),
         const SizedBox(height: 16),
         EiTwoColumn(

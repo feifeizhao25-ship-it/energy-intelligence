@@ -27,6 +27,7 @@ export default function DomesticTileMap({
 }) {
     const frameRef = useRef<HTMLDivElement>(null);
     const pointerOnMap = useRef(false);
+    const dragOrigin = useRef<{ x: number; y: number; lat: number; lng: number; moved: boolean } | null>(null);
     const [zoom, setZoom] = useState(DEFAULT_ZOOM);
     const [tilesUnavailable, setTilesUnavailable] = useState(false);
     const [picked, setPicked] = useState<{ lat: number; lng: number } | null>(null);
@@ -69,14 +70,35 @@ export default function DomesticTileMap({
         <div ref={frameRef} className="relative h-full min-h-[400px] w-full overflow-hidden bg-slate-100">
             <div
                 className="absolute inset-0"
-                onPointerDown={() => { pointerOnMap.current = true; }}
+                onPointerDown={(event) => {
+                    pointerOnMap.current = true;
+                    dragOrigin.current = { x: event.clientX, y: event.clientY, lat: center.lat, lng: center.lng, moved: false };
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                }}
+                onPointerMove={(event) => {
+                    const origin = dragOrigin.current;
+                    if (!origin || !grid) return;
+                    const dx = event.clientX - origin.x;
+                    const dy = event.clientY - origin.y;
+                    if (Math.hypot(dx, dy) < 6) return;
+                    origin.moved = true;
+                    const next = pixelToLatLng(origin, zoom, grid.width, grid.height, grid.width / 2 - dx, grid.height / 2 - dy);
+                    setPicked(next);
+                    setMarker(next);
+                }}
                 onClick={(event) => {
-                    // 没有落在地图上的 pointerdown（例如搜索按钮松手后的幽灵点击）不改选点。
-                    if (!pointerOnMap.current || !grid) return;
+                    // 没有落在地图上的 pointerdown（例如搜索按钮松手后的幽灵点击）不改选点。拖动结束也不再当作点选。
+                    const dragged = dragOrigin.current?.moved;
+                    dragOrigin.current = null;
+                    if (!pointerOnMap.current || !grid || dragged) {
+                        pointerOnMap.current = false;
+                        return;
+                    }
                     pointerOnMap.current = false;
                     const rect = (event.currentTarget as HTMLDivElement).getBoundingClientRect();
                     const next = pixelToLatLng(center, zoom, grid.width, grid.height, event.clientX - rect.left, event.clientY - rect.top);
                     setMarker(next);
+                    setPicked(next);
                     onPick(next);
                 }}
             >

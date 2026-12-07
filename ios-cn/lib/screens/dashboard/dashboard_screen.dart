@@ -77,7 +77,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 dests: const [
                   EiNavDest(Icons.home_outlined, Icons.home, '首页'),
                   EiNavDest(Icons.folder_outlined, Icons.folder, '项目'),
-                  EiNavDest(Icons.terrain_outlined, Icons.terrain, '资源'),
+                  EiNavDest(Icons.map_outlined, Icons.map, '地图'),
                   EiNavDest(Icons.calculate_outlined, Icons.calculate, '计算'),
                   EiNavDest(Icons.smart_toy_outlined, Icons.smart_toy, 'AI助手'),
                 ],
@@ -109,7 +109,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.terrain_outlined),
-              label: '资源',
+              label: '地图',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.calculate_outlined),
@@ -161,6 +161,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
             (Icons.air, '风电'),
             (Icons.battery_charging_full, '储能'),
           ],
+        ),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          key: const Key('openMap'),
+          onPressed: () => setState(() => _selectedIndex = 2),
+          icon: const Icon(Icons.map_outlined),
+          label: const Text('打开地图'),
         ),
         const SizedBox(height: 16),
         EiTwoColumn(

@@ -7,6 +7,7 @@ import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
 import 'screens/dashboard/dashboard_screen.dart';
 import 'screens/resource/resource_screen.dart';
+import 'screens/resource/interactive_map.dart';
 import 'screens/resource/solar_resource_screen.dart';
 import 'screens/resource/wind_resource_screen.dart';
 import 'screens/finance/finance_screen.dart';
@@ -68,6 +69,7 @@ class EnergyIntelligenceApp extends StatelessWidget {
         '/main': (context) => const MainNavigation(),
         '/dashboard': (context) => const DashboardScreen(),
         '/resource': (context) => const ResourceScreen(),
+        '/map': (context) => const MapScreen(),
         '/resource/solar': (context) => const SolarResourceScreen(),
         '/resource/wind': (context) => const WindResourceScreen(),
         '/finance': (context) => const FinanceScreen(),
