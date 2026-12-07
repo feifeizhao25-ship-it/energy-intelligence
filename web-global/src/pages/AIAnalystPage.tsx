@@ -26,6 +26,7 @@ import {
   isUnpublishedRecord,
   postAnalystChat,
 } from '../lib/ai/analystChat';
+import { presentAnswer } from '../lib/ai/presentAnswer';
 import { trackEvent } from '../lib/analytics';
 
 interface Message {
@@ -151,7 +152,7 @@ const AIAnalystPage: React.FC = () => {
     setMessages((prev) => [...prev, { role: 'user', text: question }]);
     try {
       const reply = await postAnalystChat(question);
-      setMessages((prev) => [...prev, { role: 'assistant', text: reply.text, reply }]);
+      setMessages((prev) => [...prev, { role: 'assistant', text: presentAnswer(reply.text), reply }]);
       void trackEvent('analysis_completed', {
         question_chars: question.length,
       });

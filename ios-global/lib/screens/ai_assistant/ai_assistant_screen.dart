@@ -24,6 +24,20 @@ String cleanAnswerText(String raw) {
   return lines.join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
 }
 
+const bottomLineNotice =
+    'I can provide facts, data, primary policy sources and verifiable calculations only, not investment advice, return guarantees or price predictions, and I do not speak for any government or official body.';
+
+/// The server already filters the reply. This checks the text about to be shown, so a banned phrase cannot sit in the bubble. The notice itself is allowed through.
+String presentAnswer(String raw) {
+  final clean = cleanAnswerText(raw);
+  final lower = clean.toLowerCase();
+  const passes = ['not investment advice', 'do not provide investment advice', 'does not provide investment advice'];
+  if (passes.any(lower.contains)) return clean;
+  const bans = ['recommend investing', 'worth investing', 'guaranteed return', 'you should buy'];
+  if (bans.any(lower.contains)) return bottomLineNotice;
+  return clean;
+}
+
 class _Msg {
   final String text;
   final bool isUser;
@@ -211,7 +225,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   }
 
   String _speakable(_Msg m) {
-    final body = cleanAnswerText(m.text);
+    final body = presentAnswer(m.text);
     final headline = m.structured == null ? '' : '${m.structured!['headline'] ?? ''}'.trim();
     if (headline.isEmpty || body.contains(headline)) return body;
     if (body.isEmpty) return headline;
@@ -265,7 +279,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         if (m.grounding != null) _groundingBanner(context, m.grounding!),
         if (_expiredDates(m).isNotEmpty) _dateCheckBanner(context, _expiredDates(m), m.timeCheck?['today']),
         _speaker(m, index),
-        m.structured == null ? SelectableText(cleanAnswerText(m.text), style: const TextStyle(fontSize: 14, height: 1.5)) : _answer(context, m),
+        m.structured == null ? SelectableText(presentAnswer(m.text), style: const TextStyle(fontSize: 14, height: 1.5)) : _answer(context, m),
           ]),
         ),
       ),
@@ -368,7 +382,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   Widget _answer(BuildContext context, _Msg m) {
     final scheme = Theme.of(context).colorScheme;
     final s = m.structured!;
-    final headline = '${s['headline'] ?? ''}'.trim();
+    final headline = presentAnswer('${s['headline'] ?? ''}').trim();
     final numbers = [for (final n in (s['key_numbers'] as List? ?? const [])) Map<String, dynamic>.from(n as Map)];
     final basis = [for (final b in (s['basis'] as List? ?? const [])) Map<String, dynamic>.from(b as Map)];
     final risks = [for (final r in (s['risks'] as List? ?? const [])) '$r'];
@@ -427,7 +441,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           childrenPadding: const EdgeInsets.only(bottom: 8),
           initiallyExpanded: headline.isEmpty,
           title: Text('Full answer', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-          children: [Align(alignment: Alignment.centerLeft, child: SelectableText(cleanAnswerText(m.text), style: const TextStyle(fontSize: 14, height: 1.55)))],
+          children: [Align(alignment: Alignment.centerLeft, child: SelectableText(presentAnswer(m.text), style: const TextStyle(fontSize: 14, height: 1.55)))],
         ),
       ),
       _label(context, 'Basis'),
