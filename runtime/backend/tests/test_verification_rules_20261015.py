@@ -42,5 +42,6 @@ def test_envelope_carries_label_and_blocks_conclusion():
     assert env["verification"]["usable_as_conclusion"] is False
     assert any("不得作为结论依据" in l for l in env["limitations"])
     ok = build_envelope("x", [GOV, MEDIA])
-    assert ok["verification"]["label"] == "已核验"
+    assert ok["verification"]["label"] == "来源格式已检查，待审核"
+    assert ok["verification"]["usable_as_conclusion"] is False
     assert ok["sources"][0]["verification_label"] == "官方原文"

@@ -2,7 +2,7 @@
 export type VerificationStatus = 'verified' | 'review_recommended' | 'unverified' | 'conflict';
 
 export const VERIFICATION_LABELS: Record<VerificationStatus, string> = {
-  verified: '已核验',
+  verified: '来源格式已检查，待审核',
   review_recommended: '待核验',
   unverified: '待核验',
   conflict: '冲突',
@@ -15,15 +15,15 @@ export interface EvidenceVerification {
   usable_as_conclusion?: boolean;
 }
 
-/** 未知或缺失的状态一律按“待核验”处理，绝不默认成“已核验” */
+/** 未知或缺失的状态一律按“待核验”处理，不默认成已对照。 */
 export function verificationView(v?: Partial<EvidenceVerification> | null) {
   const status: VerificationStatus = v?.status && v.status in VERIFICATION_LABELS ? v.status : 'unverified';
   return {
     status,
     label: VERIFICATION_LABELS[status],
     reason: v?.reason ?? (status === 'unverified' ? '未提供核验信息' : ''),
-    usableAsConclusion: status === 'verified',
-    tone: status === 'verified' ? 'ok' : status === 'conflict' ? 'danger' : 'warn',
+    usableAsConclusion: false,
+    tone: status === 'conflict' ? 'danger' : 'warn',
   } as const;
 }
 
@@ -64,7 +64,7 @@ export interface NumericPoint extends EvidenceSource {
 /** 一个官方来源加 64 位快照即可核验；两个以上来源不一致则标冲突且不择一。 */
 export function verifyNumericClaim(values: NumericPoint[], tolerance = 0.01): EvidenceVerification {
   const mk = (status: VerificationStatus, reason: string): EvidenceVerification => ({
-    status, label: VERIFICATION_LABELS[status], reason, usable_as_conclusion: status === 'verified',
+    status, label: VERIFICATION_LABELS[status], reason, usable_as_conclusion: false,
   });
   const points = values.filter((row) => typeof row.value === 'number' && Number.isFinite(row.value));
   if (!points.length) return mk('unverified', '无数值来源');
@@ -85,7 +85,7 @@ export function verifyNumericClaim(values: NumericPoint[], tolerance = 0.01): Ev
 
 export function verifySources(sources: EvidenceSource[]): EvidenceVerification {
   const mk = (status: VerificationStatus, reason: string): EvidenceVerification => ({
-    status, label: VERIFICATION_LABELS[status], reason, usable_as_conclusion: status === 'verified',
+    status, label: VERIFICATION_LABELS[status], reason, usable_as_conclusion: false,
   });
   if (!sources.length) return mk('unverified', '本次回答未调用带来源的工具，内容基于模型知识');
   const officials = sources.filter(isOfficialSource);

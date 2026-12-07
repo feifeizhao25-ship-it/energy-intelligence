@@ -161,7 +161,7 @@ VERIFICATION_LABELS_EN = {
 }
 
 VERIFICATION_LABELS = {
-    VERIFIED: "已核验",
+    VERIFIED: "来源格式已检查，待审核",
     REVIEW_RECOMMENDED: "待核验",
     UNVERIFIED: "待核验",
     CONFLICT: "冲突",
@@ -281,7 +281,7 @@ def compute_verification(
         "label": (VERIFICATION_LABELS_EN if lang == "en" else VERIFICATION_LABELS)[status],
         "reason": reason,
         "claim_type": claim_type,
-        "usable_as_conclusion": status == VERIFIED,
+        "usable_as_conclusion": False,
     }
 
 
