@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Meter Data 101: Find Your Real Peak Hours on a TOU Rate | EnergyIQ</title>
+<meta name="description" content="Learn to read smart meter interval data to find your true peak-hour usage on time-of-use rates, then shift appliances to slash your winter electricity bill.">
+<link rel="canonical" href="https://energy-iq.app/blog/smart-meter-data-tou-usage-analysis.html">
+<meta property="og:title" content="Smart Meter Data 101: Find Your Real Peak Hours on a TOU Rate | EnergyIQ">
+<meta property="og:description" content="Learn to read smart meter interval data to find your true peak-hour usage on time-of-use rates, then shift appliances to slash your winter electricity bill.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://energy-iq.app/blog/smart-meter-data-tou-usage-analysis.html">
+<meta property="og:site_name" content="EnergyIQ">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"Smart Meter Data 101: Find Your Real Peak Hours on a TOU Rate","datePublished":"2026-11-05","dateModified":"2026-11-05","author":{"@type":"Organization","name":"EnergyIQ Editorial Team"},"publisher":{"@type":"Organization","name":"EnergyIQ"},"description":"Learn to read smart meter interval data to find your true peak-hour usage on time-of-use rates, then shift appliances to slash your winter electricity bill.","mainEntityOfPage":{"@type":"WebPage","@id":"https://energy-iq.app/blog/smart-meter-data-tou-usage-analysis.html"},"inLanguage":"en"}
+</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;line-height:1.7;color:#222;background:#fafafa}
+header{background:#1f2937;color:#fff;padding:14px 20px}
+header nav{max-width:780px;margin:0 auto;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header a{color:#e5e7eb;text-decoration:none;font-size:15px}
+header .brand{font-weight:700;color:#fff;font-size:17px}
+main{max-width:780px;margin:0 auto;padding:28px 20px}
+h1{font-size:2rem;line-height:1.25;margin:10px 0 12px;color:#111}
+.byline{color:#6b7280;font-size:.9rem;margin-bottom:18px}
+h2{font-size:1.35rem;margin:28px 0 10px;color:#111}
+p{margin:0 0 14px}
+article a{color:#1d4ed8}
+ul{margin:0 0 14px 22px}
+li{margin-bottom:6px}
+.cta{background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:16px 18px;margin:26px 0}
+.cta a{font-weight:700}
+.references{background:#f3f4f6;border-radius:10px;padding:16px 20px;margin:28px 0}
+footer{border-top:1px solid #e5e7eb;text-align:center;color:#6b7280;font-size:.85rem;padding:18px;margin-top:30px}
+</style>
+</head>
+<body>
+<header><nav><a class="brand" href="https://energy-iq.app/">EnergyIQ</a><a href="https://energy-iq.app/blog/">Blog</a><a href="https://energy-iq.app/pricing">Pricing</a></nav></header>
+<main>
+<article>
+<h1>Smart Meter Data 101: Find Your Real Peak Hours on a TOU Rate</h1>
+<p class="byline">By the EnergyIQ Editorial Team &middot; Published <time datetime="2026-11-05">November 5, 2026</time> &middot; 8 min read</p>
+<p>If you are on a time-of-use (TOU) electricity rate, you already know the pitch: power costs less when demand is low and more when everyone comes home at once. What most households do not know is that their smart meter has been quietly recording the answer to the only question that actually matters, which is when you use electricity. This guide walks through smart meter interval data from first principles: where to find it, how to read it, and how to turn a month of fifteen-minute readings into a shift plan that lowers a winter bill without buying a single new gadget.</p>
+<h2>Why Interval Data Beats Your Monthly Total</h2>
+<p>A monthly kilowatt-hour total on a bill is a receipt; interval data is a map. A smart meter typically records usage in fifteen-, thirty-, or sixty-minute intervals and stores days to years of history. On a flat rate, that level of detail is trivia. On a TOU rate, where a kilowatt-hour at 7 p.m. can cost two to three times the same kilowatt-hour at 2 a.m., the timing of your usage is worth real money, and the interval record is the only way to see it clearly.</p>
+<p>Smart meters have become standard equipment across much of the United States as utilities modernize their grids, and federal agencies such as the U.S. Energy Information Administration track electricity markets and household consumption in close detail. Even so, most households have never opened their interval file. The gap between the data existing and the data being used is exactly where TOU savings hide, and closing that gap takes one evening of attention rather than one budget of equipment.</p>
+<h2>Where to Find Your Interval Data</h2>
+<p>Log in to your utility's web portal and look for something called usage, energy use, or data download; every utility names it a little differently. Most portals render an hourly chart for the last day, week, or month before offering any export at all. The export is where the power lives: many utilities support the Green Button standard, which packages your interval history as a downloadable file, typically XML or CSV, that any spreadsheet can open.</p>
+<p>If your portal only shows daily totals, call the number on your bill and request interval or AMI data explicitly, because most utilities can email it or enable a richer download for your account. Third-party energy monitors can fill the gap at the panel level, but try the free source first, since you have been paying for that meter all along. While you are in the portal, download your rate sheet too. The TOU window definitions and prices you need live there, and window names like peak, shoulder, and super off-peak vary from utility to utility.</p>
+<h2>Reading the Data: Baselines, Spikes, and Winter Peaks</h2>
+<p>Open the file and look for three features. First, the overnight floor: the level your house sits at from roughly midnight to 5 a.m. when everyone is asleep. That line is your standby, or phantom, load, made of routers, set-top boxes, chargers, and appliances idling in the dark. A floor of 300 watts sustained all night is about seven kilowatt-hours per day of often-invisible consumption, which adds up month after month.</p>
+<p>Second, the shape of your day. Winter TOU households typically show two ridges: a morning shoulder as heating, lights, and showers spin up, and a taller evening ridge from roughly 4 to 9 p.m., when cooking, laundry, and entertainment stack on top of each other. Third, the stand-alone spikes. A four-kilowatt block at 6:40 p.m. is likely the dishwasher plus the oven; a seven-kilowatt block at 11 p.m. is likely the electric vehicle or the water heater running on its timer.</p>
+<p>Now lay your utility's TOU windows over the chart. The question is no longer how much you use but what fraction of your usage lands inside the expensive window. For many families the honest answer sits somewhere between 40 and 50 percent, and that number is also the honest size of the opportunity.</p>
+<h2>Turning Patterns Into a Shift Plan</h2>
+<p>Rank your movable loads by size and start with the biggest. An electric vehicle is the classic: shifting a forty-kilowatt-hour weekly charge from the evening peak to the overnight off-peak moves the entire load out of the expensive window without changing a single mile driven. Dishwashers and laundry come next, because modern detergents genuinely do not care what time the machine runs, and a delayed-start setting turns that indifference into savings while you sleep.</p>
+<p>Heating deserves a smarter touch than simply running less. Pre-heating the house during the cheap window and letting it drift gently down through the peak preserves comfort while trimming the ridge, and a programmable or smart thermostat does this automatically once it is set. If you have rooftop solar, note that midday generation often overlaps your cheapest window, making it the natural home for anything with a timer: charge the car, run the dryer, and heat the water tank while the panels are doing the work.</p>
+<h2>Tie It to Your Rate: Calculating Real Savings</h2>
+<p>Savings claims mean nothing until they meet your actual tariff. Take your rate sheet prices, for illustration imagine twelve cents off-peak and thirty cents on-peak, and multiply the kilowatt-hours from each interval window by the matching price. If your analysis shows ninety kilowatt-hours of shiftable dishwasher, laundry, and EV load sitting in the peak window each month, moving it to off-peak is worth roughly sixteen dollars at those illustrative rates. Your numbers will differ from the illustration, but the arithmetic does not.</p>
+<p>Do the same calculation for the overnight floor. A 300-watt standby load at the illustrative off-peak rate costs about twenty-six dollars a month, which is why phantom-load audits pair so naturally with TOU analysis: the cheapest kilowatt-hour is always the one you never draw in the first place. Recheck the math against your actual bill after one full billing cycle, and keep the interval file, because it is the receipt for every change you make.</p>
+<h2>Make It a Habit: Weekly and Monthly Reviews</h2>
+<p>A one-time analysis fades; a rhythm compounds. Set a fifteen-minute weekly review to glance at the hourly chart for the week and ask two questions: is the evening ridge shrinking, and did anything new start parking itself in the peak window? Once a month, compare the interval history against your bill, and re-baseline after any appliance change, EV purchase, or new work-from-home pattern, because each of those quietly redraws your usage shape.</p>
+<p>Seasonal re-reads matter most on TOU plans, since winter peaks arrive earlier and heating reshapes the whole curve, so the shift plan you built in October deserves a fresh look in January. EnergyIQ automates this loop, from interval-data ingestion and peak-window flagging to appliance-level shift recommendations, so the analysis stays current instead of becoming a forgotten spreadsheet. Start the habit this week; the meter has already written your baseline for you.</p>
+<div class="cta">
+<p>Your meter already collects the data; EnergyIQ turns it into a shift plan. See the plans on our <a href="https://energy-iq.app/pricing">pricing page</a> and start reading your home's real rhythm this week.</p>
+</div>
+<section class="related">
+<h2>Related Articles</h2>
+<ul>
+<li><a href="https://energy-iq.app/blog/electricity-rate-structures-explained.html">Electricity Rate Structures Explained</a></li>
+<li><a href="https://energy-iq.app/blog/time-of-use-rates-guide.html">The Complete Guide to Time-of-Use Rates</a></li>
+<li><a href="https://energy-iq.app/blog/how-to-read-your-electric-bill-guide.html">How to Read Your Electric Bill</a></li>
+<li><a href="https://energy-iq.app/blog/phantom-load-home-audit-guide.html">Phantom Load: A Home Audit Guide</a></li>
+</ul>
+</section>
+<section class="references">
+<h2>References</h2>
+<ul>
+<li><a href="https://www.eia.gov/electricity/" target="_blank" rel="noopener">Electricity Explained: Data and Analysis &mdash; U.S. Energy Information Administration</a></li>
+<li><a href="https://www.eia.gov/consumption/residential/" target="_blank" rel="noopener">Residential Energy Consumption Survey &mdash; U.S. Energy Information Administration</a></li>
+<li><a href="https://www.energy.gov/eere/solar" target="_blank" rel="noopener">Solar Energy Technologies Office &mdash; U.S. Department of Energy</a></li>
+</ul>
+</section>
+</article>
+</main>
+<footer><p>&copy; 2026 EnergyIQ. All rights reserved.</p></footer>
+</body>
+</html>

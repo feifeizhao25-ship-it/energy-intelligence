@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Home Battery Cycles Explained: Depth, Degradation, Savings | EnergyIQ</title>
+<meta name="description" content="How home battery cycling really works: depth of discharge, cycle life, and degradation, with smart cycling strategies that maximize time-of-use savings.">
+<link rel="canonical" href="https://energy-iq.app/blog/home-battery-cycling-strategies.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Home Battery Cycles Explained: Depth, Degradation, Savings | EnergyIQ">
+<meta property="og:description" content="How home battery cycling really works: depth of discharge, cycle life, and degradation, with smart cycling strategies that maximize time-of-use savings.">
+<meta property="og:url" content="https://energy-iq.app/blog/home-battery-cycling-strategies.html">
+<meta property="og:site_name" content="EnergyIQ">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"Home Battery Cycles Explained: Depth, Degradation, Savings","datePublished":"2026-09-28","dateModified":"2026-09-28","author":{"@type":"Organization","name":"EnergyIQ"},"publisher":{"@type":"Organization","name":"EnergyIQ"},"mainEntityOfPage":"https://energy-iq.app/blog/home-battery-cycling-strategies.html","description":"How home battery cycling, depth of discharge, and degradation interact, with strategies to maximize time-of-use savings."}
+</script>
+</head>
+<body>
+<article>
+<h1>Home Battery Cycles Explained: Depth, Degradation, Savings</h1>
+<p>A home battery is one of the few appliances you own that ages according to how you use it. Every discharge and recharge, collectively called a cycle, slowly wears the cells, and the depth and frequency of those cycles determine how many useful years your investment delivers. Yet most battery owners have never seen the word cycle in their installer's handover documents, let alone a strategy for cycling intelligently. With time-of-use rates spreading and export compensation shrinking, the difference between a naive battery policy and a smart one can mean thousands of dollars over the system's life. This guide explains what a cycle actually is, how depth of discharge and degradation interact, and how to design a cycling strategy that balances today's savings against tomorrow's capacity.</p>
+
+<h2>What a Battery Cycle Really Is</h2>
+<p>Manufacturers define one cycle as a full discharge and recharge equal to the battery's rated capacity, but that definition hides a crucial nuance: cycles are counted in equivalent terms. Discharging a 10 kWh battery by 50 percent twice counts as one full cycle, and discharging it by 10 percent ten times also counts as one full cycle. This is why partial cycling, the everyday reality of home batteries, is far less damaging than the phrase deep discharge suggests. A typical lithium iron phosphate, or LFP, home battery is rated for 4,000 to 6,000 full cycles before it reaches 80 percent of its original capacity. At one equivalent cycle per day, that is eleven to sixteen years of calendar life, which is usually longer than the warranty period and often longer than the inverter. The practical takeaway is that for most households, cycle count is not the limiting factor; heat, time, and poor charge management age the battery faster than honest daily work does.</p>
+
+<h2>Depth of Discharge and Cycle Life</h2>
+<p>Depth of discharge, often abbreviated DoD, describes how much of the battery's capacity you use in a cycle. The relationship between DoD and wear is nonlinear and favorable: shallow cycles cause disproportionately little damage. Cycling between 80 and 20 percent state of charge puts far less stress on cells than cycling between 100 and 0 percent, which is why most manufacturers ship their batteries with a built-in reserve, commonly locking out the bottom 10 percent, and why many systems default to a maximum charge of 90 to 95 percent. LFP chemistry, which dominates current home storage, tolerates full discharge better than older NMC chemistries, but it has its own quirk: LFP cells sitting at very high state of charge for extended periods lose calibration accuracy and age faster. The optimal long-term strategy for LFP is unglamorous but effective: keep the battery between roughly 10 and 90 percent most of the time, charge fully only occasionally for calibration, and avoid parking it at 100 percent during hot weather.</p>
+
+<h2>Cycling Strategy Under Time-of-Use Rates</h2>
+<p>The economics of home batteries are driven by the spread between cheap and expensive electricity hours. A classic TOU arbitrage policy charges the battery overnight during off-peak windows, when rates might be a third of peak prices, and discharges it through the evening peak. On a typical peak-off-peak spread of twenty cents per kilowatt-hour, a 10 kWh battery cycling 7 usable kWh daily saves about $1.40 per day, or roughly $500 per year, before solar self-consumption is even considered. The temptation under aggressive tariffs is to cycle the battery as deep and as often as possible, including midday spikes and demand-charge events. The smarter approach is threshold-based: define your minimum allowed state of charge according to tomorrow's tariff rather than a fixed number. On days with extreme peak pricing, allow deeper discharge; on mild days, hold a buffer. EnergyIQ automates exactly this logic, reading your tariff calendar and weather forecast to decide nightly how deep the battery should go tomorrow.</p>
+
+<h2>Heat, Calendar Aging, and Installation Choices</h2>
+<p>Cycle wear is only half the aging story; calendar aging, the slow chemical decay that happens whether or not the battery is used, is heavily accelerated by heat and high state of charge. A battery installed in a garage that reaches 40 degrees Celsius in summer will age meaningfully faster than the same battery in a shaded, ventilated enclosure, regardless of how gently it is cycled. When siting a home battery, choose a north-facing wall or shaded location, ensure ventilation clearances per the manufacturer's spec, and never install it in a roof space that cooks in afternoon sun. Software matters too: systems that keep the battery at 100 percent all afternoon while waiting for a hypothetical outage accumulate avoidable calendar aging. If your tariff pays well for evening discharge, it is usually better to hold the battery around 80 percent and top up during the pre-peak window, trading a small amount of arbitrage for a measurable extension of battery life.</p>
+
+<h2>Backup Reserve Versus Daily Arbitrage</h2>
+<p>Every battery owner faces a policy tension: is the battery primarily for savings or for security? A full backup reserve means the battery holds 100 percent at all times, earning nothing but guaranteeing outage protection. A pure arbitrage policy uses the full capacity daily and may leave you with a nearly empty battery during an unexpected evening outage. The middle path, which most families eventually adopt, reserves 20 to 30 percent for outages while cycling the remainder for savings. This costs a modest slice of annual arbitrage revenue but preserves the resilience that motivated many purchases in the first place. Some utilities and programs, notably virtual power plant enrollments, complicate the picture by paying for grid-services participation, which typically adds extra cycles in exchange for payments. Before enrolling, do the arithmetic: if the program pays less per cycle-equivalent than your tariff arbitrage earns, and adds cycles on top, it may be aging your battery for someone else's benefit.</p>
+
+<h2>Measuring Whether Your Strategy Is Working</h2>
+<p>You cannot manage what you do not measure, and battery dashboards are notoriously optimistic. The metrics that matter are four: daily throughput in kilowatt-hours, average depth of discharge, round-trip efficiency, and realized savings per cycle. Daily throughput tells you how hard the battery is working; average DoD tells you whether the wear per cycle is reasonable; round-trip efficiency, typically 85 to 92 percent for the whole system including inverter losses, tells you whether the arbitrage spread actually clears your break-even; and realized savings validates the whole enterprise against your bill. Review these monthly. If average DoD creeps above 85 percent, tighten the reserve. If throughput is high but savings are flat, your tariff probably changed and your policy did not follow. EnergyIQ tracks all four metrics automatically and flags the months when cycling strategy and tariff structure drift apart, turning a set-and-forget battery into a managed asset.</p>
+
+<h2>Optimize Your Battery Cycles With EnergyIQ</h2>
+<p>Getting the most from a home battery is a software problem as much as a hardware one. EnergyIQ reads your tariff, forecasts your solar production, and adjusts charge and discharge thresholds daily to maximize savings without hammering your cells. See plans and features on our <a href="https://energy-iq.app/pricing">pricing page</a> and start cycling smarter this week.</p>
+
+<h2>Related Articles</h2>
+<ul>
+<li><a href="https://energy-iq.app/blog/home-battery-storage-without-solar.html">Home Battery Storage Without Solar: What to Know</a></li>
+<li><a href="https://energy-iq.app/blog/ev-charging-time-of-use-rates.html">EV Charging and Time-of-Use Rates</a></li>
+
+<li><a href="https://energy-iq.app/blog/energyiq-home-insulation-retrofit-guide-2026.html">Home Insulation Retrofit Guide 2026</a></li>
+</ul>
+</article>
+<footer>
+<p>&copy; 2026 EnergyIQ. All rights reserved.</p>
+</footer>
+</body>
+</html>
