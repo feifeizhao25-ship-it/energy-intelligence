@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     DEBUG: bool = Field(default=False)
     VERSION: str = "2.0.0"
     APP_NAME: str = "新能源智库"
+    # 公开套餐和导航是否展示企业版。默认关闭只是隐藏，注册表里的企业版数据仍保留。
+    SHOW_ENTERPRISE: str = "0"
+    # 趋势序列默认不返回。打开后才使用已有序列，避免未审核数字被当成事实。
+    SHOW_TRENDS: str = "0"
     
     @property
     def app_name(self) -> str:

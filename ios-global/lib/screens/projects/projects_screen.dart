@@ -4,6 +4,7 @@ import '../../widgets/photo_widgets.dart';
 
 import '../../utils/project_display.dart';
 import '../../services/api_service.dart';
+import '../user_rest_screen.dart';
 import 'create_project_screen.dart';
 
 class ProjectsScreen extends StatefulWidget {
@@ -56,6 +57,12 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       appBar: AppBar(
         title: const Text('Projects'),
         actions: [
+          IconButton(
+            key: const Key('openUserRest'),
+            tooltip: 'Workbench and demo paths',
+            icon: const Icon(Icons.tune),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UserRestScreen())),
+          ),
           IconButton(
             key: const Key('createProjectButton'),
             tooltip: 'New project',

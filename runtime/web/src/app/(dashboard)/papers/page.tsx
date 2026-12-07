@@ -25,6 +25,7 @@ import {
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { LiteratureWorkbench } from '@/components/papers/LiteratureWorkbench';
+import { isAuthoritativePaper, paperPendingNotice } from '@/lib/papers/authority';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 
@@ -172,6 +173,7 @@ export default function PapersPage() {
                         <Search className="pointer-events-none absolute left-5 top-5 hidden h-6 w-6 text-slate-400 sm:block" />
                         <input
                             type="text"
+                            aria-label="检索论文"
                             placeholder="输入关键词，如钙钛矿电池稳定性、海上风电尾流效应"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
@@ -251,7 +253,9 @@ export default function PapersPage() {
                             <div className="ei-skeleton h-28 w-full" />
                             <p className="text-sm text-[var(--ink-soft)]">正在检索已入库文献...</p>
                         </div>
-                    ) : papers.length === 0 && !searchError ? <p className="ei-empty py-8 text-[var(--ink-soft)]">本次未检索到匹配论文，可以调整关键词后重试。</p> : papers.slice(0, visibleCount).map((paper) => (
+                    ) : !searchError && !papers.some(isAuthoritativePaper) ? (
+                        <p className="ei-empty py-8 text-[var(--ink-soft)]" data-testid="papers-pending">{paperPendingNotice(papers.length)}</p>
+                    ) : papers.filter(isAuthoritativePaper).slice(0, visibleCount).map((paper) => (
                         <div
                             key={paper.id}
                             className="ei-panel transition-shadow hover:shadow-md"

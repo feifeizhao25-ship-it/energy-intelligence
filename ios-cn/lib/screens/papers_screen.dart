@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../features/user_rest.dart';
 import '../services/api_service.dart';
 
 class PapersScreen extends StatefulWidget {
-  const PapersScreen({super.key});
+  final Future<List<Map<String, dynamic>>> Function()? loader;
+  const PapersScreen({super.key, this.loader});
 
   @override
   State<PapersScreen> createState() => _PapersScreenState();
@@ -20,7 +22,7 @@ class _PapersScreenState extends State<PapersScreen> {
   }
 
   Future<void> _loadData() async {
-    final papers = await ApiService.getPapers();
+    final papers = await (widget.loader ?? () => ApiService.getPapers())();
     setState(() {
       _papers = papers;
       _loading = false;
@@ -41,6 +43,7 @@ class _PapersScreenState extends State<PapersScreen> {
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
+                labelText: '检索论文',
                 hintText: '搜索论文...',
                 prefixIcon: const Icon(Icons.search),
                 border: OutlineInputBorder(
@@ -54,12 +57,23 @@ class _PapersScreenState extends State<PapersScreen> {
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
-                : ListView.builder(
+                : _papers.where((paper) => paperIsAuthoritative(Map<String, dynamic>.from(paper as Map))).isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            paperPendingNotice(_papers.length),
+                            key: const Key('papersPending'),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: _papers.length,
+                    itemCount: _papers.where((paper) => paperIsAuthoritative(Map<String, dynamic>.from(paper as Map))).length,
                     itemBuilder: (context, index) {
-                      final paper = _papers[index];
-                      return _buildPaperCard(paper);
+                      final paper = _papers.where((item) => paperIsAuthoritative(Map<String, dynamic>.from(item as Map))).elementAt(index);
+                      return _buildPaperCard(Map<String, dynamic>.from(paper as Map));
                     },
                   ),
           ),
@@ -106,7 +120,6 @@ class _PapersScreenState extends State<PapersScreen> {
                       ),
                     ),
                 const Spacer(),
-                IconButton(icon: const Icon(Icons.download), onPressed: () {}),
               ],
             ),
           ],

@@ -1,10 +1,11 @@
-import { redirect } from 'next/navigation';
-
-/**
- * 原来的「我的成就」页：统计数据写死为 0、已解锁列表写死为空，没有任何成就能被解锁，
- * 却在每个成就上写着「获得 N 天专业版 / X% 折扣」——奖励既没有发放逻辑，也没有存储。
- * 在成就统计与奖励发放真正接上之前不对外展示，旧链接统一跳回工作台。
- */
+/** 不展示未发放的徽章，也不写折扣或会员天数。 */
 export default function AchievementsPage() {
-    redirect('/dashboard');
+    return (
+        <main className="mx-auto max-w-3xl px-6 py-16 text-center">
+            <h1 className="text-2xl font-black">成就与社区</h1>
+            <p className="mt-4 text-sm leading-6 text-slate-600" data-testid="achievements-empty">
+                成就和社区内容待审核。这里不展示未核实的徽章、折扣或帖子。
+            </p>
+        </main>
+    );
 }

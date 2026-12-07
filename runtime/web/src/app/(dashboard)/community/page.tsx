@@ -107,7 +107,7 @@ export default function CommunityPage() {
                         </article>
                     ))}</div>
                 ) : !error && (
-                    <div className="py-20 text-center"><MessageSquare className="mx-auto h-14 w-14 text-slate-200" /><p className="mt-4 font-bold text-slate-700">暂无真实问题</p></div>
+                    <div className="py-20 text-center"><MessageSquare className="mx-auto h-14 w-14 text-slate-200" /><p className="mt-4 font-bold text-slate-700">暂无真实问题。社区内容待审核，这里不展示未核实的帖子。</p></div>
                 )}
             </div>
         </main>

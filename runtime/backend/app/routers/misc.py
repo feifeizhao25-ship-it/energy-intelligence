@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.core.dependencies import get_current_user_id
 from app.core.market import request_market
 from app.core.subscription import ENTITLEMENTS
@@ -58,6 +59,8 @@ def _build_plans():
     """从 ENTITLEMENTS 单一事实源生成计划列表（列表值拷贝，避免外部改矩阵）。"""
     plans = []
     for plan_id, meta in _PLAN_META.items():
+        if plan_id == "enterprise" and settings.SHOW_ENTERPRISE.strip() != "1":
+            continue
         entitlements = {
             key: list(value) if isinstance(value, list) else value
             for key, value in ENTITLEMENTS[plan_id].items()

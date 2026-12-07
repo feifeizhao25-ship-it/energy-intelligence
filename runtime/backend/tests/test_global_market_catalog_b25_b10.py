@@ -67,7 +67,7 @@ async def test_plans_global_english_no_cny_no_invented_price(client, no_stripe):
     r = await client.get("/api/v1/billing/plans", headers=GL)
     plans = r.json()["data"]["plans"]
     _no_cjk(plans, "/billing/plans")
-    assert [p["id"] for p in plans] == ["free", "pro", "full", "team", "enterprise"]
+    assert [p["id"] for p in plans] == ["free", "pro", "full", "team"]
     for p in plans:
         assert p["currency"] != "CNY"
     pro = next(p for p in plans if p["id"] == "pro")
@@ -85,8 +85,7 @@ async def test_plans_global_uses_real_stripe_price_only(client, monkeypatch):
     plans = (await client.get("/api/v1/billing/plans", headers=GL)).json()["data"]["plans"]
     pro = next(p for p in plans if p["id"] == "pro")
     assert (pro["price_cents"], pro["currency"], pro["price"]["source"]) == (41900, "USD", "stripe")
-    ent = next(p for p in plans if p["id"] == "enterprise")
-    assert ent["price_cents"] is None
+    assert all(p["id"] != "enterprise" for p in plans)
 
 
 @pytest.mark.asyncio
