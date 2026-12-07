@@ -32,12 +32,15 @@
 | [#289](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/289) | EnergyIQ answers state the data-as-of line | `71595e00` | EnergyIQ AI。 |
 | [#290](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/290) | EnergyIQ refunds, developer API, and family seats stay closed | `90209582` | EnergyIQ 会员。 |
 | [#291](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/291) | Blank EnergyIQ library entries stay pending review | `2e9f847e` | EnergyIQ 内容库。 |
+| [#292](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/292) | 三端地图可以拖动、缩放和点选 | `1498ba08` | 选址点选。国内腾讯瓦片，EnergyIQ 默认 OpenStreetMap。审图号不写编号。 |
 
 #271 追加提交 `0b8f3fb2`，#272 `fd9665c4`，#273 `9dd0d4e5` 后因覆盖率门禁失败又追加 `c1412477`，#274 `3e835ae9`，#275 `44b6b8ae`。除 `c1412477` 外都是拣入 #276 的依赖修复。
 
 CI 抽样（2026-12-06）：#271–#282 里只有 #273 的 Coverage Gate 失败，原因是同义词把「火星光伏」这类问题的覆盖率抬过 0.42。`c1412477` 改为同义词只加分，覆盖率仍按问句原词，并跑过库外问题与同义词测试。#279–#282 当时还没有检查记录。其余失败数为 0，多数仍在排队。
 
-P3 已开始。用户功能见 #284、#285。真人连续验收、WCAG 认证、分发账号数量只列出。AI 见 #286 与 #289，会员见 #287 与 #290，内容库见 #288 与 #291。这几类只补了数据截至、默认关闭的开关和待审核状态，没有写新的价格、配额或审核人。其余条目仍未改。
+地图是当前最高优先级。#292 做了三端可拖动、缩放、点选的底图。项目分布、详情位置图、省份着色、资源图层、政策按地区筛选还没开 PR。
+
+P3 其余：用户功能见 #284、#285。AI 见 #286 与 #289，会员见 #287 与 #290，内容库见 #288 与 #291。真人验收、WCAG 认证、分发账号数量只列出。语言、安全、平台、语音还没改。
 
 CI 再抽样：#273、#283 当时检查都在排队，没有失败项。#273 的覆盖率修复 `c1412477` 还没出结论。
 
