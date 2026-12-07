@@ -15,7 +15,9 @@ export async function POST(request: NextRequest) {
         audio_url: `/api/v1/fal/tts/audio/${id}`,
         audio_base64: wavBase64(text),
         content_type: 'audio/wav',
-        model_name: 'local-pcm-v1',
+        model_name: 'on-device-pcm',
+        provider: 'on-device',
+        provider_status: 'pending',
         duration_estimate_s: Math.round(Math.max(text.length, 1) * 0.057 * 100) / 100,
         elapsed_s: 0.01,
     };

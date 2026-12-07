@@ -44,7 +44,9 @@ async def synthesize(body: TtsIn, request: Request):
         "audio_url": f"/api/v1/fal/tts/audio/{clip_id}",
         "audio_base64": base64.b64encode(wav).decode("ascii"),
         "content_type": "audio/wav",
-        "model_name": "local-pcm-v1",
+        "model_name": "on-device-pcm",
+        "provider": "on-device",
+        "provider_status": "pending",
         "duration_estimate_s": round(max(len(text), 1) * 0.057, 2),
         "elapsed_s": elapsed,
     }
@@ -71,7 +73,13 @@ async def transcribe(
     recovered = text_from_wav(blob) if blob else ""
     text = hinted or recovered
     if text:
-        return {"success": True, "text": text, "engine": "embedded-text" if recovered and not hinted else "client-transcript"}
+        return {
+            "success": True,
+            "text": text,
+            "engine": "embedded-text" if recovered and not hinted else "client-transcript",
+            "provider": "on-device",
+            "provider_status": "pending",
+        }
     message = (
         "No on-device speech model is configured for this recording."
         if market == "global"

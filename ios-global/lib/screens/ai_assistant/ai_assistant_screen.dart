@@ -221,15 +221,18 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   Widget _speaker(_Msg m, int index) {
     return Align(
       alignment: Alignment.centerRight,
-      child: SpeakAloudButton(
-        key: const Key('voiceSpeak'),
-        utteranceId: 'a$index',
-        text: _speakable(m),
-        locale: VoiceLocale.english,
-        voice: widget.voice,
-        playLabel: 'Read aloud',
-        stopLabel: 'Stop reading',
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        SpeakAloudButton(
+          key: const Key('voiceSpeak'),
+          utteranceId: 'a$index',
+          text: _speakable(m),
+          locale: VoiceLocale.english,
+          voice: widget.voice,
+          playLabel: 'Read aloud',
+          stopLabel: 'Stop reading',
+        ),
+        const Text('On-device speech. A voice provider is pending a decision.', key: Key('voiceProvider')),
+      ]),
     );
   }
 
