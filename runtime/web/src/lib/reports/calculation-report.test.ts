@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import {
-    reportConclusion, reportNumber, degradationText, displayOrNotFilled,
+    reportConclusion, resultPageConclusion, reportNumber, degradationText, displayOrNotFilled,
     REPORT_DISCLAIMER, PDF_FONT_FILES,
 } from './calculation-report';
 
@@ -28,6 +28,15 @@ describe('PDF 测算报告结论', () => {
         expect(text).not.toMatch(/建议尽快推动立项|具有较强的财务可行性/);
         expect(text).toContain('须结合现场勘察');
         expect(text.endsWith('测算结果仅供参考，不构成投资建议。')).toBe(true);
+    });
+
+    it('结果页用区间中值，缺中值时不编收益率，也不写立项', () => {
+        const low = resultPageConclusion({ ranges: { irr: { median: 4.2 }, paybackYears: { median: 14.3 } } });
+        expect(low).toContain('收益偏低');
+        expect(low).not.toMatch(/立项/);
+        const missing = resultPageConclusion({});
+        expect(missing).toContain('无法确认唯一的内部收益率');
+        expect(missing).toContain(REPORT_DISCLAIMER);
     });
 
     it('IRR 无解、估算期内未回本时如实写出', () => {

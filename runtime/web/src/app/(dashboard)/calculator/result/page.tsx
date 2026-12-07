@@ -27,6 +27,7 @@ import { ExplainLayer } from '@/components/explain/ExplainLayer';
 import { WIND_GENERATION_METHOD, WIND_GENERATION_SOURCES } from '@/lib/calculator/wind-explain';
 import { FreshnessBadge } from '@/components/freshness/FreshnessBadge';
 import { formatPercentRange, formatRange, type NullableRange, type ValueRange } from '@/lib/calculator/ranges';
+import { resultPageConclusion } from '@/lib/reports/calculation-report';
 import { formulaHtml, reportFormula } from '@/lib/ai/formula-html';
 // KaTeX 同时写出 HTML 和 MathML。没有样式时 MathML 会在公式下面再显示一行乱码。
 import 'katex/dist/katex.min.css';
@@ -162,6 +163,9 @@ function CalculatorResultPage() {
                                 icon={<DollarSign className="w-5 h-5 text-orange-400" />}
                                 color="border-orange-500/20"
                             />
+                            <p data-testid="result-conclusion" className="col-span-2 md:col-span-4 text-xs leading-5 text-slate-400">
+                                {resultPageConclusion(data)}
+                            </p>
                             <MetricCard
                                 label="年发电量"
                                 value={`${(data.energy?.year1 / 10000).toFixed(1)}万`}
