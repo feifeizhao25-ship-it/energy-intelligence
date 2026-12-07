@@ -46,7 +46,7 @@ def _claim(**kw):
 
 
 def test_referral_flow_and_abuse():
-    pol = referral.Policy()
+    pol = referral.Policy(reward_inviter=1, reward_invitee=1)
     h = referral.History()
     assert referral.evaluate(_claim(), h, pol, NOW).status == "release"
     assert referral.evaluate(_claim(qualified_at=None), h, pol, NOW).status == "pending"
@@ -58,6 +58,13 @@ def test_referral_flow_and_abuse():
     assert d.status == "review" and "shared_device" in d.reasons and d.inviter_units == 0
     assert referral.evaluate(_claim(), referral.History(claims_last_24h=99), pol, NOW).status == "review"
     assert referral.evaluate(_claim(), referral.History(rewarded_lifetime=50), pol, NOW).reasons == ("lifetime_cap",)
+
+
+def test_referral_reward_defaults_to_zero():
+    decision = referral.evaluate(_claim(), referral.History(), referral.Policy(), NOW)
+    assert decision.status == "unconfigured"
+    assert decision.reasons == ("reward_not_configured",)
+    assert decision.inviter_units == 0 and decision.invitee_units == 0
 
 
 def test_claims_scan_and_language():
