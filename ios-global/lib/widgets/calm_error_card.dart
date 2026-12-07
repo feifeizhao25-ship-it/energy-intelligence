@@ -17,11 +17,11 @@ class CalmErrorCard extends StatelessWidget {
       appBar: AppBar(
         leading: IconButton(
           key: const Key('calm-error-back'),
-          tooltip: 'Back',
+          tooltip: english ? 'Back' : '返回',
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.maybePop(context),
         ),
-        title: const Text(title),
+        title: const SizedBox.shrink(),
       ),
       body: Center(
         child: ConstrainedBox(

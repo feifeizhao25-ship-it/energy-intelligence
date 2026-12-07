@@ -20,7 +20,7 @@ class CalmErrorCard extends StatelessWidget {
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.maybePop(context),
         ),
-        title: Text(english ? 'This section failed to draw' : title),
+        title: const SizedBox.shrink(),
       ),
       body: Center(
         child: ConstrainedBox(
