@@ -9,7 +9,7 @@ void main() {
     app.main();
     await tester.pumpAndSettle();
 
-    expect(find.text('Energy Intelligence'), findsWidgets);
+    expect(find.text('EnergyIQ'), findsWidgets);
     expect(find.text('新能源智库'), findsNothing);
   });
 }

@@ -45,7 +45,7 @@ class BootErrorApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Energy Intelligence',
+      title: 'EnergyIQ',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.buildTheme(),
       home: Scaffold(
@@ -89,7 +89,7 @@ class EnergyIntelligenceApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Energy Intelligence',
+      title: 'EnergyIQ',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.buildTheme(),
       darkTheme: AppTheme.buildDarkTheme(),

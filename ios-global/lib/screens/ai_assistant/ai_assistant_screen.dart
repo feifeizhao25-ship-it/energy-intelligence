@@ -170,7 +170,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           const EnPhotoBanner(
             asset: 'assets/images/en_ai_control.webp',
-            title: 'Energy Intelligence AI',
+            title: 'EnergyIQ',
             subtitle: 'Solar, wind, finance and plant health',
             height: 150,
           ),

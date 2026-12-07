@@ -1,4 +1,4 @@
-// Energy Intelligence · Reference Library (global edition): market data, outlooks and auction results,
+// EnergyIQ · Reference Library (global edition): market data, outlooks and auction results,
 // each entry written from the original publication. Data: assets/library/energy_library_intl_v1.json.
 import 'package:flutter/material.dart';
 

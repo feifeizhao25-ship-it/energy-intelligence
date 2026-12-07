@@ -18,7 +18,7 @@ void main() {
     await t.pumpWidget(_scaled(const LoginScreen(), 2.0));
     await t.pump();
     expect(t.takeException(), isNull);
-    expect(find.text('Energy Intelligence'), findsOneWidget);
+    expect(find.text('EnergyIQ'), findsOneWidget);
   });
 
   testWidgets('five bottom tabs stay inside the bar at 200% text', (t) async {

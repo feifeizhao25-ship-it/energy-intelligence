@@ -90,7 +90,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     const Text(
-                      'Join Energy Intelligence',
+                      'Join EnergyIQ',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 24,

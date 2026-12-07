@@ -88,7 +88,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(width: 8),
                         const Flexible(
                           child: Text(
-                            'Energy Intelligence',
+                            'EnergyIQ',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 20,
