@@ -21,6 +21,13 @@ bool answerIsModelGenerated(Map<String, dynamic>? metadata) {
   return metadata['model_called'] != false;
 }
 
+/// Anything other than an explicit human review stays pending. "Verified" is not a status we show.
+String sourceReviewLabel(Object? raw) {
+  final value = '${raw ?? ''}'.trim();
+  if (value == 'Reviewed' || value == '已审核') return value;
+  return 'Pending review';
+}
+
 /// Removes Markdown symbols the chat bubble cannot render (###, **, backticks) and turns "- " into bullets.
 String cleanAnswerText(String raw) {
   final lines = raw.split('\n').map((line) {
@@ -453,6 +460,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
             padding: const EdgeInsets.only(bottom: 6),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('[${basis[i]['ref']}] ${basis[i]['title'] ?? ''}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              Text(sourceReviewLabel(basis[i]['review_label']), key: Key('basisReview_$i'), style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
               Text([for (final k in ['publisher', 'published_at']) if ('${basis[i][k] ?? ''}'.isNotEmpty) '${basis[i][k]}'].join(' · '),
                   style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
               if ('${basis[i]['url'] ?? ''}'.isNotEmpty) SelectableText('${basis[i]['url']}', style: TextStyle(fontSize: 11, color: AppTheme.primaryColor)),
