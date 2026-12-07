@@ -178,6 +178,8 @@ def build_report(data: Dict[str, Any], report_type: str, template, metrics: Dict
         return [("p", citation(i, s)) for i, s in enumerate(sources, 1)]
 
     S: List[Block] = []
+    if data.get("sample"):
+        S.append(("p", "Sample only. This is not a saved project. The figures are for layout and are not this project's result."))
     rt = report_type
     if rt in ("compliance", "esg") and not any(src.get("title") and src.get("url") and src.get("retrieved_at") for src in sources):
         # Said at the top of the report, not only in the appendix (B11).
