@@ -9,7 +9,7 @@
  * (grid / revenue / O&M).
  */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -27,6 +27,7 @@ import { AppShell } from '@energy-intelligence/ui-web';
 import type { SidebarItem } from '@energy-intelligence/ui-web';
 import ShellErrorBoundary from './ShellErrorBoundary';
 import { useAuth } from '@/stores/auth-store';
+import { offlineNote } from '../lib/net/offline-note';
 
 const ICON_SIZE = 16;
 
@@ -75,6 +76,18 @@ export const GlobalShell: React.FC<GlobalShellProps> = ({
   const { user } = useAuth();
   const active = activeNav ?? resolveActiveKey(pathname);
   const userName = user?.name?.trim() || 'Sign in';
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    const sync = () => setOnline(navigator.onLine);
+    sync();
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    return () => {
+      window.removeEventListener('online', sync);
+      window.removeEventListener('offline', sync);
+    };
+  }, []);
+  const note = offlineNote(online);
 
   const handleNavigate = (href: string) => {
     // The TopBar logo targets '/dashboard'; the dashboard lives at '/'.
@@ -92,6 +105,7 @@ export const GlobalShell: React.FC<GlobalShellProps> = ({
       userName={userName}
       onNavigate={handleNavigate}
     >
+      {note ? <p data-testid="offline-note" className="mb-3 text-[13px] text-[var(--text-secondary)]">{note}</p> : null}
       <ShellErrorBoundary locale="en">{children}</ShellErrorBoundary>
     </AppShell>
   );
