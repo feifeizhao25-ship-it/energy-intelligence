@@ -6,7 +6,9 @@ import '../../widgets/site_score_card.dart';
 import '../../widgets/bar_chart.dart';
 
 class SolarResourceScreen extends StatefulWidget {
-  const SolarResourceScreen({super.key});
+  const SolarResourceScreen({super.key, this.initialResult});
+
+  final ResourceAssessment? initialResult;
 
   @override
   State<SolarResourceScreen> createState() => _SolarResourceScreenState();
@@ -17,6 +19,12 @@ class _SolarResourceScreenState extends State<SolarResourceScreen> {
   final _lngController = TextEditingController();
   ResourceAssessment? _result;
   bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _result = widget.initialResult;
+  }
 
   @override
   void dispose() {
@@ -152,7 +160,7 @@ class _SolarResourceScreenState extends State<SolarResourceScreen> {
             if (_result != null) ...[
               SizedBox(height: 24),
               SiteScoreCard(
-                score: _result!.siteScore,
+                score: _result!.knownFields.contains('score') ? _result!.siteScore : null,
                 grade: _result!.siteGrade,
                 gradeColor: _convertGradeColor(_result!.siteGrade),
                 recommendation: _result!.recommendation,
@@ -169,22 +177,24 @@ class _SolarResourceScreenState extends State<SolarResourceScreen> {
                 children: [
                   _buildDataCard(
                     '水平面总辐照量',
-                    _result!.ghiAnnual.toStringAsFixed(1),
+                    _result!.shown('ghi', _result!.ghiAnnual),
                     'kWh/m²',
                   ),
                   _buildDataCard(
                     '直射辐照量',
-                    _result!.dniAnnual.toStringAsFixed(1),
+                    _result!.shown('dni', _result!.dniAnnual),
                     'kWh/m²',
                   ),
                   _buildDataCard(
                     '风速年均',
-                    _result!.windSpeedAnnual.toStringAsFixed(2),
+                    _result!.shown('wind', _result!.windSpeedAnnual, digits: 2),
                     'm/s',
                   ),
                   _buildDataCard(
                     '温度年均',
-                    '${_result!.temperatureMonthly.reduce((a, b) => a + b) / 12}',
+                    _result!.annualTemperature == null
+                        ? '—'
+                        : _result!.annualTemperature!.toStringAsFixed(1),
                     '°C',
                   ),
                 ],
@@ -211,6 +221,7 @@ class _SolarResourceScreenState extends State<SolarResourceScreen> {
                 gradientStartColor: Color(0xFFFCD34D),
                 gradientEndColor: Color(0xFFF97316),
               ),
+              if (_result!.temperatureMonthly.isNotEmpty) ...[
               SizedBox(height: 24),
               BarChart(
                 title: '月均温度',
@@ -231,6 +242,7 @@ class _SolarResourceScreenState extends State<SolarResourceScreen> {
                 ],
                 barColor: Color(0xFFF59E0B),
               ),
+              ],
             ],
           ],
         ),
@@ -272,16 +284,23 @@ class _SolarResourceScreenState extends State<SolarResourceScreen> {
     );
   }
 
+  // 后端给的是 I/II/III/IV 类（I 最好），旧版 A/B/C/D 也认；没有级别（「—」）用灰色，不当成差或好。
   Color _convertGradeColor(String grade) {
     switch (grade) {
       case 'A':
+      case 'I':
         return Color(0xFF10B981);
       case 'B':
+      case 'II':
         return Color(0xFF3B82F6);
       case 'C':
+      case 'III':
         return Color(0xFFF59E0B);
-      default:
+      case 'D':
+      case 'IV':
         return Color(0xFFEF4444);
+      default:
+        return Color(0xFF6B7280);
     }
   }
 }

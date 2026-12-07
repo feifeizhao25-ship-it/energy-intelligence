@@ -6,7 +6,9 @@ import '../../widgets/site_score_card.dart';
 import '../../widgets/bar_chart.dart';
 
 class WindResourceScreen extends StatefulWidget {
-  const WindResourceScreen({super.key});
+  const WindResourceScreen({super.key, this.initialResult});
+
+  final ResourceAssessment? initialResult;
 
   @override
   State<WindResourceScreen> createState() => _WindResourceScreenState();
@@ -17,6 +19,12 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
   final _lngController = TextEditingController();
   ResourceAssessment? _result;
   bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _result = widget.initialResult;
+  }
 
   @override
   void dispose() {
@@ -122,7 +130,7 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
             if (_result != null) ...[
               SizedBox(height: 24),
               SiteScoreCard(
-                score: _result!.siteScore,
+                score: _result!.knownFields.contains('score') ? _result!.siteScore : null,
                 grade: _result!.siteGrade,
                 gradeColor: _convertGradeColor(_result!.siteGrade),
                 recommendation: _result!.recommendation,
@@ -139,22 +147,24 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
                 children: [
                   _buildDataCard(
                     '风速年均',
-                    _result!.windSpeedAnnual.toStringAsFixed(2),
+                    _result!.shown('wind', _result!.windSpeedAnnual, digits: 2),
                     'm/s',
                   ),
                   _buildDataCard(
                     '风能密度',
-                    _result!.windPowerDensity.toStringAsFixed(1),
+                    _result!.shown('density', _result!.windPowerDensity),
                     'W/m²',
                   ),
                   _buildDataCard(
                     '韦布尔形状参数',
-                    _result!.weibullK.toStringAsFixed(2),
+                    _result!.shown('weibull', _result!.weibullK, digits: 2),
                     '-',
                   ),
                   _buildDataCard(
                     '湍流强度',
-                    (_result!.turbulenceIntensity * 100).toStringAsFixed(1),
+                    _result!.knownFields.contains('turbulence')
+                        ? (_result!.turbulenceIntensity * 100).toStringAsFixed(1)
+                        : '—',
                     '%',
                   ),
                 ],
@@ -181,6 +191,7 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
                 gradientStartColor: Color(0xFF06B6D4),
                 gradientEndColor: Color(0xFF3B82F6),
               ),
+              if (_result!.temperatureMonthly.isNotEmpty) ...[
               SizedBox(height: 24),
               BarChart(
                 title: '月均温度',
@@ -201,6 +212,7 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
                 ],
                 barColor: Color(0xFFF59E0B),
               ),
+              ],
             ],
           ],
         ),
@@ -242,16 +254,23 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
     );
   }
 
+  // 后端给的是 I/II/III/IV 类（I 最好），旧版 A/B/C/D 也认；没有级别（「—」）用灰色，不当成差或好。
   Color _convertGradeColor(String grade) {
     switch (grade) {
       case 'A':
+      case 'I':
         return Color(0xFF10B981);
       case 'B':
+      case 'II':
         return Color(0xFF3B82F6);
       case 'C':
+      case 'III':
         return Color(0xFFF59E0B);
-      default:
+      case 'D':
+      case 'IV':
         return Color(0xFFEF4444);
+      default:
+        return Color(0xFF6B7280);
     }
   }
 }

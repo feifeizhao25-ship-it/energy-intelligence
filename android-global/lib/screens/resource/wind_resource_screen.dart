@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../widgets/bar_chart.dart';
+import 'resource_fields.dart';
 
 class WindResourceScreen extends StatefulWidget {
   const WindResourceScreen({super.key});
@@ -57,7 +58,12 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
     }
   }
 
-  double _number(String key) => (_result?[key] as num?)?.toDouble() ?? 0;
+  String _shown(String key, {int digits = 1}) => resourceNumber(_result, key, digits: digits);
+  String get _turbulence {
+    final value = _result?['turbulence_intensity'];
+    if (value is! num) return '—';
+    return '${(value.toDouble() * 100).toStringAsFixed(1)}%';
+  }
   List<double> get _monthly =>
       ((_result?['monthly_speed'] as List?) ?? const [])
           .whereType<num>()
@@ -131,24 +137,12 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
             spacing: 12,
             runSpacing: 12,
             children: [
-              _WindMetric(
-                'Resource class',
-                _result?['resource_class']?.toString() ?? '—',
-              ),
-              _WindMetric('Score', _number('score').toStringAsFixed(1)),
-              _WindMetric(
-                'Mean speed',
-                '${_number('mean_speed').toStringAsFixed(2)} m/s',
-              ),
-              _WindMetric(
-                'Power density',
-                '${_number('wind_power_density').toStringAsFixed(1)} W/m²',
-              ),
-              _WindMetric('Weibull k', _number('weibull_k').toStringAsFixed(2)),
-              _WindMetric(
-                'Turbulence',
-                '${(_number('turbulence_intensity') * 100).toStringAsFixed(1)}%',
-              ),
+              _WindMetric('Resource class', resourceGrade(_result)),
+              _WindMetric('Score', _shown('score')),
+              _WindMetric('Mean speed', '${_shown('mean_speed', digits: 2)} m/s'),
+              _WindMetric('Power density', '${_shown('wind_power_density')} W/m²'),
+              _WindMetric('Weibull k', _shown('weibull_k', digits: 2)),
+              _WindMetric('Turbulence', _turbulence),
             ],
           ),
           if (_monthly.isNotEmpty)
