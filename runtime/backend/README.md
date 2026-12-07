@@ -58,38 +58,44 @@ docker-compose up -d nginx
 
 ## API 端点
 
+下列路径以当前挂载的路由为准。没有挂上的路径不写在这里。
+
 ### 认证
 - `POST /api/v1/auth/register` — 注册
 - `POST /api/v1/auth/login` — 登录
-- `POST /api/v1/auth/magic-link` — 发送魔法链接（邮件）
-- `POST /api/v1/auth/magic-verify` — 验证魔法链接
+- `POST /api/v1/auth/magic-link` — 发送登录链接
 - `POST /api/v1/auth/refresh` — 刷新 Token
 - `POST /api/v1/auth/google` — Google OAuth
 
 ### 项目
-- `GET/POST /api/v1/projects` — 列表/创建
-- `GET/PUT/DELETE /api/v1/projects/{id}` — 详情/更新/删除
-- `GET /api/v1/projects/{id}/summary` — 项目汇总
+- `GET /api/v1/projects` — 列表
+- `POST /api/v1/projects` — 创建
+- `GET /api/v1/projects/{project_id}` — 详情
+- `PUT /api/v1/projects/{project_id}/country` — 更新国家
+- `DELETE /api/v1/projects/{project_id}` — 删除
 
 ### 资源评估
-- `POST /api/v1/resource/solar` — 太阳能资源评估（NASA POWER/Open-Meteo）
-- `POST /api/v1/resource/wind` — 风能资源评估（Open-Meteo ERA5）
-- `GET /api/v1/resource/{id}` — 查询已保存评估
+- `POST /api/v1/resource/solar` — 太阳能资源评估
+- `POST /api/v1/resource/wind` — 风能资源评估
+- `GET /api/v1/resource/{assessment_id}` — 查询已保存评估
 
 ### 财务建模
-- `POST /api/v1/finance/calculate` — 单场景计算
+- `POST /api/v1/finance/solar` — 光伏测算
+- `POST /api/v1/finance/wind` — 风电测算
+- `POST /api/v1/finance/storage` — 储能测算
+- `POST /api/v1/finance/lcoe` — 平准化成本
 - `POST /api/v1/finance/compare` — 多场景对比
 - `GET /api/v1/finance/models/{project_id}` — 查询已保存模型
 - `POST /api/v1/finance/models/{project_id}` — 保存财务模型
 
 ### 运营诊断
-- `POST /api/v1/operations/diagnose/{project_id}` — 资产健康诊断
-- `POST /api/v1/operations/cleaning-plan` — 最优清洗计划
-- `POST /api/v1/operations/performance-metrics` — 性能指标
+- `GET /api/v1/operations/health/{project_id}` — 资产健康
+- `POST /api/v1/operations/cleaning/calculate` — 清洗间隔计算
+- `GET /api/v1/operations/performance/{project_id}` — 性能记录
 
 ### AI 助手
-- `POST /api/v1/ai/chat` — 流式聊天（SSE）
-- `GET /api/v1/ai/suggestions/{project_id}` — 基于项目数据的AI优化建议
+- `POST /api/v1/ai/chat` — 流式聊天
+- `GET /api/v1/ai/suggestions/{project_id}` — 项目建议
 
 ### 订阅计费
 - `POST /api/v1/billing/create-checkout` — Stripe 结账
@@ -97,15 +103,15 @@ docker-compose up -d nginx
 - `POST /api/v1/billing/webhook` — Stripe Webhook
 - `GET /api/v1/billing/portal` — 客户账单门户
 
-### GDPR / 隐私
-- `POST /api/v1/privacy/export-data` — 导出用户数据（Celery异步）
-- `POST /api/v1/privacy/delete-account` — 删除账户（30天宽限期）
-- `GET/PUT /api/v1/privacy/consent` — 同意书管理
+### 隐私
+- `GET /api/v1/privacy/export` — 导出本人数据
+- `POST /api/v1/privacy/delete-account` — 删除账户
+- `GET /api/v1/privacy/consent` — 读取同意记录
+- `PUT /api/v1/privacy/consent` — 更新同意记录
 
 ### 其他
 - `GET /api/v1/research/papers` — 学术论文搜索
-- `GET /api/v1/health` — 健康检查
-- `GET /api/v1/ready` — 就绪检查（含数据库状态）
+- `GET /health` — 健康检查
 
 ## API 文档
 
