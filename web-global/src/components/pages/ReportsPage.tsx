@@ -18,6 +18,7 @@ import EmptyState from '../EmptyState';
 import useApiList from '../../hooks/useApiList';
 import { serviceNotice } from '../../lib/service-notice';
 import { API_BASE, fetchJson } from '../../lib/config';
+import { OFFICE_UNAVAILABLE, REPORT_FORMATS } from '../../lib/reports/office-table';
 
 const REPORT_TYPES = [
   { label: 'Feasibility', value: 'feasibility' },
@@ -26,10 +27,6 @@ const REPORT_TYPES = [
   { label: 'ESG Impact', value: 'esg-impact' },
 ];
 
-const FORMATS = [
-  { label: 'PDF', value: 'pdf' },
-  { label: 'PPTX', value: 'pptx' },
-];
 
 const ReportsPage: React.FC = () => {
   const { state, failure, rows, reload } = useApiList('/api/v1/reports');
@@ -95,12 +92,13 @@ const ReportsPage: React.FC = () => {
               <div className="text-[12px] font-medium text-[var(--text-secondary)] mb-1.5">
                 Format
               </div>
-              <SegmentedControl options={FORMATS} value={format} onChange={setFormat} />
+              <SegmentedControl options={[...REPORT_FORMATS]} value={format} onChange={setFormat} />
             </div>
             <Button variant="primary" size="md" onClick={generate} disabled={submitting}>
               {submitting ? 'Requesting…' : 'Generate'}
             </Button>
           </div>
+          <p className="mt-3 text-[12px] leading-5 text-[var(--text-tertiary)]">{OFFICE_UNAVAILABLE}</p>
           {notice && (
             <p
               className={
