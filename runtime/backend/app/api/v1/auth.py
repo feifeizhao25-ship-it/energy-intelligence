@@ -4,6 +4,7 @@
 
 from typing import Dict, List, Optional, Type, Union
 """Auth API — real implementation with SQLAlchemy."""
+import hashlib
 import os
 import secrets
 import uuid
@@ -64,7 +65,7 @@ from app.core.database import get_db
 from app.core.security import hash_password, verify_password, create_access_token, create_refresh_token, decode_token, decode_token_payload
 from app.core.dependencies import get_current_user_id
 from app.models.user import User
-from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse, MagicLinkRequest
+from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse, MagicLinkRequest, MagicLinkVerifyRequest
 from app.schemas.common import SuccessResponse
 from app.utils.response import success
 from app.utils.error_codes import ErrorCode
@@ -139,8 +140,7 @@ async def login(body: LoginRequest, request: Request, db: AsyncSession = Depends
         )
 
     await _clear_attempts(client_ip)  # reset on successful login
-    access_token = create_access_token(subject=user.id, token_version=user.token_version or 0)
-    refresh_token = create_refresh_token(subject=user.id, token_version=user.token_version or 0)
+    access_token, refresh_token = _replace_session(user)
     return success(data=TokenResponse(access_token=access_token, refresh_token=refresh_token))
 
 
@@ -157,18 +157,70 @@ async def magic_link(body: MagicLinkRequest, db: AsyncSession = Depends(get_db))
         # Always return success to prevent email enumeration
         return success(data={"message": "If the email exists, a magic link has been sent"})
     
-    # Generate short-lived magic token (15 minutes)
-    magic_token = create_access_token(subject=str(user.id), expires_delta=timedelta(minutes=15), token_version=user.token_version or 0)
-    # Send email with magic link containing token
+    code = secrets.token_urlsafe(24)
+    await _save_magic(code, str(user.id))
     try:
         from app.services.notification_service import notification_service
         await notification_service.send_email(
             to=user.email, template="password_reset",
-            template_vars={"code": magic_token[:8], "expire": "15"}
+            template_vars={"code": code, "expire": "15"}
         )
     except Exception as e:
         logger.warning("Email delivery failed for password reset: %s", e)  # non-blocking
     return success(data={"message": "If the email exists, a magic link has been sent"})
+
+
+_memory_magic: dict[str, tuple[str, float]] = {}
+
+
+def _magic_key(code: str) -> str:
+    digest = hashlib.sha256(code.encode()).hexdigest()
+    return f"magic:{digest}"
+
+
+async def _save_magic(code: str, user_id: str) -> None:
+    key = _magic_key(code)
+    try:
+        await _auth_redis.set(key, user_id, ex=15 * 60)
+    except Exception:
+        _memory_magic[key] = (user_id, time.time() + 15 * 60)
+
+
+async def _take_magic(code: str) -> Optional[str]:
+    key = _magic_key(code)
+    try:
+        user_id = await _auth_redis.get(key)
+        if user_id:
+            await _auth_redis.delete(key)
+            return str(user_id)
+    except Exception:
+        logger.warning("magic-link store is unavailable; using the in-process copy")
+    row = _memory_magic.pop(key, None)
+    if not row or row[1] < time.time():
+        return None
+    return row[0]
+
+
+def _replace_session(user: User) -> tuple[str, str]:
+    """A new sign-in replaces older sessions. Refresh does not."""
+    user.token_version = int(user.token_version or 0) + 1
+    version = int(user.token_version)
+    return (
+        create_access_token(subject=str(user.id), token_version=version),
+        create_refresh_token(subject=str(user.id), token_version=version),
+    )
+
+
+@router.post("/magic-link/verify")
+async def verify_magic_link(body: MagicLinkVerifyRequest, db: AsyncSession = Depends(get_db)):
+    """One-time code from the email. Success replaces any session that was already open."""
+    code = (body.token or "").strip()
+    user_id = await _take_magic(code) if code else None
+    user = await db.scalar(select(User).where(User.id == str(user_id))) if user_id else None
+    if user is None:
+        raise HTTPException(status_code=401, detail="This sign-in link is invalid or already used.")
+    access_token, refresh_token = _replace_session(user)
+    return success(data=TokenResponse(access_token=access_token, refresh_token=refresh_token))
 
 
 @router.post("/google")
@@ -248,9 +300,8 @@ async def google_oauth(code: str, db: AsyncSession = Depends(get_db)):
     
     await db.flush()
     await db.refresh(user)
-    
-    access_token = create_access_token(subject=str(user.id), token_version=user.token_version or 0)
-    refresh_token = create_refresh_token(subject=str(user.id), token_version=user.token_version or 0)
+
+    access_token, refresh_token = _replace_session(user)
     return success(data=TokenResponse(access_token=access_token, refresh_token=refresh_token))
 
 
@@ -478,6 +529,5 @@ async def sms_login(body: SmsLoginBody, db: AsyncSession = Depends(get_db)):
         await db.flush()
         await record_signup_source(db, user.id, body.signup_source, user.market)
     await _drop_sms_code(phone)
-    access_token = create_access_token(subject=user.id, token_version=user.token_version or 0)
-    refresh_token = create_refresh_token(subject=user.id, token_version=user.token_version or 0)
+    access_token, refresh_token = _replace_session(user)
     return success(data=TokenResponse(access_token=access_token, refresh_token=refresh_token))
