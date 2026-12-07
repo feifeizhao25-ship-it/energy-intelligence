@@ -422,6 +422,11 @@ def _is_global(market: Optional[str]) -> bool:
     return (market or "cn").lower() in ("global", "en", "int")
 
 
+def report_product(market: Optional[str]) -> str:
+    """Domestic reports name 新能源智库. EnergyIQ reports do not."""
+    return "EnergyIQ" if _is_global(market) else "新能源智库"
+
+
 # Machine-readable hint so the report screen can offer "add a data source" instead of a bare 422 (B11).
 _MISSING_HDR = {"X-Error-Code": "MISSING_REPORT_INPUT", "X-Error-Action": "add_data_source_or_save_model"}
 
@@ -1813,7 +1818,7 @@ def generate_pdf(
         buf, pagesize=A4,
         topMargin=page["margin_top_cm"] * cm, bottomMargin=page["margin_bottom_cm"] * cm,
         leftMargin=page["margin_left_cm"] * cm, rightMargin=page["margin_right_cm"] * cm,
-        title=title, author="新能源智库",
+        title=title, author=report_product("cn"),
     )
     doc_pdf.multiBuild(story, onFirstPage=on_page, onLaterPages=on_page)  # 两遍：先排版再回填目录页码
     buf.seek(0)
