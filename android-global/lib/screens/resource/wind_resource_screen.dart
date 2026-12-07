@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../widgets/bar_chart.dart';
+import 'resource_metric.dart';
 
 class WindResourceScreen extends StatefulWidget {
   const WindResourceScreen({super.key});
@@ -57,7 +58,6 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
     }
   }
 
-  double _number(String key) => (_result?[key] as num?)?.toDouble() ?? 0;
   List<double> get _monthly =>
       ((_result?['monthly_speed'] as List?) ?? const [])
           .whereType<num>()
@@ -135,20 +135,11 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
                 'Resource class',
                 _result?['resource_class']?.toString() ?? '—',
               ),
-              _WindMetric('Score', _number('score').toStringAsFixed(1)),
-              _WindMetric(
-                'Mean speed',
-                '${_number('mean_speed').toStringAsFixed(2)} m/s',
-              ),
-              _WindMetric(
-                'Power density',
-                '${_number('wind_power_density').toStringAsFixed(1)} W/m²',
-              ),
-              _WindMetric('Weibull k', _number('weibull_k').toStringAsFixed(2)),
-              _WindMetric(
-                'Turbulence',
-                '${(_number('turbulence_intensity') * 100).toStringAsFixed(1)}%',
-              ),
+              _WindMetric('Score', resourceMetric(_result?['score'])),
+              _WindMetric('Mean speed', resourceMetric(_result?['mean_speed'], digits: 2, suffix: ' m/s')),
+              _WindMetric('Power density', resourceMetric(_result?['wind_power_density'], suffix: ' W/m²')),
+              _WindMetric('Weibull k', resourceMetric(_result?['weibull_k'], digits: 2)),
+              _WindMetric('Turbulence', turbulencePercent(_result?['turbulence_intensity'])),
             ],
           ),
           if (_monthly.isNotEmpty)

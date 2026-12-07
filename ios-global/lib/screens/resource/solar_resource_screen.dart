@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../widgets/bar_chart.dart';
+import 'resource_metric.dart';
 
 class SolarResourceScreen extends StatefulWidget {
   const SolarResourceScreen({super.key});
@@ -56,7 +57,6 @@ class _SolarResourceScreenState extends State<SolarResourceScreen> {
     }
   }
 
-  double _number(String key) => (_result?[key] as num?)?.toDouble() ?? 0;
   List<double> get _monthly => ((_result?['monthly_ghi'] as List?) ?? const [])
       .whereType<num>()
       .map((v) => v.toDouble())
@@ -134,23 +134,11 @@ class _SolarResourceScreenState extends State<SolarResourceScreen> {
                 'Resource class',
                 _result?['resource_class']?.toString() ?? '—',
               ),
-              _Metric('Score', _number('score').toStringAsFixed(1)),
-              _Metric(
-                'GHI',
-                _number('ghi').toStringAsFixed(1) + ' kWh/m²/year',
-              ),
-              _Metric(
-                'DNI',
-                _number('dni').toStringAsFixed(1) + ' kWh/m²/year',
-              ),
-              _Metric(
-                'DHI',
-                _number('dhi').toStringAsFixed(1) + ' kWh/m²/year',
-              ),
-              _Metric(
-                'Peak sun hours',
-                _number('peak_sun_hours').toStringAsFixed(2),
-              ),
+              _Metric('Score', resourceMetric(_result?['score'])),
+              _Metric('GHI', resourceMetric(_result?['ghi'], suffix: ' kWh/m²/year')),
+              _Metric('DNI', resourceMetric(_result?['dni'], suffix: ' kWh/m²/year')),
+              _Metric('DHI', resourceMetric(_result?['dhi'], suffix: ' kWh/m²/year')),
+              _Metric('Peak sun hours', resourceMetric(_result?['peak_sun_hours'], digits: 2)),
             ],
           ),
           if (_monthly.isNotEmpty)
