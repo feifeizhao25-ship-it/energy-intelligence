@@ -1,18 +1,7 @@
-# energy_global_ios
+# EnergyIQ
 
-A new Flutter project.
+The international iOS app.
 
-No map yet. This app does not ship a map page, Mapbox, or Amap.
+Projects, resource checks, and finance use the backend. A field the server did not send stays blank. This tree does not add a map page, a price, or a voice provider.
 
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Speech, when used, stays on the device.
