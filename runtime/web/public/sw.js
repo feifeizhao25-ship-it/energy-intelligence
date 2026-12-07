@@ -61,6 +61,15 @@ self.addEventListener('fetch', (event) => {
     // 跳过Chrome扩展等非http请求
     if (!url.protocol.startsWith('http')) return;
 
+    // 论文和政策正文不进离线缓存，避免把未审核文本留在设备上。
+    if (url.pathname.startsWith('/api/papers') || url.pathname.startsWith('/api/policies') || url.pathname.includes('/library')) {
+        event.respondWith(fetch(request).catch(() => new Response(
+            JSON.stringify({ error: 'OFFLINE', review_status: '待审核', message: '离线时不展示未审核的论文和政策正文' }),
+            { headers: { 'Content-Type': 'application/json' } },
+        )));
+        return;
+    }
+
     // API请求 - Network First策略
     if (url.pathname.startsWith('/api/')) {
         event.respondWith(networkFirst(request));

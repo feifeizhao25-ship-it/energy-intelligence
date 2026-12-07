@@ -89,7 +89,9 @@ export default function Sidebar() {
         {
             label: '管理与开发',
             items: [
-                { name: '企业空间', href: '/enterprise', icon: 'domain', tier: 'L4', requiresAuth: true },
+                ...(process.env.NEXT_PUBLIC_SHOW_ENTERPRISE === '1'
+                    ? [{ name: '企业空间', href: '/enterprise', icon: 'domain', tier: 'L4', requiresAuth: true }]
+                    : []),
                 { name: '开发者中心', href: '/developer', icon: 'terminal', tier: 'L5', requiresAuth: true },
                 { name: '会员订阅', href: '/pricing', icon: 'workspace_premium', tier: 'L4' },
                 { name: '服务状态', href: '/status', icon: 'verified_user', tier: 'L1' },

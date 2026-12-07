@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, HTTPException, Request
 
+from app.config import settings
 from app.core.market import request_market
 from app.services.market_localization import localize_registry
 
@@ -15,6 +16,11 @@ async def get_entitlements(request: Request):
     """返回统一会员权益注册表（产品/版本/各档位六维权益）。"""
     try:
         registry = load_registry()
+        if settings.SHOW_ENTERPRISE.strip() != "1" and isinstance(registry.get("tiers"), dict):
+            registry = {
+                **registry,
+                "tiers": {key: value for key, value in registry["tiers"].items() if key != "enterprise"},
+            }
         return localize_registry(registry) if request_market(request) == "global" else registry
     except EntitlementsRegistryError as exc:
         # fail-closed：注册表不可用时明确 503，不返回残缺或编造的权益表

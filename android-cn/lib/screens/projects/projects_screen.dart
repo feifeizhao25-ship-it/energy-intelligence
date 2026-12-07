@@ -3,6 +3,7 @@ import '../../theme/app_theme.dart';
 import '../../models/project.dart';
 import '../../services/api_service.dart';
 import '../../widgets/project_card.dart';
+import '../user_rest_screen.dart';
 import 'create_project_screen.dart';
 import 'project_detail_screen.dart';
 
@@ -47,6 +48,12 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       appBar: AppBar(
         title: Text('项目管理'),
         actions: [
+          IconButton(
+            key: const Key('openUserRest'),
+            tooltip: '工作台与演示路径',
+            icon: const Icon(Icons.tune),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UserRestScreen())),
+          ),
           IconButton(
             key: Key('createProjectButton'),
             tooltip: '新建项目',

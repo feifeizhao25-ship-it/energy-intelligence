@@ -105,6 +105,11 @@ async def search_papers(
     total = len(papers)
     start = (page - 1) * page_size
     items = papers[start: start + page_size]
+    for item in items:
+        item.setdefault("review_status", "待审核")
+        item["authoritative"] = bool(item.get("authoritative")) and item.get("review_status") != "待审核"
+    if items and not any(item.get("authoritative") for item in items):
+        notice = notice or "没有可引用的权威来源，条目待审核"
     return {
         'items': items,
         'total': total,
@@ -121,6 +126,14 @@ async def get_trends(
     period: str = Query('5y', pattern='^(1y|3y|5y|10y)$'),
     user_id: str = Depends(get_current_user_id),
 ):
+    from app.config import settings
+    if settings.SHOW_TRENDS.strip() != "1":
+        return {
+            "enabled": False,
+            "metric": metric,
+            "series": [],
+            "notice": "趋势未开放。序列未审核，这里不返回数字。",
+        }
     _TREND_DATA = {
         'lcoe_solar': {'unit': 'USD/MWh', 'series': [
             {'year':2015,'value':115.0,'yoy_change':-15.2},{'year':2016,'value':95.0,'yoy_change':-17.4},

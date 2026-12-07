@@ -57,10 +57,11 @@ class TestEntitlementsEndpoint:
         body = response.json()
         assert body["product"] == "新能源智库"
         assert body["version"]
-        for tier in REQUIRED_TIERS:
+        for tier in ("free", "pro", "team"):
             assert tier in body["tiers"]
             for dim in SIX_DIMENSIONS:
                 assert dim in body["tiers"][tier]
+        assert "enterprise" not in body["tiers"]
 
     @pytest.mark.asyncio
     async def test_endpoint_503_when_registry_unavailable(self, client, monkeypatch):

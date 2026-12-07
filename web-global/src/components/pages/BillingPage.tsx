@@ -88,6 +88,10 @@ const TIERS: PlanTier[] = [
   },
 ];
 
+const VISIBLE_TIERS = process.env.NEXT_PUBLIC_SHOW_ENTERPRISE === '1'
+  ? TIERS
+  : TIERS.filter((tier) => tier.id !== 'enterprise');
+
 const CheckoutClosedNote: React.FC = () => (
   <div className="p-4 rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-secondary)]">
     <p className="text-[14px] font-semibold text-[var(--text-primary)]">Pricing coming soon</p>
@@ -171,7 +175,7 @@ const BillingPage: React.FC<{ prices?: Record<string, string> }> = ({ prices }) 
 
         {/* ── Pricing Tiers ── */}
         <div className="grid grid-cols-4 gap-4">
-          {TIERS.map((tier) => {
+          {VISIBLE_TIERS.map((tier) => {
             const price = priceFor(tier.id);
             const isCurrent = tier.id === currentPlan;
 
