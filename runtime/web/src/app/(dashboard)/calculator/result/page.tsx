@@ -23,6 +23,7 @@ import AIProjectAnalysis from '@/components/calculator/AIProjectAnalysis';
 import { safeErrorMessage } from '@/lib/api/safe-error';
 import { co2AvoidedTonnesForProvince, emissionFactorNoteFor } from '@/lib/standards/emission-factor';
 import { priceAsOfText } from '@/lib/pricing/tariffs';
+import { metricCaption } from '@/lib/standards/glossary';
 import { ExplainLayer } from '@/components/explain/ExplainLayer';
 import { WIND_GENERATION_METHOD, WIND_GENERATION_SOURCES } from '@/lib/calculator/wind-explain';
 import { FreshnessBadge } from '@/components/freshness/FreshnessBadge';
@@ -145,19 +146,22 @@ function CalculatorResultPage() {
                         {/* Key Metrics Grid */}
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             <MetricCard
-                                label="内部收益率（IRR）"
+                                label={metricCaption('IRR').label}
+                                plain={metricCaption('IRR').plain}
                                 value={irrDisplay(data)}
                                 icon={<TrendingUp className="w-5 h-5 text-emerald-400" />}
                                 color="border-emerald-500/20"
                             />
                             <MetricCard
-                                label="静态回收期"
+                                label={metricCaption('PAYBACK').label}
+                                plain={metricCaption('PAYBACK').plain}
                                 value={paybackDisplay(data)}
                                 icon={<Calendar className="w-5 h-5 text-blue-400" />}
                                 color="border-blue-500/20"
                             />
                             <MetricCard
                                 label={levelized.label}
+                                plain={levelized.plain}
                                 value={levelized.value}
                                 icon={<DollarSign className="w-5 h-5 text-orange-400" />}
                                 color="border-orange-500/20"
@@ -253,11 +257,12 @@ function CalculatorResultPage() {
     );
 }
 
-function MetricCard({ label, value, unit, icon, trend, color }: any) {
+function MetricCard({ label, value, unit, icon, trend, color, plain }: any) {
     return (
         <div className={`p-4 sm:p-6 rounded-3xl bg-slate-900 border ${color} relative overflow-hidden min-w-0`}>
             <div className="flex flex-col gap-1 relative z-10">
                 <span className="text-[11px] font-bold text-slate-400 leading-4">{label}</span>
+                {plain ? <span className="text-[11px] leading-4 text-slate-500">{plain}</span> : null}
                 <div className="flex items-baseline gap-1">
                     <span className="text-xl sm:text-2xl font-bold text-white tracking-tight break-all">{value}</span>
                     {unit && <span className="text-xs text-slate-500">{unit}</span>}
@@ -289,11 +294,13 @@ function irrDisplay(data: { ranges?: { irr?: NullableRange & { text?: string } }
 function levelizedDisplay(data: { ranges?: { lcoe?: (ValueRange & { text?: string }) | null; lcos?: (ValueRange & { text?: string }) | null } }, type: string | null): { label: string; value: string } {
     const storage = type === 'storage' || Boolean(data.ranges?.lcos && !data.ranges?.lcoe);
     const range = storage ? data.ranges?.lcos ?? data.ranges?.lcoe : data.ranges?.lcoe;
-    const label = storage ? '平准化储能成本（LCOS）' : '平准化度电成本（LCOE）';
+    const caption = storage ? null : metricCaption('LCOE');
+    const label = caption ? caption.label : '平准化储能成本（LCOS）';
+    const plain = caption ? caption.plain : '口径库没有单独的储能成本条目。';
     if (!range || range.median === null || range.median === undefined || !Number.isFinite(range.median)) {
-        return { label, value: preparedText(range) ?? '无法确认' };
+        return { label, plain, value: preparedText(range) ?? '无法确认' };
     }
-    return { label, value: preparedText(range) ?? formatRange(range, '元/度', { decimals: 3 }) };
+    return { label, plain, value: preparedText(range) ?? formatRange(range, '元/度', { decimals: 3 }) };
 }
 
 function paybackDisplay(data: { ranges?: { paybackYears?: (ValueRange & { text?: string }) | null; payback?: (ValueRange & { text?: string }) | null }; financial?: { paybackYears?: number | null } }): string {
