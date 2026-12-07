@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import 'dart:math' as math;
 
 class SiteScoreCard extends StatelessWidget {
-  final double score;
+  final double? score;
   final String grade;
   final Color gradeColor;
   final String recommendation;
@@ -29,7 +30,7 @@ class SiteScoreCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                color: context.eiBody2,
               ),
             ),
             SizedBox(height: 24),
@@ -46,7 +47,7 @@ class SiteScoreCard extends StatelessWidget {
                 Column(
                   children: [
                     Text(
-                      score.toStringAsFixed(1),
+                      score == null ? '—' : score!.toStringAsFixed(1),
                       style: TextStyle(
                         fontSize: 48,
                         fontWeight: FontWeight.bold,
@@ -58,7 +59,7 @@ class SiteScoreCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        color: context.eiBody2,
                       ),
                     ),
                   ],
@@ -69,14 +70,14 @@ class SiteScoreCard extends StatelessWidget {
             Container(
               padding: EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                color: context.eiLine,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 recommendation,
                 style: TextStyle(
                   fontSize: 13,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: context.eiBody2,
                   height: 1.5,
                 ),
                 textAlign: TextAlign.center,
@@ -90,7 +91,7 @@ class SiteScoreCard extends StatelessWidget {
 }
 
 class _ScoreArcPainter extends CustomPainter {
-  final double score;
+  final double? score;
   final Color color;
 
   _ScoreArcPainter({required this.score, required this.color});
@@ -115,7 +116,7 @@ class _ScoreArcPainter extends CustomPainter {
       bgPaint,
     );
 
-    final progress = (score / 100).clamp(0.0, 1.0);
+    final progress = ((score ?? 0) / 100).clamp(0.0, 1.0);
     final arcPaint = Paint()
       ..color = color
       ..strokeWidth = strokeWidth

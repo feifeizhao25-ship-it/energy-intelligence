@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../widgets/bar_chart.dart';
+import 'resource_fields.dart';
 
 class SolarResourceScreen extends StatefulWidget {
   const SolarResourceScreen({super.key});
@@ -46,17 +47,18 @@ class _SolarResourceScreenState extends State<SolarResourceScreen> {
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error =
               'Verified solar resource data is temporarily unavailable.',
         );
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
-  double _number(String key) => (_result?[key] as num?)?.toDouble() ?? 0;
+  String _shown(String key, {int digits = 1}) => resourceNumber(_result, key, digits: digits);
   List<double> get _monthly => ((_result?['monthly_ghi'] as List?) ?? const [])
       .whereType<num>()
       .map((v) => v.toDouble())
@@ -121,8 +123,7 @@ class _SolarResourceScreenState extends State<SolarResourceScreen> {
         if (_result != null) ...[
           const SizedBox(height: 24),
           Text(
-            'Source: ' +
-                (_result?['data_source']?.toString() ?? 'Not supplied'),
+            'Source: ${_result?['data_source']?.toString() ?? 'Not supplied'}',
             style: TextStyle(color: context.eiBody2),
           ),
           const SizedBox(height: 12),
@@ -130,27 +131,12 @@ class _SolarResourceScreenState extends State<SolarResourceScreen> {
             spacing: 12,
             runSpacing: 12,
             children: [
-              _Metric(
-                'Resource class',
-                _result?['resource_class']?.toString() ?? '—',
-              ),
-              _Metric('Score', _number('score').toStringAsFixed(1)),
-              _Metric(
-                'GHI',
-                _number('ghi').toStringAsFixed(1) + ' kWh/m²/year',
-              ),
-              _Metric(
-                'DNI',
-                _number('dni').toStringAsFixed(1) + ' kWh/m²/year',
-              ),
-              _Metric(
-                'DHI',
-                _number('dhi').toStringAsFixed(1) + ' kWh/m²/year',
-              ),
-              _Metric(
-                'Peak sun hours',
-                _number('peak_sun_hours').toStringAsFixed(2),
-              ),
+              _Metric('Resource class', resourceGrade(_result)),
+              _Metric('Score', _shown('score')),
+              _Metric('GHI', '${_shown('ghi')} kWh/m²/year'),
+              _Metric('DNI', '${_shown('dni')} kWh/m²/year'),
+              _Metric('DHI', '${_shown('dhi')} kWh/m²/year'),
+              _Metric('Peak sun hours', _shown('peak_sun_hours', digits: 2)),
             ],
           ),
           if (_monthly.isNotEmpty)

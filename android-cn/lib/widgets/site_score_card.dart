@@ -3,7 +3,7 @@ import '../theme/app_theme.dart';
 import 'dart:math' as math;
 
 class SiteScoreCard extends StatelessWidget {
-  final double score;
+  final double? score;
   final String grade;
   final Color gradeColor;
   final String recommendation;
@@ -47,7 +47,7 @@ class SiteScoreCard extends StatelessWidget {
                 Column(
                   children: [
                     Text(
-                      score.toStringAsFixed(1),
+                      score == null ? '—' : score!.toStringAsFixed(1),
                       style: TextStyle(
                         fontSize: 48,
                         fontWeight: FontWeight.bold,
@@ -91,7 +91,7 @@ class SiteScoreCard extends StatelessWidget {
 }
 
 class _ScoreArcPainter extends CustomPainter {
-  final double score;
+  final double? score;
   final Color color;
 
   _ScoreArcPainter({required this.score, required this.color});
@@ -116,7 +116,7 @@ class _ScoreArcPainter extends CustomPainter {
       bgPaint,
     );
 
-    final progress = (score / 100).clamp(0.0, 1.0);
+    final progress = ((score ?? 0) / 100).clamp(0.0, 1.0);
     final arcPaint = Paint()
       ..color = color
       ..strokeWidth = strokeWidth
