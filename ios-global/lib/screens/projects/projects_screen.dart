@@ -5,6 +5,7 @@ import '../../widgets/photo_widgets.dart';
 import '../../utils/project_display.dart';
 import '../../services/api_service.dart';
 import 'create_project_screen.dart';
+import 'project_compare.dart';
 
 class ProjectsScreen extends StatefulWidget {
   /// Test hook: replaces the network call.
@@ -94,6 +95,11 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                         'Tap “New project” to add your first one. The button at the bottom right starts a resource assessment.',
                   ),
                   const SizedBox(height: 16),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24),
+                    child: Text(compareNeedsTwoProjects, key: Key('compareNeedsTwo'), textAlign: TextAlign.center),
+                  ),
+                  const SizedBox(height: 16),
                   Center(
                     child: FilledButton.icon(
                       key: const Key('createProjectEmptyCta'),
@@ -106,10 +112,12 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               )
             : ListView.separated(
                 padding: const EdgeInsets.all(16),
-                itemCount: _projects.length,
+                itemCount: _projects.length + 1,
                 separatorBuilder: (_, __) => const SizedBox(height: 12),
-                itemBuilder: (context, index) =>
-                    _ProjectCard(project: _projects[index]),
+                itemBuilder: (context, index) {
+                  if (index == 0) return _ComparePanel(projects: _projects);
+                  return _ProjectCard(project: _projects[index - 1]);
+                },
               ),
       ),
       floatingActionButton: FloatingActionButton(
@@ -117,6 +125,32 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         onPressed: () => Navigator.pushNamed(context, '/resource'),
         child: const Icon(Icons.travel_explore),
       ),
+    );
+  }
+}
+
+class _ComparePanel extends StatelessWidget {
+  const _ComparePanel({required this.projects});
+  final List<Map<String, dynamic>> projects;
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = compareSavedProjects(projects);
+    if (lines == null) {
+      return const Text(compareNeedsTwoProjects, key: Key('compareNeedsTwo'));
+    }
+    return Column(
+      key: const Key('compareSaved'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Saved fields', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        for (final line in lines)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text('${line.label}: ${line.left} | ${line.right}'),
+          ),
+      ],
     );
   }
 }
