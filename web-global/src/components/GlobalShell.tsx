@@ -22,6 +22,7 @@ import {
   Settings,
   FolderKanban,
   CreditCard,
+  Map,
 } from 'lucide-react';
 import { AppShell } from '@energy-intelligence/ui-web';
 import type { SidebarItem } from '@energy-intelligence/ui-web';
@@ -32,6 +33,7 @@ const ICON_SIZE = 16;
 
 const PRIMARY_NAV: SidebarItem[] = [
   { key: 'dashboard', label: 'Dashboard', href: '/', icon: <LayoutDashboard size={ICON_SIZE} /> },
+  { key: 'map', label: 'Map', href: '/map', icon: <Map size={ICON_SIZE} /> },
   { key: 'incentives', label: 'Incentives (ITC)', href: '/incentives', icon: <Landmark size={ICON_SIZE} /> },
   { key: 'interconnection', label: 'Interconnection', href: '/interconnection', icon: <PlugZap size={ICON_SIZE} /> },
   { key: 'reports', label: 'Reports', href: '/reports', icon: <FileText size={ICON_SIZE} /> },

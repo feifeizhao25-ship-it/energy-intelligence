@@ -175,6 +175,11 @@ class _ResourceScreenState extends State<ResourceScreen> {
                 lat: _lat,
                 lng: _lng,
                 tileBuilder: widget.tileBuilder,
+                onPick: (lat, lng) {
+                  _latController.text = lat.toStringAsFixed(4);
+                  _lngController.text = lng.toStringAsFixed(4);
+                  setState(() {});
+                },
               ),
             const SizedBox(height: 8),
             Text(

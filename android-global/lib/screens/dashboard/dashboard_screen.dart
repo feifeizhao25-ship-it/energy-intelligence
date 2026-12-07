@@ -144,6 +144,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   route: '/projects',
                 ),
                 _Action(
+                  icon: Icons.map_outlined,
+                  label: 'Map',
+                  route: '/map',
+                ),
+                _Action(
                   icon: Icons.location_on_outlined,
                   label: 'Assess site',
                   route: '/resource',

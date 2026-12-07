@@ -50,6 +50,19 @@ const resourceMapDefaultLng = 105.0;
   return (x: x, y: y);
 }
 
+({double lat, double lng}) resourceTileToWorld(double x, double y, int zoom) {
+  final n = math.pow(2, zoom).toDouble();
+  final lng = x / n * 360 - 180;
+  final merc = math.pi * (1 - 2 * y / n);
+  final lat = math.atan((math.exp(merc) - math.exp(-merc)) / 2) * 180 / math.pi;
+  return (lat: lat, lng: lng);
+}
+
+({double lat, double lng}) resourceShift(double lat, double lng, int zoom, double dx, double dy) {
+  final origin = resourceWorldToTile(lat, lng, zoom);
+  return resourceTileToWorld(origin.x - dx / resourceMapTileSize, origin.y - dy / resourceMapTileSize, zoom);
+}
+
 /// 用服务端模板拼瓦片地址。不把密钥写进地址。
 String resourceTileUrl(String template, String provider, int z, int x, int y) {
   final quad = provider == 'amap' || provider == 'tencent';
@@ -94,56 +107,148 @@ List<({String url, double left, double top})> resourceTileLayout({
   return tiles;
 }
 
-class ResourceMapFrame extends StatelessWidget {
+class ResourceMapFrame extends StatefulWidget {
   const ResourceMapFrame({
     super.key,
     required this.status,
     required this.lat,
     required this.lng,
     this.tileBuilder,
+    this.onPick,
+    this.zoom = 6,
   });
 
   final ResourceMapStatus status;
   final double lat;
   final double lng;
   final ResourceTileBuilder? tileBuilder;
+  final void Function(double lat, double lng)? onPick;
+  final int zoom;
+
+  @override
+  State<ResourceMapFrame> createState() => _ResourceMapFrameState();
+}
+
+class _ResourceMapFrameState extends State<ResourceMapFrame> {
+  static const _width = 320.0;
+  static const _height = 220.0;
+  late double _lat;
+  late double _lng;
+  late int _zoom;
+
+  @override
+  void initState() {
+    super.initState();
+    _lat = widget.lat;
+    _lng = widget.lng;
+    _zoom = widget.zoom;
+  }
+
+  @override
+  void didUpdateWidget(ResourceMapFrame oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.lat != widget.lat || oldWidget.lng != widget.lng) {
+      _lat = widget.lat;
+      _lng = widget.lng;
+    }
+  }
+
+  void _moveTo(double lat, double lng) {
+    setState(() {
+      _lat = lat.clamp(-85, 85);
+      _lng = lng.clamp(-180, 180);
+    });
+    widget.onPick?.call(_lat, _lng);
+  }
+
+  void _panBy(double dx, double dy) {
+    final next = resourceShift(_lat, _lng, _zoom, dx, dy);
+    _moveTo(next.lat, next.lng);
+  }
+
+  void _pickAt(Offset local) {
+    final dx = local.dx - _width / 2;
+    final dy = local.dy - _height / 2;
+    final next = resourceShift(_lat, _lng, _zoom, -dx, -dy);
+    _moveTo(next.lat, next.lng);
+  }
 
   @override
   Widget build(BuildContext context) {
-    const width = 320.0;
-    const height = 180.0;
     final tiles = resourceTileLayout(
-      template: status.template,
-      provider: status.provider,
-      lat: lat,
-      lng: lng,
-      width: width,
-      height: height,
+      template: widget.status.template,
+      provider: widget.status.provider,
+      lat: _lat,
+      lng: _lng,
+      zoom: _zoom,
+      width: _width,
+      height: _height,
     );
     return SizedBox(
       key: const Key('resourceMapFrame'),
       width: double.infinity,
-      height: height,
+      height: _height,
       child: ClipRect(
         child: Stack(
           children: [
-            for (final tile in tiles)
-              Positioned(
-                left: tile.left,
-                top: tile.top,
-                width: resourceMapTileSize,
-                height: resourceMapTileSize,
-                child: tileBuilder?.call(tile.url) ??
-                    Image.network(
-                      tile.url,
-                      width: resourceMapTileSize,
-                      height: resourceMapTileSize,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            GestureDetector(
+                key: const Key('resourceMapGesture'),
+                onPanUpdate: (details) => _panBy(details.delta.dx, details.delta.dy),
+                onTapUp: (details) => _pickAt(details.localPosition),
+                child: Stack(
+                  children: [
+                    for (final tile in tiles)
+                      Positioned(
+                        left: tile.left,
+                        top: tile.top,
+                        width: resourceMapTileSize,
+                        height: resourceMapTileSize,
+                        child: widget.tileBuilder?.call(tile.url) ??
+                            Image.network(
+                              tile.url,
+                              width: resourceMapTileSize,
+                              height: resourceMapTileSize,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFFE2E8F0)),
+                            ),
+                      ),
+                    const Positioned(
+                      left: _width / 2 - 6,
+                      top: _height / 2 - 6,
+                      child: IgnorePointer(
+                        child: Icon(Icons.location_on, key: Key('resourceMapMarker'), color: Color(0xFFE11D48)),
+                      ),
                     ),
+                  ],
+                ),
+            ),
+            Positioned(
+              right: 8,
+              top: 8,
+              child: Column(
+                children: [
+                  _zoomButton(Icons.add, '放大', () => setState(() => _zoom = math.min(12, _zoom + 1))),
+                  const SizedBox(height: 6),
+                  _zoomButton(Icons.remove, '缩小', () => setState(() => _zoom = math.max(3, _zoom - 1))),
+                ],
               ),
+            ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _zoomButton(IconData icon, String tip, VoidCallback onPressed) {
+    return Material(
+      color: Colors.white,
+      elevation: 1,
+      child: IconButton(
+        tooltip: tip,
+        iconSize: 18,
+        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+        onPressed: onPressed,
+        icon: Icon(icon),
       ),
     );
   }
