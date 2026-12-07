@@ -8,13 +8,14 @@
  * All copy in English. Uses CSS Variables for theming.
  */
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Scale } from 'lucide-react';
 import { Badge, Card } from '@energy-intelligence/ui-web';
 import GlobalShell from '../components/GlobalShell';
 import EmptyState from '../components/EmptyState';
 import useApiList from '../hooks/useApiList';
 import { serviceNotice } from '../lib/service-notice';
+import { policiesForRegion, policyRegionOptions } from '../lib/policy-region';
 
 function levelBadge(value: unknown): { label: string; color: 'brand' | 'info' | 'neutral' } {
   const text = String(value ?? '').toLowerCase();
@@ -25,6 +26,9 @@ function levelBadge(value: unknown): { label: string; color: 'brand' | 'info' | 
 
 const PoliciesPage: React.FC = () => {
   const { state, failure, rows, reload } = useApiList('/api/v1/policies');
+  const [region, setRegion] = useState('All');
+  const shown = useMemo(() => policiesForRegion(rows, region), [rows, region]);
+  const regions = policyRegionOptions(rows);
   const notice = serviceNotice(failure ?? 'offline', 'policies');
 
   return (
@@ -37,6 +41,16 @@ const PoliciesPage: React.FC = () => {
             guidance, tax credit rules, permitting and market design.
           </p>
         </div>
+
+        {regions.length > 0 && (
+          <label className="block text-sm">
+            Region
+            <select data-testid="policy-region" value={region} onChange={(event) => setRegion(event.target.value)} className="mt-1 w-full max-w-xs rounded-lg border px-3 py-2">
+              <option value="All">All</option>
+              {regions.map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
+          </label>
+        )}
 
         {state === 'loading' ? (
           <Card padding="lg">
@@ -53,7 +67,7 @@ const PoliciesPage: React.FC = () => {
             actionLabel="Retry"
             onAction={reload}
           />
-        ) : rows.length === 0 ? (
+        ) : shown.length === 0 ? (
           <EmptyState
             icon={<Scale size={22} />}
             title="No policy updates yet"
@@ -63,7 +77,7 @@ const PoliciesPage: React.FC = () => {
           />
         ) : (
           <div className="space-y-3">
-            {rows.map((row, i) => {
+            {shown.map((row, i) => {
               const level = levelBadge(row.level ?? row.jurisdiction);
               return (
                 <Card key={String(row.id ?? i)} padding="md">
