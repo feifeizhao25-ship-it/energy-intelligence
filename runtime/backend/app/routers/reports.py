@@ -1142,8 +1142,29 @@ def _add_styled_table(
     return table
 
 
+def report_risk_rows(data: Optional[Dict[str, Any]]) -> List[Dict[str, str]]:
+    """Caller-supplied risks keep their stated level. Nothing is graded when none were supplied."""
+    supplied = (data or {}).get("risks")
+    rows: List[Dict[str, str]] = []
+    if isinstance(supplied, list):
+        for item in supplied:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("name") or "").strip()
+            if not name:
+                continue
+            level = str(item.get("level") or "").strip()
+            if level not in {"高", "中", "低"}:
+                level = "未评估"
+            description = str(item.get("description") or "").strip() or "未提供说明"
+            rows.append({"name": name, "level": level, "description": description})
+    if rows:
+        return rows
+    return [{"name": "未提供风险评估", "level": "未评估", "description": "本报告不指定高、中、低等级。"}]
+
+
 def _add_risk_matrix(doc, risks: List[Dict[str, str]]):
-    """风险矩阵 (红/黄/绿)"""
+    """风险矩阵。未评估不用中等等级的颜色。"""
     from docx.shared import Pt, RGBColor
     from docx.oxml.ns import qn, nsdecls
     from docx.oxml import parse_xml
@@ -1157,8 +1178,8 @@ def _add_risk_matrix(doc, risks: List[Dict[str, str]]):
     }
 
     for risk in risks:
-        level = risk.get("level", "中")
-        color = color_map.get(level, COLOR_RISK_YELLOW)
+        level = risk.get("level") or "未评估"
+        color = color_map.get(level, COLOR_MEDIUM_GRAY)
 
         p = doc.add_paragraph()
         run = p.add_run(f"  ● {risk['name']}  ")
@@ -1308,13 +1329,7 @@ def _add_feasibility_content(doc, data: Dict, metrics: Dict):
 
     # 第5章 风险评估
     _add_heading(doc, "第五章  风险评估", level=1)
-    _add_risk_matrix(doc, [
-        {"name": "政策风险", "level": "中", "description": "补贴政策调整、电价市场化影响收入"},
-        {"name": "资源风险", "level": "低", "description": "气象条件波动导致发电量偏差"},
-        {"name": "技术风险", "level": "低", "description": "设备故障率、衰减率超出预期"},
-        {"name": "资金风险", "level": "中", "description": "利率上升导致融资成本增加"},
-        {"name": "市场风险", "level": "中", "description": "电力市场化交易电价不确定性"},
-    ])
+    _add_risk_matrix(doc, report_risk_rows(data))
 
     # 第6章 方法与假设
     _add_heading(doc, "第六章  方法与假设", level=1)
@@ -1929,10 +1944,10 @@ def _build_pdf_content(story, data, metrics, report_type, style_h1, style_h2, st
         story.append(Paragraph("4.1 核心财务指标", style_h2))
         story.append(make_table(
             ["指标", "数值", "评价"],
-            [["NPV", fmt_money(metrics["npv"]), "达标" if metrics["npv"] > 0 else "超出基准"],
-             ["IRR", fmt_pct(metrics["irr"]), "达标" if _irr_above(metrics["irr"], 0.08) else "需关注"],
-             ["回收期", fmt_payback(metrics["payback_years"]), "达标" if _payback_shorter_than(metrics["payback_years"], 10) else "需关注"],
-             ["LCOE", f"{metrics['lcoe']:.4f} 元/kWh", "达标" if metrics["lcoe"] < 0.35 else "超出基准"]],
+            [["NPV", fmt_money(metrics["npv"]), "只作对照"],
+             ["IRR", fmt_pct(metrics["irr"]), "只作对照"],
+             ["回收期", fmt_payback(metrics["payback_years"]), "只作对照"],
+             ["LCOE", f"{metrics['lcoe']:.4f} 元/kWh", "只作对照"]],
             [5, 5, 5], caption="核心财务指标评价"))
         story.append(Spacer(1, 10))
         story.append(Paragraph("4.2 前5年净现金流", style_h2))
@@ -1943,12 +1958,9 @@ def _build_pdf_content(story, data, metrics, report_type, style_h1, style_h2, st
 
         # Ch5
         story.append(Paragraph("第五章  风险评估", style_h1))
-        risk_data = [["政策风险", "中", "补贴政策调整"],
-                      ["资源风险", "低", "气象条件波动"],
-                      ["技术风险", "低", "设备故障率"],
-                      ["资金风险", "中", "利率上升"]]
+        risk_data = [[row["name"], row["level"], row["description"]] for row in report_risk_rows(data)]
         story.append(make_table(["风险", "等级", "说明"], risk_data, [4, 3, 8],
-                                caption="主要风险识别与等级评定"))
+                                caption="只列出调用方提供的风险，不另评等级"))
 
         # Ch6
         story.append(Paragraph("第六章  方法与假设", style_h1))
