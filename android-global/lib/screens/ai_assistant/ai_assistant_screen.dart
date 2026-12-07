@@ -393,6 +393,10 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     final basis = [for (final b in (s['basis'] as List? ?? const [])) Map<String, dynamic>.from(b as Map)];
     final risks = [for (final r in (s['risks'] as List? ?? const [])) '$r'];
     final glossary = [for (final g in (s['glossary'] as List? ?? const [])) Map<String, dynamic>.from(g as Map)];
+    final plainTerms = [
+      for (final g in (s['plain_terms'] as List? ?? s['glossary'] as List? ?? const []))
+        Map<String, dynamic>.from(g as Map),
+    ];
     final limitations = [for (final l in (s['limitations'] as List? ?? const [])) '$l'];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (headline.isNotEmpty)
@@ -416,6 +420,15 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
             ]),
           ),
         ),
+      if (plainTerms.isNotEmpty) ...[
+        for (final g in plainTerms)
+          Padding(
+            key: Key('plainTerm_${g['term']}'),
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text('${g['plain']} (${g['term']})', style: const TextStyle(fontSize: 13, height: 1.4)),
+          ),
+        const SizedBox(height: 6),
+      ],
       if (numbers.isNotEmpty) ...[
         _label(context, 'Key figures'),
         // The Wrap keeps Key('keyNumber') for the layout check. Each chip needs
