@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'theme/app_theme.dart';
 import 'widgets/calm_error_card.dart';
+import 'widgets/keyboard_done.dart';
 import 'widgets/responsive_frame.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
@@ -47,7 +48,10 @@ class EnergyIntelligenceApp extends StatelessWidget {
       theme: AppTheme.buildTheme(),
       darkTheme: AppTheme.buildDarkTheme(),
       themeMode: ThemeMode.system,
-      builder: (context, child) => ResponsiveFrame(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => KeyboardDoneLayer(
+        english: true,
+        child: ResponsiveFrame(child: child ?? const SizedBox.shrink()),
+      ),
       locale: const Locale('en', 'US'),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,

@@ -58,6 +58,7 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('风资源评估')),
       body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,6 +80,8 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
                         labelText: '纬度 (例: 41.0028)',
                         prefixIcon: Icon(Icons.location_on),
                       ),
+                      textInputAction: TextInputAction.done,
+                      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
                       keyboardType: TextInputType.numberWithOptions(
                         decimal: true,
                       ),
@@ -90,6 +93,8 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
                         labelText: '经度 (例: 113.1137)',
                         prefixIcon: Icon(Icons.location_on),
                       ),
+                      textInputAction: TextInputAction.done,
+                      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
                       keyboardType: TextInputType.numberWithOptions(
                         decimal: true,
                       ),
