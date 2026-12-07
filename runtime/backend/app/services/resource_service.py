@@ -94,95 +94,98 @@ async def fetch_solar_resource(req: SolarResourceRequest) -> SolarResourceRespon
         from app.services.domestic_resource import solar_response_fields
         return SolarResourceResponse(**solar_response_fields(req.lat, req.lng))
     refuse_if_cn()
-    try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            r1 = await client.get(
-                "https://archive-api.open-meteo.com/v1/archive",
-                params={
-                    "latitude": req.lat, "longitude": req.lng,
-                    "start_date": "2020-01-01", "end_date": "2020-12-31",
-                    "daily": "shortwave_radiation_sum,temperature_2m_mean",
-                    "timezone": "Asia/Shanghai",
-                }
+    last_error = None
+    for _attempt in range(2):
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                r1 = await client.get(
+                    "https://archive-api.open-meteo.com/v1/archive",
+                    params={
+                        "latitude": req.lat, "longitude": req.lng,
+                        "start_date": "2020-01-01", "end_date": "2020-12-31",
+                        "daily": "shortwave_radiation_sum,temperature_2m_mean",
+                        "timezone": "Asia/Shanghai",
+                    }
+                )
+                r1.raise_for_status()
+                d1 = r1.json()
+                daily = d1.get("daily", {})
+                dates = daily.get("time", [])
+                ghi_daily_mj = daily.get("shortwave_radiation_sum", [])
+                temp_daily = daily.get("temperature_2m_mean", [])
+
+                r2 = await client.get(
+                    "https://archive-api.open-meteo.com/v1/archive",
+                    params={
+                        "latitude": req.lat, "longitude": req.lng,
+                        "start_date": "2020-01-01", "end_date": "2020-12-31",
+                        "daily": "sunshine_duration",
+                        "timezone": "Asia/Shanghai",
+                    }
+                )
+                r2.raise_for_status()
+                d2 = r2.json()
+                sunshine_daily = d2.get("daily", {}).get("sunshine_duration", [])
+
+            # Monthly GHI in kWh/m²/month (Open-Meteo returns MJ/m²/day)
+            ghi_monthly_mj = _aggregate_monthly(ghi_daily_mj, dates)
+            ghi_monthly_kwh = [v / 3.6 for v in ghi_monthly_mj]
+            ghi_annual = sum(ghi_monthly_kwh)
+
+            temp_monthly = _aggregate_monthly_avg(temp_daily, dates)
+            avg_temp = sum(temp_monthly) / 12
+            peak_sun_hours = ghi_annual / 365
+
+            # Sunshine to monthly
+            sunshine_monthly_s = _aggregate_monthly(sunshine_daily, dates)
+
+            # Estimate DNI, DHI per month using Orgill-Hollands
+            dni_monthly, dhi_monthly = [], []
+            for i, n_sec in enumerate(sunshine_monthly_s):
+                ghi_m = ghi_monthly_kwh[i]
+                # Daily average GHI this month
+                ghi_daily_kwh = ghi_m / 30.0 if ghi_m > 0 else 0.1
+                # Extraterrestrial daily radiation
+                H0_daily = _extraterrestrial_monthly(req.lat, i + 1)
+                # Convert MJ to kWh
+                H0_kwh = H0_daily / 3.6
+                # Clearness index kt
+                kt = ghi_daily_kwh / H0_kwh if H0_kwh > 0 else 0.3
+                kt = max(0.05, min(kt, 0.90))
+                # Diffuse fraction
+                df = _diffuse_fraction(kt)
+                # DHI = GHI * df
+                dhi_m = ghi_m * df
+                # DNI from rearranged: GHI = DNI * cos(z) + DHI
+                # cos(z) for monthly avg (approximation)
+                cos_z = 0.65  # average cos(zenith) for mid-latitudes
+                dni_m = (ghi_m - dhi_m) / cos_z if cos_z > 0 else 0.0
+                dni_m = max(dni_m, 0)
+                dni_monthly.append(round(dni_m, 1))
+                dhi_monthly.append(round(dhi_m, 1))
+
+            dni_annual = sum(dni_monthly)
+            dhi_annual = sum(dhi_monthly)
+            resource_class, score = _classify_solar(ghi_annual)
+            optimal_tilt = round(abs(req.lat) * 0.76 + 3.1, 1)
+
+            return SolarResourceResponse(
+                lat=req.lat, lng=req.lng,
+                ghi=round(ghi_annual, 1),
+                dni=round(dni_annual, 1),
+                dhi=round(dhi_annual, 1),
+                peak_sun_hours=round(peak_sun_hours, 2),
+                optimal_tilt=optimal_tilt,
+                avg_temperature=round(avg_temp, 1),
+                resource_class=resource_class,
+                score=round(score, 1),
+                data_source="open_meteo",
+                monthly_ghi=[round(v, 1) for v in ghi_monthly_kwh],
             )
-            r1.raise_for_status()
-            d1 = r1.json()
-            daily = d1.get("daily", {})
-            dates = daily.get("time", [])
-            ghi_daily_mj = daily.get("shortwave_radiation_sum", [])
-            temp_daily = daily.get("temperature_2m_mean", [])
 
-            r2 = await client.get(
-                "https://archive-api.open-meteo.com/v1/archive",
-                params={
-                    "latitude": req.lat, "longitude": req.lng,
-                    "start_date": "2020-01-01", "end_date": "2020-12-31",
-                    "daily": "sunshine_duration",
-                    "timezone": "Asia/Shanghai",
-                }
-            )
-            r2.raise_for_status()
-            d2 = r2.json()
-            sunshine_daily = d2.get("daily", {}).get("sunshine_duration", [])
-
-        # Monthly GHI in kWh/m²/month (Open-Meteo returns MJ/m²/day)
-        ghi_monthly_mj = _aggregate_monthly(ghi_daily_mj, dates)
-        ghi_monthly_kwh = [v / 3.6 for v in ghi_monthly_mj]
-        ghi_annual = sum(ghi_monthly_kwh)
-
-        temp_monthly = _aggregate_monthly_avg(temp_daily, dates)
-        avg_temp = sum(temp_monthly) / 12
-        peak_sun_hours = ghi_annual / 365
-
-        # Sunshine to monthly
-        sunshine_monthly_s = _aggregate_monthly(sunshine_daily, dates)
-
-        # Estimate DNI, DHI per month using Orgill-Hollands
-        dni_monthly, dhi_monthly = [], []
-        for i, n_sec in enumerate(sunshine_monthly_s):
-            ghi_m = ghi_monthly_kwh[i]
-            # Daily average GHI this month
-            ghi_daily_kwh = ghi_m / 30.0 if ghi_m > 0 else 0.1
-            # Extraterrestrial daily radiation
-            H0_daily = _extraterrestrial_monthly(req.lat, i + 1)
-            # Convert MJ to kWh
-            H0_kwh = H0_daily / 3.6
-            # Clearness index kt
-            kt = ghi_daily_kwh / H0_kwh if H0_kwh > 0 else 0.3
-            kt = max(0.05, min(kt, 0.90))
-            # Diffuse fraction
-            df = _diffuse_fraction(kt)
-            # DHI = GHI * df
-            dhi_m = ghi_m * df
-            # DNI from rearranged: GHI = DNI * cos(z) + DHI
-            # cos(z) for monthly avg (approximation)
-            cos_z = 0.65  # average cos(zenith) for mid-latitudes
-            dni_m = (ghi_m - dhi_m) / cos_z if cos_z > 0 else 0.0
-            dni_m = max(dni_m, 0)
-            dni_monthly.append(round(dni_m, 1))
-            dhi_monthly.append(round(dhi_m, 1))
-
-        dni_annual = sum(dni_monthly)
-        dhi_annual = sum(dhi_monthly)
-        resource_class, score = _classify_solar(ghi_annual)
-        optimal_tilt = round(abs(req.lat) * 0.76 + 3.1, 1)
-
-        return SolarResourceResponse(
-            lat=req.lat, lng=req.lng,
-            ghi=round(ghi_annual, 1),
-            dni=round(dni_annual, 1),
-            dhi=round(dhi_annual, 1),
-            peak_sun_hours=round(peak_sun_hours, 2),
-            optimal_tilt=optimal_tilt,
-            avg_temperature=round(avg_temp, 1),
-            resource_class=resource_class,
-            score=round(score, 1),
-            data_source="open_meteo",
-            monthly_ghi=[round(v, 1) for v in ghi_monthly_kwh],
-        )
-
-    except Exception as exc:
-        raise RuntimeError("Open-Meteo solar resource data is currently unavailable") from exc
+        except Exception as exc:
+            last_error = exc
+    raise RuntimeError("Open-Meteo solar resource data is currently unavailable") from last_error
 
 
 async def fetch_wind_resource(req: WindResourceRequest) -> WindResourceResponse:
@@ -197,53 +200,56 @@ async def fetch_wind_resource(req: WindResourceRequest) -> WindResourceResponse:
         fields.pop("data_source", None)
         return WindResourceResponse(**fields)
     refuse_if_cn()
-    try:
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            # Use 1-month sample for speed, extrapolate to annual
-            resp = await client.get(
-                "https://archive-api.open-meteo.com/v1/archive",
-                params={
-                    "latitude": req.lat, "longitude": req.lng,
-                    "start_date": "2020-01-01", "end_date": "2020-12-31",
-                    "daily": "wind_speed_100m_mean",
-                    "timezone": "UTC",
-                }
+    last_error = None
+    for _attempt in range(2):
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                # Use 1-month sample for speed, extrapolate to annual
+                resp = await client.get(
+                    "https://archive-api.open-meteo.com/v1/archive",
+                    params={
+                        "latitude": req.lat, "longitude": req.lng,
+                        "start_date": "2020-01-01", "end_date": "2020-12-31",
+                        "daily": "wind_speed_100m_mean",
+                        "timezone": "UTC",
+                    }
+                )
+                resp.raise_for_status()
+                data = resp.json()
+
+            daily = data.get("daily", {})
+            dates = daily.get("time", [])
+            wind_100m = daily.get("wind_speed_100m_mean", [])
+
+            # Aggregate daily → monthly (km/h → m/s)
+            monthly_kmh = _aggregate_monthly_avg(wind_100m, dates)
+            monthly_speed_ms = [v / 3.6 for v in monthly_kmh]
+
+            valid = [v for v in monthly_speed_ms if v > 0]
+            if not valid:
+                raise ValueError("Open-Meteo returned no valid wind observations")
+            mean_speed = sum(valid) / len(valid)
+
+            k = 2.0
+            from app.utils.wind_calculations import IEC_61400_1_2019, iec_wind_class, weibull_power_density
+            import math
+            c_weibull = mean_speed / math.gamma(1 + 1 / k)
+            wpd = weibull_power_density(mean_speed, k=k)
+            resource_class = iec_wind_class(mean_speed)
+
+            return WindResourceResponse(
+                lat=req.lat, lng=req.lng,
+                mean_speed=round(mean_speed, 2),
+                weibull_k=round(k, 2), weibull_c=round(c_weibull, 2),
+                wind_power_density=round(wpd, 1),
+                turbulence_intensity=None,
+                resource_class=resource_class, score=round(min(100.0, wpd / 10.0), 1),
+                monthly_speed=[round(v, 1) for v in monthly_speed_ms],
+                grading_standard=IEC_61400_1_2019,
+                wpd_method="P = 0.5 * rho * c^3 * Gamma(1+3/k), c = mean / Gamma(1+1/k), k=2, rho=1.225",
+                verification_status="unverified",
+                verification_note="Not verified against a measured mast or a manufacturer power curve. Figures are a resource screen, not a revenue forecast. Turbulence intensity is omitted because this response has no measurement.",
             )
-            resp.raise_for_status()
-            data = resp.json()
-
-        daily = data.get("daily", {})
-        dates = daily.get("time", [])
-        wind_100m = daily.get("wind_speed_100m_mean", [])
-
-        # Aggregate daily → monthly (km/h → m/s)
-        monthly_kmh = _aggregate_monthly_avg(wind_100m, dates)
-        monthly_speed_ms = [v / 3.6 for v in monthly_kmh]
-
-        valid = [v for v in monthly_speed_ms if v > 0]
-        if not valid:
-            raise ValueError("Open-Meteo returned no valid wind observations")
-        mean_speed = sum(valid) / len(valid)
-
-        k = 2.0
-        from app.utils.wind_calculations import IEC_61400_1_2019, iec_wind_class, weibull_power_density
-        import math
-        c_weibull = mean_speed / math.gamma(1 + 1 / k)
-        wpd = weibull_power_density(mean_speed, k=k)
-        resource_class = iec_wind_class(mean_speed)
-
-        return WindResourceResponse(
-            lat=req.lat, lng=req.lng,
-            mean_speed=round(mean_speed, 2),
-            weibull_k=round(k, 2), weibull_c=round(c_weibull, 2),
-            wind_power_density=round(wpd, 1),
-            turbulence_intensity=None,
-            resource_class=resource_class, score=round(min(100.0, wpd / 10.0), 1),
-            monthly_speed=[round(v, 1) for v in monthly_speed_ms],
-            grading_standard=IEC_61400_1_2019,
-            wpd_method="P = 0.5 * rho * c^3 * Gamma(1+3/k), c = mean / Gamma(1+1/k), k=2, rho=1.225",
-            verification_status="unverified",
-            verification_note="Not verified against a measured mast or a manufacturer power curve. Figures are a resource screen, not a revenue forecast. Turbulence intensity is omitted because this response has no measurement.",
-        )
-    except Exception as exc:
-        raise RuntimeError("Open-Meteo wind resource data is currently unavailable") from exc
+        except Exception as exc:
+            last_error = exc
+    raise RuntimeError("Open-Meteo wind resource data is currently unavailable") from last_error

@@ -46,7 +46,10 @@ async def solar_resource(
     db: AsyncSession = Depends(get_db),
 ):
     """Assess solar resource and save to database."""
-    result = await fetch_solar_resource(body)
+    try:
+        result = await fetch_solar_resource(body)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     project_id = await _owned_project_id(body.project_id, user_id, db)
     if project_id:
         db.add(ResourceAssessment(
@@ -67,7 +70,10 @@ async def wind_resource(
     db: AsyncSession = Depends(get_db),
 ):
     """Assess wind resource and save to database."""
-    result = await fetch_wind_resource(body)
+    try:
+        result = await fetch_wind_resource(body)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     project_id = await _owned_project_id(body.project_id, user_id, db)
     if project_id:
         db.add(ResourceAssessment(
