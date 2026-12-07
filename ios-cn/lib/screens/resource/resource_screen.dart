@@ -3,6 +3,7 @@ import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/photo_widgets.dart';
 import 'compare_screen.dart';
+import 'resource_layer.dart';
 import 'resource_map.dart';
 import 'solar_resource_screen.dart';
 import 'wind_resource_screen.dart';
@@ -85,6 +86,8 @@ class _ResourceScreenState extends State<ResourceScreen> {
             ),
             const SizedBox(height: 16),
             _mapCard(context, status),
+            const SizedBox(height: 16),
+            const ResourceLayerPanel(),
             const SizedBox(height: 24),
             _buildResourceCard(
               context,
