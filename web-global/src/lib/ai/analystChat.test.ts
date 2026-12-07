@@ -3,7 +3,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ANALYST_CHAT_PATH, clipboardAnswer, downloadAnalystAnswer, postAnalystChat, replyFromAnalystPayload, sourcesFromAnalystPayload } from './analystChat';
+import { ANALYST_CHAT_PATH, answerNeedsModelLabel, clipboardAnswer, downloadAnalystAnswer, postAnalystChat, replyFromAnalystPayload, sourcesFromAnalystPayload } from './analystChat';
 
 afterEach(() => {
   localStorage.clear();
@@ -14,6 +14,12 @@ afterEach(() => {
 });
 
 describe('international analyst chat contract', () => {
+  it('keeps the model-generated label unless the server says no model was called', () => {
+    expect(answerNeedsModelLabel({ standIn: false })).toBe(true);
+    expect(answerNeedsModelLabel(null)).toBe(false);
+    expect(answerNeedsModelLabel({ standIn: true })).toBe(false);
+  });
+
   it('posts JSON to chat-json with the stored bearer token and reads message', async () => {
     localStorage.setItem('auth_token', 'tok-1');
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({
