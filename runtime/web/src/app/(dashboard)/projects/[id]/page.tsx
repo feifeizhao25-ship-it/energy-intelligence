@@ -26,6 +26,8 @@ import {
 import { cn } from '@/lib/utils';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { AigcLabel } from '@/components/ui/AigcLabel';
+import { savedProjectLocation } from '@/lib/map/project-location';
+import DomesticTileMap from '@/components/map/DomesticTileMap';
 
 interface DiagnosisResult {
     summary: string;
@@ -82,6 +84,8 @@ export default function ProjectDetailPage(props: ProjectDetailProps) {
                         capacity: p.capacity,
                         location: p.parameters?.address || '未知位置',
                         createdAt: formatCnDate(p.createdAt),
+                        lat: p.lat,
+                        lng: p.lng,
                         dailyGen: p.stations?.length ? dailyEnergy : (latestAnalysis ? Number(latestAnalysis.generationActual) : null),
                         totalGen: p.stations?.length ? totalEnergy : null,
                         health: latestAnalysis ? Number(latestAnalysis.healthScore) : null
@@ -197,6 +201,17 @@ export default function ProjectDetailPage(props: ProjectDetailProps) {
             </div>
 
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+                {savedProjectLocation(project) ? (
+                    <div data-testid="project-location" className="h-64 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                        <DomesticTileMap
+                            frameSize={{ width: 720, height: 256 }}
+                            focus={savedProjectLocation(project)!}
+                            onPick={() => undefined}
+                        />
+                    </div>
+                ) : (
+                    <p data-testid="project-location-empty" className="text-sm text-slate-600">这个项目还没有坐标。填写经纬度后才会显示位置图。</p>
+                )}
                 {/* Top Metrics Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">

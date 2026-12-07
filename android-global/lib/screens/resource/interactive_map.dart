@@ -37,10 +37,12 @@ String globalTileUrl(int z, int x, int y) {
 }
 
 class InteractiveMap extends StatefulWidget {
-  const InteractiveMap({super.key, this.onPick, this.tileBuilder});
+  const InteractiveMap({super.key, this.onPick, this.tileBuilder, this.initialLat, this.initialLng});
 
   final void Function(double lat, double lng)? onPick;
   final Widget Function(String url)? tileBuilder;
+  final double? initialLat;
+  final double? initialLng;
 
   @override
   State<InteractiveMap> createState() => _InteractiveMapState();
@@ -52,6 +54,13 @@ class _InteractiveMapState extends State<InteractiveMap> {
   double _lat = 39.8;
   double _lng = -98.5;
   int _zoom = 4;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialLat != null) _lat = widget.initialLat!;
+    if (widget.initialLng != null) _lng = widget.initialLng!;
+  }
 
   void _move(double lat, double lng) {
     setState(() {

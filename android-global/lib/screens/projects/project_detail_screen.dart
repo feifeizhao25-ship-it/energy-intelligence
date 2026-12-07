@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../widgets/photo_widgets.dart';
 
 import '../../utils/project_display.dart';
+import '../resource/interactive_map.dart';
 import '../../widgets/country_picker.dart';
 import 'report_sources_screen.dart';
 
@@ -48,6 +49,39 @@ class ProjectDetailScreen extends StatelessWidget {
     );
   }
 
+  num? _coord(Map<String, dynamic> p, String flat, String nested) {
+    final direct = p[flat];
+    if (direct is num) return direct;
+    final loc = p['location'];
+    if (loc is Map && loc[nested] is num) return loc[nested] as num;
+    return null;
+  }
+
+  bool _hasLocation(Map<String, dynamic> p) {
+    final lat = _coord(p, 'lat', 'latitude');
+    final lng = _coord(p, 'lng', 'longitude');
+    if (lat == null || lng == null) return false;
+    if (lat == 0 && lng == 0) return false;
+    return lat.abs() <= 90 && lng.abs() <= 180;
+  }
+
+  Widget _locationMap(Map<String, dynamic> p) {
+    if (!_hasLocation(p)) {
+      return const Text('No saved coordinates for this project.', key: Key('projectLocationEmpty'));
+    }
+    final lat = _coord(p, 'lat', 'latitude')!;
+    final lng = _coord(p, 'lng', 'longitude')!;
+    return Column(
+      key: const Key('projectLocationMap'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Location map'),
+        const SizedBox(height: 8),
+        InteractiveMap(initialLat: lat.toDouble(), initialLng: lng.toDouble(), tileBuilder: (_) => const ColoredBox(color: Color(0xFFCBD5E1))),
+      ],
+    );
+  }
+
   Widget _content(BuildContext context, Map<String, dynamic> p) {
     final theme = Theme.of(context);
     final name = _text(p, 'name') ?? 'Untitled project';
@@ -71,6 +105,8 @@ class ProjectDetailScreen extends StatelessWidget {
           const SizedBox(height: 4),
           Text(location, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.outline)),
         ],
+        const SizedBox(height: 12),
+        _locationMap(p),
         const SizedBox(height: 20),
         if (rows.isNotEmpty) ...[
           Text('Key information', style: theme.textTheme.titleSmall),

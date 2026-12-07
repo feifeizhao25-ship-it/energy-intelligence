@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 import '../../models/project.dart';
 import '../../theme/app_theme.dart';
+import '../resource/resource_map.dart';
 import '../resource/solar_resource_screen.dart';
 import '../finance/solar_finance_screen.dart';
 import '../operations/health_screen.dart';
 import '../../widgets/country_picker.dart';
+import 'project_location_map.dart';
 import 'report_sources_screen.dart';
 
 class ProjectDetailScreen extends StatelessWidget {
   final Project project;
+  final Future<Map<String, dynamic>> Function()? mapStatusLoader;
+  final ResourceTileBuilder? tileBuilder;
 
-  const ProjectDetailScreen({required this.project, super.key});
+  const ProjectDetailScreen({required this.project, this.mapStatusLoader, this.tileBuilder, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -211,6 +215,8 @@ class ProjectDetailScreen extends StatelessWidget {
         ProjectCountryRow(projectId: project.id, initial: project.countryCode),
         _buildInfoRow('纬度', '${project.lat.toStringAsFixed(4)}°N'),
         _buildInfoRow('经度', '${project.lng.toStringAsFixed(4)}°E'),
+        const SizedBox(height: 8),
+        ProjectLocationMap(lat: project.lat, lng: project.lng, statusLoader: mapStatusLoader, tileBuilder: tileBuilder),
       ],
     );
   }
