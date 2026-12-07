@@ -34,6 +34,17 @@ interface Message {
   reply?: AnalystReply;
 }
 
+function dataAsOf(reply?: AnalystReply): string {
+  const dates: string[] = [];
+  for (const source of reply?.sources ?? []) {
+    const value = source.published_at ?? '';
+    if (/^\d{4}-\d{2}-\d{2}/.test(value)) dates.push(value.slice(0, 10));
+  }
+  if (!dates.length) return 'Data as of: the sources do not state a date.';
+  dates.sort();
+  return `Data as of: ${dates[dates.length - 1]}.`;
+}
+
 function reviewNote(source: AnalystSource): string | null {
   if (source.evidence_status === 'auto_extracted') {
     return 'Machine extract, not a human-reviewed publication.';
@@ -210,6 +221,9 @@ const AIAnalystPage: React.FC = () => {
                     />
                   ) : (
                     <p className="whitespace-pre-wrap break-words">{message.text}</p>
+                  )}
+                  {message.role === 'assistant' && (
+                    <p className="mt-2 text-[12px] text-[var(--text-tertiary)]" data-testid="data-as-of">{dataAsOf(message.reply)}</p>
                   )}
                   {message.reply && <AnswerSources reply={message.reply} />}
                   {message.role !== 'user' && <AnalystSpeaker id={`bubble-${i}`} text={message.text} />}
