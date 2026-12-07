@@ -269,3 +269,15 @@ export function priceAsOfText(pricing?: {
     const source = src ? (src.startsWith('来源') ? `（${src}）` : `（来源：${src}）`) : '';
     return `${used ? `电价：${used}；` : ''}${pricing.asOfLabel}${stale}${source}`;
 }
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** 没有记录过检查时间时不编造日期。超过 7 天才说明上次记录已过期。 */
+export function weeklyPriceCheckNote(lastChecked: string | null | undefined, today = new Date()): string {
+    const raw = (lastChecked ?? '').trim();
+    if (!raw) return '本周电价检查尚未记录。截至日期不是一次新的核对。';
+    const then = new Date(raw);
+    if (Number.isNaN(then.getTime())) return '本周电价检查尚未记录。截至日期不是一次新的核对。';
+    if (today.getTime() - then.getTime() > WEEK_MS) return '距离上次记录的电价检查已超过 7 天。';
+    return `电价检查记录于 ${raw.slice(0, 10)}。`;
+}

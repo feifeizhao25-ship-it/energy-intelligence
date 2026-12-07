@@ -22,7 +22,7 @@ import CostBreakdownEditor from '@/components/calculator/CostBreakdownEditor';
 import AIProjectAnalysis from '@/components/calculator/AIProjectAnalysis';
 import { safeErrorMessage } from '@/lib/api/safe-error';
 import { co2AvoidedTonnesForProvince, emissionFactorNoteFor } from '@/lib/standards/emission-factor';
-import { priceAsOfText } from '@/lib/pricing/tariffs';
+import { priceAsOfText, weeklyPriceCheckNote } from '@/lib/pricing/tariffs';
 import { ExplainLayer } from '@/components/explain/ExplainLayer';
 import { WIND_GENERATION_METHOD, WIND_GENERATION_SOURCES } from '@/lib/calculator/wind-explain';
 import { FreshnessBadge } from '@/components/freshness/FreshnessBadge';
@@ -118,6 +118,7 @@ function CalculatorResultPage() {
                 >
                     {/* 光伏快速测算把电价信息放在 metadata.pricing，风电接口直接返回 pricing */}
                     {priceAsOfText(data.metadata?.pricing ?? data.pricing)}
+                    <span className="mt-1 block">{weeklyPriceCheckNote(null)}</span>
                     {(data.metadata?.pricing ?? data.pricing)?.feedInBasis && <span className="mt-1 block">{(data.metadata?.pricing ?? data.pricing).feedInBasis}</span>}
                 </p>
                 <div className="mb-6 space-y-3">

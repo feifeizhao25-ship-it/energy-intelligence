@@ -1,5 +1,5 @@
 import {
-    TARIFFS, lookupTariff, tariffFreshness, provincesWithPrices, priceAsOfText,
+    TARIFFS, lookupTariff, tariffFreshness, provincesWithPrices, priceAsOfText, weeklyPriceCheckNote,
     MARKET_TOU_NOTICE, NO_PROVINCE_DATA,
 } from './tariffs';
 import { AI_TOOLS } from '@/lib/ai/tools';
@@ -52,6 +52,14 @@ describe('统一电价表', () => {
             .toBe('电价数据截至 2025-12，可能已变化，请以最新文件为准（来源待核实）');
         // 来源不是「来源待核实」开头时才加「来源：」前缀
         expect(priceAsOfText({ asOfLabel: '电价数据截至 2025-12', source: '某省发改委文件' })).toBe('电价数据截至 2025-12（来源：某省发改委文件）');
+    });
+
+    it('没有检查记录时不编造日期，超过 7 天才提示过期', () => {
+        const today = new Date('2026-12-07T00:00:00Z');
+        expect(weeklyPriceCheckNote(null, today)).toBe('本周电价检查尚未记录。截至日期不是一次新的核对。');
+        expect(weeklyPriceCheckNote('', today)).toBe('本周电价检查尚未记录。截至日期不是一次新的核对。');
+        expect(weeklyPriceCheckNote('2026-11-01', today)).toBe('距离上次记录的电价检查已超过 7 天。');
+        expect(weeklyPriceCheckNote('2026-12-05', today)).toBe('电价检查记录于 2026-12-05。');
     });
 
     it('AI 工具 get_electricity_price 读同一张表：江苏谷价 0.31；查不到不再按北京返回', async () => {
