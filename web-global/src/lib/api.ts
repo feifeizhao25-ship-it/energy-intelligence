@@ -1,3 +1,5 @@
+import { accessFromRefreshBody, REFRESH_KEY, refreshRequestPath, shouldRefreshRequest } from './auth/session-token';
+
 // API_BASE: 同source (use Next.js rewrites proxy /api/v1/* -> 127.0.0.1:8002, 避免 CORS)
 declare const process: { env: { NEXT_PUBLIC_API_URL?: string } };
 const API_BASE = (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_API_URL) || '';
@@ -25,13 +27,35 @@ export function getAuthToken(): string | null {
 
 export async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const token = readStoredAuthToken();
-  const res = await fetch(`${API_BASE}${endpoint}`, {
+  let res = await fetch(`${API_BASE}${endpoint}`, {
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     ...options,
   });
+  if (
+    typeof window !== 'undefined' &&
+    shouldRefreshRequest(res.status, endpoint, Boolean(token))
+  ) {
+    const refresh = localStorage.getItem(REFRESH_KEY);
+    if (refresh) {
+      const refreshed = await fetch(`${API_BASE}${refreshRequestPath(refresh)}`, { method: 'POST' });
+      if (refreshed.ok) {
+        const access = accessFromRefreshBody(await refreshed.json());
+        if (access) {
+          localStorage.setItem('auth_token', access);
+          res = await fetch(`${API_BASE}${endpoint}`, {
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${access}`,
+            },
+            ...options,
+          });
+        }
+      }
+    }
+  }
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: { message: `HTTP ${res.status}` } }));
     throw new Error(err.error?.message || err.detail || `HTTP ${res.status}`);

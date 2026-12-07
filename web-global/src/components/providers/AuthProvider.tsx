@@ -36,6 +36,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     localStorage.removeItem('auth_token');
+    localStorage.removeItem('refresh_token');
     setUserState(null);
     window.location.href = '/login';
   }, []);

@@ -8,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'project_wire.dart';
+import 'token_session.dart';
 
 class ApiException implements Exception {
   final int statusCode;
@@ -21,6 +22,7 @@ class ApiService {
   static final _client = http.Client();
   static const _secureStorage = FlutterSecureStorage();
   static String? _token;
+  static String? _refreshToken;
   static String _baseUrl = const String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'https://energy-iq.app',
@@ -32,7 +34,28 @@ class ApiService {
       throw StateError('API_BASE_URL must be supplied as an HTTPS URL');
     }
     final prefs = await SharedPreferences.getInstance();
-    _token = prefs.getString('energy_token');
+    final session = AuthSession.startup(
+      secureAccess: await _secureStorage.read(key: 'energy_token'),
+      secureRefresh: await _secureStorage.read(key: 'energy_refresh_token'),
+      prefsAccess: prefs.getString('energy_token'),
+    );
+    _token = session.access;
+    _refreshToken = session.refresh;
+    final legacy = prefs.getString('energy_token');
+    if (legacy != null) await prefs.remove('energy_token');
+    if (session.access != null && session.refresh == null && legacy != null) {
+      await _secureStorage.write(key: 'energy_token', value: session.access!);
+    }
+  }
+
+  static Future<void> _remember(Map<String, dynamic> resp, String access) async {
+    _token = access;
+    await _secureStorage.write(key: 'energy_token', value: access);
+    final refresh = AuthSession.refreshFrom(resp);
+    if (refresh != null) {
+      _refreshToken = refresh;
+      await _secureStorage.write(key: 'energy_refresh_token', value: refresh);
+    }
   }
 
   static void setToken(String token) => _token = token;
@@ -74,8 +97,7 @@ class ApiService {
       },
     );
     final token = accessTokenFrom(resp);
-    _token = token;
-    await _secureStorage.write(key: 'energy_token', value: token);
+    await _remember(resp, token);
     return token;
   }
 
@@ -88,8 +110,7 @@ class ApiService {
       body: {'email': email, 'password': password},
     );
     final token = accessTokenFrom(resp);
-    _token = token;
-    await _secureStorage.write(key: 'energy_token', value: token);
+    await _remember(resp, token);
     return token;
   }
 
@@ -109,7 +130,9 @@ class ApiService {
 
   static Future<void> logout() async {
     _token = null;
+    _refreshToken = null;
     await _secureStorage.delete(key: 'energy_token');
+    await _secureStorage.delete(key: 'energy_refresh_token');
   }
 
   // ── Users ─────────────────────────────────────────────────────────────────
@@ -457,9 +480,7 @@ class ApiService {
     String path, [
     Map<String, String>? query,
   ]) async {
-    final resp = await _client
-        .get(_uri(path, query), headers: _headers)
-        .timeout(const Duration(seconds: 15));
+    final resp = await _send(path, () => _client.get(_uri(path, query), headers: _headers));
     return _parse(resp);
   }
 
@@ -467,10 +488,34 @@ class ApiService {
     String path, {
     required Map<String, dynamic> body,
   }) async {
-    final resp = await _client
-        .post(_uri(path), headers: _headers, body: jsonEncode(body))
-        .timeout(const Duration(seconds: 15));
+    final resp = await _send(path, () => _client.post(_uri(path), headers: _headers, body: jsonEncode(body)));
     return _parse(resp);
+  }
+
+  static Future<http.Response> _send(String path, Future<http.Response> Function() request) async {
+    final first = await request().timeout(const Duration(seconds: 15));
+    if (!AuthSession.shouldRefresh(statusCode: first.statusCode, path: path, hadAccess: _token != null)) {
+      return first;
+    }
+    if (!await _tryRefresh()) return first;
+    return request().timeout(const Duration(seconds: 15));
+  }
+
+  static Future<bool> _tryRefresh() async {
+    final refresh = _refreshToken;
+    if (refresh == null || refresh.isEmpty || !_baseUrl.startsWith('https://')) return false;
+    try {
+      final resp = await _client
+          .post(_uri('/api/v1/auth/refresh', {'refresh_token': refresh}), headers: const {'Content-Type': 'application/json'})
+          .timeout(const Duration(seconds: 15));
+      if (resp.statusCode < 200 || resp.statusCode >= 300) return false;
+      final decoded = jsonDecode(resp.body);
+      if (decoded is! Map<String, dynamic>) return false;
+      await _remember(decoded, accessTokenFrom(decoded));
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   // ── Personalised home ──────────────────────────────────────────────────────
@@ -513,9 +558,7 @@ class ApiService {
     String path, {
     required Map<String, dynamic> body,
   }) async {
-    final resp = await _client
-        .put(_uri(path), headers: _headers, body: jsonEncode(body))
-        .timeout(const Duration(seconds: 15));
+    final resp = await _send(path, () => _client.put(_uri(path), headers: _headers, body: jsonEncode(body)));
     return _parse(resp);
   }
 
