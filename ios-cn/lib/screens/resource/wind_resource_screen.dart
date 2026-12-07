@@ -4,9 +4,14 @@ import '../../services/api_service.dart';
 import '../../models/resource_assessment.dart';
 import '../../widgets/site_score_card.dart';
 import '../../widgets/bar_chart.dart';
+import 'assessment_map_picker.dart';
+import 'resource_map.dart';
 
 class WindResourceScreen extends StatefulWidget {
-  const WindResourceScreen({super.key});
+  const WindResourceScreen({super.key, this.mapStatusLoader, this.tileBuilder});
+
+  final Future<Map<String, dynamic>> Function()? mapStatusLoader;
+  final ResourceTileBuilder? tileBuilder;
 
   @override
   State<WindResourceScreen> createState() => _WindResourceScreenState();
@@ -71,6 +76,13 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
                     Text(
                       '定位位置',
                       style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    SizedBox(height: 12),
+                    AssessmentMapPicker(
+                      latController: _latController,
+                      lngController: _lngController,
+                      statusLoader: widget.mapStatusLoader,
+                      tileBuilder: widget.tileBuilder,
                     ),
                     SizedBox(height: 12),
                     TextField(
