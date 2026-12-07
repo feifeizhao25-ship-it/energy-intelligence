@@ -19,13 +19,13 @@ export default function AnalyticsPage() {
   return (
     <main className="space-y-6 p-5 md:p-8">
       <div>
-        <p className="text-sm text-slate-500">Verified portfolio telemetry</p>
+        <p className="text-sm text-slate-500">Portfolio telemetry</p>
         <h1 className="text-3xl font-bold text-slate-950">Analytics</h1>
       </div>
       <section className="rounded-2xl border border-slate-200 bg-white p-6">
-        {status === 'loading' && <p>Loading verified analytics…</p>}
+        {status === 'loading' && <p>Loading analytics…</p>}
         {status === 'unavailable' && (
-          <p className="text-slate-600">Analytics are unavailable because no verified telemetry was returned. No sample metrics are shown.</p>
+          <p className="text-slate-600">Analytics are unavailable because no telemetry was returned. No sample metrics are shown.</p>
         )}
         {status === 'ready' && data && (
           <pre className="overflow-auto whitespace-pre-wrap text-sm text-slate-700">{JSON.stringify(data, null, 2)}</pre>

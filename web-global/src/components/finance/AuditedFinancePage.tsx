@@ -98,13 +98,13 @@ export default function AuditedFinancePage({ kind }: { kind: Kind }) {
           </label>
         ))}
         <button disabled={loading} className="rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white disabled:opacity-50 md:col-span-2">
-          {loading ? 'Calculating…' : 'Calculate with audited model'}
+          {loading ? 'Calculating…' : 'Calculate'}
         </button>
       </form>
       {error && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">{error}</div>}
       {result && (
         <section className="rounded-2xl border border-slate-200 bg-white p-6">
-          <h2 className="mb-3 text-xl font-bold">Verified model response</h2>
+          <h2 className="mb-3 text-xl font-bold">Model response. Source format checked, pending review.</h2>
           <pre className="overflow-auto whitespace-pre-wrap text-sm">{JSON.stringify(result, null, 2)}</pre>
         </section>
       )}
