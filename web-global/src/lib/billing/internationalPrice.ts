@@ -5,6 +5,13 @@
  */
 export const PRICE_UNAVAILABLE = 'price unavailable';
 export const PRICING_COMING_SOON = 'Pricing coming soon';
+export const USAGE_NOT_LOADED = 'Usage is not loaded on this page.';
+
+export function pricePeriodNote(priceLabel: string): string {
+  if (priceLabel === 'Free') return 'No charge';
+  if (priceLabel.startsWith('USD ')) return 'Per year, before tax';
+  return 'No billing period is shown until a USD price is published.';
+}
 
 export type StripePrice = {
   priceId?: string | null;
