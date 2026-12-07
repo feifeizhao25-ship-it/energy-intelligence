@@ -30,6 +30,14 @@ void main() {
 
   final all = parseLibrary(raw);
   Widget host(Widget c) => MaterialApp(home: c);
+  test('a blank review status is pending and stays hidden until pending entries are shown', () {
+    final blank = parseLibrary('{"entries":[{"id":"b","title":"Blank","source":{},"review_status":" "}]}');
+    expect(visibleLibraryEntries(blank, showPending: false, pendingLabel: strings.pendingLabel, approvedLabel: strings.approvedLabel), isEmpty);
+    final shown = visibleLibraryEntries(blank, showPending: true, pendingLabel: strings.pendingLabel, approvedLabel: strings.approvedLabel);
+    expect(shown, hasLength(1));
+    expect(libraryReviewLabel(shown.single.reviewStatus, strings.pendingLabel), 'Pending review');
+  });
+
   test('review gate hides pending entries by default', () {
     expect(visibleLibraryEntries(all, showPending: false, pendingLabel: strings.pendingLabel, approvedLabel: strings.approvedLabel), isEmpty);
     expect(visibleLibraryEntries(all, showPending: true, pendingLabel: strings.pendingLabel, approvedLabel: strings.approvedLabel).length, all.length);

@@ -192,6 +192,12 @@ List<LibraryEntry> parseLibrary(String jsonText) {
   return [for (final e in (data['entries'] as List)) LibraryEntry.fromJson(Map<String, dynamic>.from(e as Map))];
 }
 
+/// A blank review status is pending. It is not treated as approved.
+String libraryReviewLabel(String reviewStatus, String pendingLabel) {
+  final trimmed = reviewStatus.trim();
+  return trimmed.isEmpty ? pendingLabel : trimmed;
+}
+
 /// 审核门禁：[pendingLabel] 是“待审核”的文字，[approvedLabel] 是“已审核”的文字。
 List<LibraryEntry> visibleLibraryEntries(
   List<LibraryEntry> all, {
@@ -201,7 +207,9 @@ List<LibraryEntry> visibleLibraryEntries(
 }) =>
     [
       for (final e in all)
-        if (e.reviewStatus == approvedLabel || (showPending && e.reviewStatus == pendingLabel)) e,
+        if (libraryReviewLabel(e.reviewStatus, pendingLabel) == approvedLabel ||
+            (showPending && libraryReviewLabel(e.reviewStatus, pendingLabel) == pendingLabel))
+          e,
     ];
 
 /// 读取并按审核门禁过滤。[loader] 优先（测试用），否则读 [assetPath]。
@@ -570,7 +578,7 @@ class _ReferenceLibraryPageState extends State<ReferenceLibraryPage> {
       if (ls != null && e.visitBadge == 'updated') LiveBadgeChip(label: ls.updatedBadge, color: const Color(0xFFEF6C00), filled: true),
       _Badge(label: e.category, color: const Color(0xFF3949AB)),
       _Badge(label: e.status, color: _statusColor(idx < 0 ? 3 : idx)),
-      if (e.reviewStatus == s.pendingLabel) _Badge(label: s.pendingLabel, color: const Color(0xFFF9A825), filled: true),
+      if (libraryReviewLabel(e.reviewStatus, s.pendingLabel) == s.pendingLabel) _Badge(label: s.pendingLabel, color: const Color(0xFFF9A825), filled: true),
       for (final b in e.display?.badges ?? const <LiveBadge>[])
         LiveBadgeChip(label: b.text, color: b.kind == 'updated' ? const Color(0xFFEF6C00) : const Color(0xFF546E7A)),
     ]);
@@ -671,7 +679,7 @@ class LibraryEntryPage extends StatelessWidget {
               if (s.live != null && e.visitBadge == 'updated') LiveBadgeChip(label: s.live!.updatedBadge, color: const Color(0xFFEF6C00), filled: true),
               _Badge(label: e.category, color: const Color(0xFF3949AB)),
               _Badge(label: e.status, color: _statusColor(idx < 0 ? 3 : idx)),
-              if (e.reviewStatus == s.pendingLabel) _Badge(label: s.pendingLabel, color: const Color(0xFFF9A825), filled: true),
+              if (libraryReviewLabel(e.reviewStatus, s.pendingLabel) == s.pendingLabel) _Badge(label: s.pendingLabel, color: const Color(0xFFF9A825), filled: true),
               for (final b in e.display?.badges ?? const <LiveBadge>[]) LiveBadgeChip(label: b.text, color: b.kind == 'updated' ? const Color(0xFFEF6C00) : const Color(0xFF546E7A)),
             ]),
             if ((e.display?.banner ?? '').isNotEmpty) LiveBanner(text: e.display!.banner!, repealed: e.display!.state == 'repealed'),

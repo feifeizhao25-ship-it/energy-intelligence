@@ -41,6 +41,14 @@ void main() {
   group('门禁、筛选与页面', () {
     final all = parseLibrary(raw);
     Widget host(Widget c) => MaterialApp(home: c);
+    test('审核状态为空时按待审核，默认不展示', () {
+      final blank = parseLibrary('{"entries":[{"id":"b","title":"空白","source":{},"review_status":" "}]}');
+      expect(visibleLibraryEntries(blank, showPending: false, pendingLabel: '待审核', approvedLabel: '已审核'), isEmpty);
+      final shown = visibleLibraryEntries(blank, showPending: true, pendingLabel: '待审核', approvedLabel: '已审核');
+      expect(shown, hasLength(1));
+      expect(libraryReviewLabel(shown.single.reviewStatus, '待审核'), '待审核');
+    });
+
     test('默认只显示已审核；预览开关才显示待审核', () {
       expect(visibleLibraryEntries(all, showPending: false, pendingLabel: '待审核', approvedLabel: '已审核'), isEmpty);
       expect(visibleLibraryEntries(all, showPending: true, pendingLabel: '待审核', approvedLabel: '已审核').length, all.length);
