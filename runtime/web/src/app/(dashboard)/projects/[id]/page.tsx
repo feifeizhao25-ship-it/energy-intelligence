@@ -3,6 +3,7 @@
 import { useEffect, useState, use } from 'react';
 import Link from 'next/link';
 import { formatCnDate } from '@/lib/format/cn-date';
+import { numberOrNull } from '@/lib/readings/number-or-null';
 import {
     ArrowLeft,
     MapPin,
@@ -84,7 +85,7 @@ export default function ProjectDetailPage(props: ProjectDetailProps) {
                         createdAt: formatCnDate(p.createdAt),
                         dailyGen: p.stations?.length ? dailyEnergy : (latestAnalysis ? Number(latestAnalysis.generationActual) : null),
                         totalGen: p.stations?.length ? totalEnergy : null,
-                        health: latestAnalysis ? Number(latestAnalysis.healthScore) : null
+                        health: numberOrNull(latestAnalysis?.healthScore)
                     });
                     setChartData((p.dailyAnalyses || []).slice().reverse().map((item: any) => ({
                         time: new Date(item.analysisDate).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' }),

@@ -149,6 +149,13 @@ class _HealthScreenState extends State<HealthScreen> {
   }
 
   Widget _buildHealthScore() {
+    final score = _report!.healthScore;
+    if (score == null) {
+      return const EnEmptyState(
+        title: '没有健康分',
+        message: '没有单独定义的健康分公式，因此不展示分数。',
+      );
+    }
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -166,7 +173,7 @@ class _HealthScreenState extends State<HealthScreen> {
                   height: 140,
                   child: CustomPaint(
                     painter: _ScoreArcPainter(
-                      score: _report!.healthScore,
+                      score: score,
                       color: _report!.healthColor,
                     ),
                   ),
@@ -175,7 +182,7 @@ class _HealthScreenState extends State<HealthScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      _report!.healthScore.toStringAsFixed(0),
+                      score.toStringAsFixed(0),
                       style: TextStyle(
                         fontSize: 44,
                         fontWeight: FontWeight.bold,

@@ -82,10 +82,16 @@ class DiagnosticRecommendation {
   }
 }
 
+double? healthScoreFromJson(Object? raw) {
+  if (raw == null) return null;
+  if (raw is num) return raw.toDouble();
+  return null;
+}
+
 class DiagnosticReport {
   final String id;
   final String diagnosisType;
-  final double healthScore;
+  final double? healthScore;
   final List<DiagnosticFinding> findings;
   final Map<String, dynamic> economicImpact;
   final List<DiagnosticRecommendation> recommendations;
@@ -103,7 +109,7 @@ class DiagnosticReport {
     return DiagnosticReport(
       id: json['id'] ?? '',
       diagnosisType: json['diagnosisType'] ?? 'health',
-      healthScore: (json['healthScore'] ?? 0.0).toDouble(),
+      healthScore: healthScoreFromJson(json['healthScore'] ?? json['health_score']),
       findings: (json['findings'] ?? [])
           .map<DiagnosticFinding>((f) => DiagnosticFinding.fromJson(f))
           .toList(),
@@ -127,19 +133,23 @@ class DiagnosticReport {
     };
   }
 
-  String get healthGrade {
-    if (healthScore >= 90) return 'A';
-    if (healthScore >= 80) return 'B';
-    if (healthScore >= 70) return 'C';
-    if (healthScore >= 60) return 'D';
+  String? get healthGrade {
+    final score = healthScore;
+    if (score == null) return null;
+    if (score >= 90) return 'A';
+    if (score >= 80) return 'B';
+    if (score >= 70) return 'C';
+    if (score >= 60) return 'D';
     return 'F';
   }
 
   Color get healthColor {
-    if (healthScore >= 90) return Color(0xFF10B981);
-    if (healthScore >= 80) return Color(0xFF3B82F6);
-    if (healthScore >= 70) return Color(0xFFF59E0B);
-    if (healthScore >= 60) return Color(0xFFEF4444);
-    return Color(0xFF9CA3AF);
+    final score = healthScore;
+    if (score == null) return const Color(0xFF9CA3AF);
+    if (score >= 90) return const Color(0xFF10B981);
+    if (score >= 80) return const Color(0xFF3B82F6);
+    if (score >= 70) return const Color(0xFFF59E0B);
+    if (score >= 60) return const Color(0xFFEF4444);
+    return const Color(0xFF9CA3AF);
   }
 }
