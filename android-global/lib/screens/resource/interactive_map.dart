@@ -84,8 +84,24 @@ class _InteractiveMapState extends State<InteractiveMap> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Basemap: $globalMapProvider'),
+        Text('Basemap: $globalMapProvider. Provider choice is pending a decision.'),
+        if (globalMapProvider == 'openstreetmap')
+          const Text('© OpenStreetMap contributors', key: Key('osmAttribution')),
         const SizedBox(height: 8),
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'Zoom in',
+              onPressed: () => setState(() => _zoom = math.min(12, _zoom + 1)),
+              icon: const Icon(Icons.add),
+            ),
+            IconButton(
+              tooltip: 'Zoom out',
+              onPressed: () => setState(() => _zoom = math.max(2, _zoom - 1)),
+              icon: const Icon(Icons.remove),
+            ),
+          ],
+        ),
         SizedBox(
           key: const Key('interactiveMap'),
           width: double.infinity,
