@@ -199,6 +199,7 @@ const ProjectListPage: React.FC = () => {
               </div>
               <h3 className="text-[16px] font-medium text-[var(--text-primary)] mb-1">No projects found</h3>
               <p className="text-[14px] text-[var(--text-secondary)]">Try adjusting your filters or search query.</p>
+              <p className="mt-2 text-[14px] text-[var(--text-secondary)]" data-testid="compare-needs-two">Save at least two projects before comparing. No return is shown.</p>
             </div>
           </Card>
         ) : viewMode === 'table' ? (
