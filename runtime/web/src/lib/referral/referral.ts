@@ -2,25 +2,26 @@
 
 import { nanoid } from 'nanoid';
 
-// 邀请奖励配置
+/** 奖励天数、折扣和返现都还没配置。这里保持 0，不能写成已经赠送。 */
+export const REFERRAL_REWARD_NOTE = '邀请奖励尚未配置。注册不会自动获得会员天数、折扣或返现。';
+
 export const REFERRAL_REWARDS = {
     inviter: {
-        proDays: 7,           // 邀请人获得专业版天数
-        cashback: 10,         // 现金返现（元），被邀请人付费后
-        maxCashback: 500,     // 最大返现金额
+        proDays: 0,
+        cashback: 0,
+        maxCashback: 0,
     },
     invitee: {
-        proDays: 3,           // 被邀请人获得专业版天数
-        discount: 10,         // 首次付费折扣（%）
+        proDays: 0,
+        discount: 0,
     },
 };
 
-// 邀请等级
 export const REFERRAL_LEVELS = [
     { level: 1, name: '推广新人', threshold: 0, bonus: 0 },
-    { level: 2, name: '推广达人', threshold: 5, bonus: 1 },    // +1天/人
-    { level: 3, name: '推广大师', threshold: 20, bonus: 2 },   // +2天/人
-    { level: 4, name: '推广大使', threshold: 50, bonus: 3 },   // +3天/人
+    { level: 2, name: '推广达人', threshold: 5, bonus: 0 },
+    { level: 3, name: '推广大师', threshold: 20, bonus: 0 },
+    { level: 4, name: '推广大使', threshold: 50, bonus: 0 },
 ];
 
 export interface ReferralCode {
@@ -94,7 +95,7 @@ export function calculateReward(
         proDays: baseDays + bonusDays,
     };
 
-    if (isPaid) {
+    if (isPaid && REFERRAL_REWARDS.inviter.cashback > 0) {
         reward.cash = REFERRAL_REWARDS.inviter.cashback;
     }
 
@@ -114,8 +115,8 @@ export function generateShareText(userName: string, code: string): {
 } {
     return {
         title: `${userName}邀请你体验新能源智库`,
-        description: `免费测算屋顶光伏能帮你赚多少钱！新用户注册即送3天专业版体验，使用邀请码 ${code} 还有额外福利~`,
-        hashtags: ['新能源', '光伏发电', '清洁能源', '投资理财'],
+        description: `邀请码 ${code}。${REFERRAL_REWARD_NOTE}`,
+        hashtags: ['新能源', '光伏'],
     };
 }
 
