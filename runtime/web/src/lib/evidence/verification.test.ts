@@ -1,8 +1,8 @@
 import { verificationView } from './verification';
 
 describe('审计 7-5 引用卡核验状态', () => {
-  it('三种标签：已核验 / 待核验 / 冲突', () => {
-    expect(verificationView({ status: 'verified' }).label).toBe('已核验');
+  it('三种标签：来源已对照 / 待核验 / 冲突', () => {
+    expect(verificationView({ status: 'verified' }).label).toBe('来源已对照');
     expect(verificationView({ status: 'review_recommended' }).label).toBe('待核验');
     expect(verificationView({ status: 'conflict' }).label).toBe('冲突');
   });
@@ -19,7 +19,7 @@ import { verifySources, collectSourcesFromToolResult } from './verification';
 describe('web /api/chat 核验规则（与后端一致）', () => {
   const gov = { publisher: '国家能源局', url: 'https://www.nea.gov.cn/a' };
   const media = { publisher: '中国能源报', url: 'https://www.cnenergynews.cn/b' };
-  it('官方原文 + 独立来源 → 已核验', () => {
+  it('官方原文 + 独立来源 → 来源已对照', () => {
     expect(verifySources([gov, media]).status).toBe('verified');
   });
   it('只有第三方 → 待核验；无来源 → 待核验并说明基于模型知识', () => {

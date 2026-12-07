@@ -2,7 +2,7 @@
 export type VerificationStatus = 'verified' | 'review_recommended' | 'unverified' | 'conflict';
 
 export const VERIFICATION_LABELS: Record<VerificationStatus, string> = {
-  verified: '已核验',
+  verified: '来源已对照',
   review_recommended: '待核验',
   unverified: '待核验',
   conflict: '冲突',
@@ -15,7 +15,7 @@ export interface EvidenceVerification {
   usable_as_conclusion?: boolean;
 }
 
-/** 未知或缺失的状态一律按“待核验”处理，绝不默认成“已核验” */
+/** 未知或缺失的状态一律按“待核验”处理，不默认成已对照。 */
 export function verificationView(v?: Partial<EvidenceVerification> | null) {
   const status: VerificationStatus = v?.status && v.status in VERIFICATION_LABELS ? v.status : 'unverified';
   return {

@@ -7,7 +7,7 @@ export function factLineIssues(fact: string): string[] {
 export interface ExplainSource {
     title: string;
     locator?: string;
-    status?: '已核验' | '待核验' | '冲突' | '不支持';
+    status?: '来源已对照' | '待核验' | '冲突' | '不支持';
 }
 
 /** 结果卡上的事实、算法和出处。事实句不得出现建议、值得、划算、利好。 */
