@@ -59,7 +59,8 @@ export function OsmMap({ onPick }: { onPick?: (point: { lat: number; lng: number
 
   return (
     <div className="space-y-2">
-      <p className="text-sm text-[var(--text-secondary)]">Basemap provider: {MAP_PROVIDER}. Drag to move, click to drop a point.</p>
+      <p className="text-sm text-[var(--text-secondary)]">Basemap provider: {MAP_PROVIDER}. Provider choice is pending a decision. Drag to move, click to drop a point.</p>
+      {MAP_PROVIDER === 'openstreetmap' ? <p className="text-xs text-[var(--text-tertiary)]">© OpenStreetMap contributors</p> : null}
       <div
         data-testid="osm-map"
         className="relative h-[420px] overflow-hidden rounded-xl bg-slate-100"

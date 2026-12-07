@@ -22,5 +22,7 @@ void main() {
     await t.drag(find.byKey(const Key('interactiveMapGesture')), const Offset(80, 0));
     await t.pump();
     expect(t.widget<Text>(find.byKey(const Key('mapCoordinates'))).data, isNot(before));
+    expect(find.byKey(const Key('osmAttribution')), findsOneWidget);
+    expect(find.byTooltip('Zoom in'), findsOneWidget);
   });
 }

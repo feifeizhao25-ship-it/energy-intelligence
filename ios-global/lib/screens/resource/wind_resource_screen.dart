@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../widgets/bar_chart.dart';
+import 'interactive_map.dart';
 
 class WindResourceScreen extends StatefulWidget {
-  const WindResourceScreen({super.key});
+  const WindResourceScreen({super.key, this.tileBuilder});
+  final Widget Function(String url)? tileBuilder;
   @override
   State<WindResourceScreen> createState() => _WindResourceScreenState();
 }
@@ -72,6 +74,15 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
         const Text(
           'Coordinates',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 12),
+        InteractiveMap(
+          tileBuilder: widget.tileBuilder,
+          onPick: (lat, lng) {
+            _lat.text = lat.toStringAsFixed(4);
+            _lng.text = lng.toStringAsFixed(4);
+            setState(() {});
+          },
         ),
         const SizedBox(height: 12),
         Row(
