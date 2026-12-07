@@ -14,52 +14,21 @@ import {
     Plus
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { NO_SAVED_RETURNS, savedReturnRows } from '@/lib/saved-returns';
 
 export default function MyProjects() {
     const [filter, setFilter] = useState<'all' | 'solar' | 'wind' | 'storage'>('all');
 
-    const projects = [
-        {
-            id: 1,
-            type: 'solar',
-            name: '山东淄博工商业屋顶项目',
-            date: '2026-01-12',
-            scale: '1.2 MW',
-            irr: '18.5%',
-            income: '¥ 850万',
-            status: '已保存'
-        },
-        {
-            id: 2,
-            type: 'wind',
-            name: '河北张家口乡村风电测算',
-            date: '2026-01-11',
-            scale: '50 MW',
-            irr: '15.2%',
-            income: '¥ 2800元/人/年',
-            status: '推荐中'
-        },
-        {
-            id: 3,
-            type: 'storage',
-            name: '江苏苏州工厂储能套利方案',
-            date: '2026-01-10',
-            scale: '500 kWh',
-            irr: '23.5%',
-            income: '¥ 42.5万/年',
-            status: '已保存'
-        },
-        {
-            id: 4,
-            type: 'solar',
-            name: '广东东莞分布式户用光伏',
-            date: '2026-01-08',
-            scale: '20 kW',
-            irr: '12.8%',
-            income: '¥ 12万',
-            status: '已保存'
-        }
-    ];
+    const projects = savedReturnRows<{
+        id: number;
+        type: string;
+        name: string;
+        date: string;
+        scale: string;
+        irr: string;
+        income: string;
+        status: string;
+    }>();
 
     const filteredProjects = filter === 'all'
         ? projects
@@ -128,6 +97,9 @@ export default function MyProjects() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {filteredProjects.length === 0 ? (
+                        <p className="text-slate-600 font-medium md:col-span-2">{NO_SAVED_RETURNS}</p>
+                    ) : null}
                     {filteredProjects.map((project) => (
                         <div
                             key={project.id}

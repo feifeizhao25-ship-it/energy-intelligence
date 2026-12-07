@@ -21,54 +21,29 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import { NO_SAVED_RETURNS, savedReturnRows } from '@/lib/saved-returns';
 
 export default function MyProjectsPage() {
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
     const stats = [
-        { label: '总装机容量', value: '7.0', unit: 'MW', icon: Zap, color: 'text-amber-500' },
-        { label: '预计年净收益', value: '¥ 145', unit: '万', icon: TrendingUp, color: 'text-green-500' },
-        { label: '累计减碳量', value: '1,240', unit: '吨', icon: Leaf, color: 'text-emerald-500' },
+        { label: '总装机容量', value: '—', unit: '', icon: Zap, color: 'text-amber-500' },
+        { label: '预计年净收益', value: '—', unit: '', icon: TrendingUp, color: 'text-green-500' },
+        { label: '累计减碳量', value: '—', unit: '', icon: Leaf, color: 'text-emerald-500' },
     ];
 
-    const projects = [
-        {
-            id: 'STA-6821',
-            name: '张家口屋顶光储一体化',
-            type: 'Solar + Storage',
-            location: '河北省张家口市桥东区',
-            capacity: '1,200',
-            unit: 'kW',
-            irr: '14.8%',
-            status: 'Monitoring',
-            dailyYield: '4,200 kWh',
-            color: 'emerald'
-        },
-        {
-            id: 'STA-9022',
-            name: '保定高新区厂房风电项目',
-            type: 'Wind Energy',
-            location: '河北省保定市竞秀区',
-            capacity: '800',
-            unit: 'kW',
-            irr: '12.5%',
-            status: 'Calculation',
-            dailyYield: 'Pending',
-            color: 'blue'
-        },
-        {
-            id: 'STA-1102',
-            name: '海南万宁渔光互补资产',
-            type: 'Solar Energy',
-            location: '海南省万宁市后安镇',
-            capacity: '5,000',
-            unit: 'kW',
-            irr: '16.2%',
-            status: 'Draft',
-            dailyYield: 'Simulated',
-            color: 'green'
-        }
-    ];
+    const projects = savedReturnRows<{
+        id: string;
+        name: string;
+        type: string;
+        location: string;
+        capacity: string;
+        unit: string;
+        irr: string;
+        status: string;
+        dailyYield: string;
+        color: string;
+    }>();
 
     return (
         <div className="min-h-screen bg-[#FBFDFF] pb-24">
@@ -153,6 +128,7 @@ export default function MyProjectsPage() {
                     "grid gap-8",
                     viewMode === 'grid' ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1"
                 )}>
+                    {projects.length === 0 ? <p className="text-slate-600 font-medium">{NO_SAVED_RETURNS}</p> : null}
                     {projects.map((proj) => (
                         <div key={proj.id} className="bg-white rounded-[56px] border border-slate-100 hover:border-green-100 hover:shadow-2xl hover:shadow-green-500/5 transition-all p-10 group relative flex flex-col md:flex-row gap-8 overflow-hidden">
                             {/* Decorative ID mark */}
