@@ -17,6 +17,7 @@ import { cn } from '@energy-intelligence/ui-web';
 import GlobalShell from '../components/GlobalShell';
 import conflict from '../lib/policy/us-48e-45y-conflict.json';
 import { trackLandingViewed } from '../lib/analytics';
+import { roleHome } from '../lib/dashboard/role-home';
 
 // ── Types ──────────────────────────────────────────────
 
@@ -126,6 +127,9 @@ const DashboardPage: React.FC = () => {
             </div>
             <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
               No sample portfolio is shown.{todayLabel ? ` ${todayLabel}` : ''}
+            </p>
+            <p className="text-[13px] text-[var(--text-secondary)] mt-1" data-testid="role-home">
+              {roleHome(null).note} {roleHome(null).modules.join(' · ')}
             </p>
           </div>
         </header>
