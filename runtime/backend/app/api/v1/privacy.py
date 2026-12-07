@@ -29,7 +29,9 @@ from app.core.dependencies import get_current_user_id
 from app.models.alert import AlertRule
 from app.models.cashflow import CashflowProjection
 from app.models.database import ConsentRecord, FinancialModel, Project, ResourceAssessment
+from app.models.invoice_request import InvoiceRequest
 from app.models.payment_order import PaymentOrder
+from app.models.product_usage import DatasetDownload, PolicyAlertSubscription
 from app.models.report import Report
 from app.models.signup_source import SignupSourceEvent
 from app.models.user import User
@@ -137,6 +139,7 @@ async def delete_my_account(
 
     pids = (await db.execute(select(Project.id).where(Project.user_id == user_id))).scalars().all()
     report_ids = (await db.execute(select(Report.id).where(Report.user_id == user_id))).scalars().all()
+    # 先删挂在项目上的报告和测算，再删项目。订单按法保留，开票抬头和税号属于身份信息，清空。
     await db.execute(delete(Report).where(Report.user_id == user_id))
     if pids:
         for model in (ResourceAssessment, FinancialModel, CashflowProjection):
@@ -145,6 +148,12 @@ async def delete_my_account(
     await db.execute(delete(AlertRule).where(AlertRule.user_id == user_id))
     await db.execute(delete(ConsentRecord).where(ConsentRecord.user_id == user_id))
     await db.execute(delete(SignupSourceEvent).where(SignupSourceEvent.user_id == user_id))
+    await db.execute(delete(PolicyAlertSubscription).where(PolicyAlertSubscription.user_id == user_id))
+    await db.execute(delete(DatasetDownload).where(DatasetDownload.user_id == user_id))
+    invoices = (await db.execute(select(InvoiceRequest).where(InvoiceRequest.user_id == user_id))).scalars().all()
+    for invoice in invoices:
+        invoice.title = ANONYMIZED_NAME
+        invoice.tax_no = None
 
     # 匿名化账号行：保留主键仅用于支付订单的法定留存关联
     user.name = ANONYMIZED_NAME
