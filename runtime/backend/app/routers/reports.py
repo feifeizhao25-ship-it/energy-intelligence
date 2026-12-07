@@ -474,9 +474,13 @@ def _format_citation(index: int, src: Dict[str, Any], lang: str = "zh") -> str:
     return format_citation(index, src, "en" if lang == "en" else "zh")
 
 
+SAMPLE_NOTICE_ZH = "这是样例，不是已保存的项目。其中的数字只用于排版，不是这个项目的测算结果。"
+
+
 def _demo_data() -> Dict[str, Any]:
-    """Demo 数据用于样例报告"""
+    """Demo 数据用于样例报告。sample 为真时，报告正文必须先写明这不是已保存的项目。"""
     return {
+        "sample": True,
         "name": "示例光伏电站项目 (100MW)",
         "project_type": "solar_pv",
         "capacity_mw": 100.0,
@@ -696,6 +700,8 @@ def generate_docx(
 
     # ════ 封面 ════
     _add_cover_page(doc, title, report_type, confidential, data)
+    if data.get("sample"):
+        _add_body(doc, SAMPLE_NOTICE_ZH, bold=True)
 
     # ════ 目录 ════
     _add_toc_page(doc, template_info)
@@ -1891,6 +1897,8 @@ def _build_pdf_content(story, data, metrics, report_type, style_h1, style_h2, st
         t.setStyle(TableStyle(style_cmds))
         return t
 
+    if data.get("sample"):
+        story.append(Paragraph(SAMPLE_NOTICE_ZH, style_body))
     if report_type in ("compliance", "esg") and not has_verified_sources(data):
         story.append(Paragraph(NO_SOURCE_NOTICE_ZH, style_body))
     if report_type == "feasibility":
