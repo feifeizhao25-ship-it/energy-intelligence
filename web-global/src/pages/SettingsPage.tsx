@@ -14,6 +14,7 @@ import { Button, Card, Switch } from '@energy-intelligence/ui-web';
 import AccountDataActions from '../components/AccountDataActions';
 import GlobalShell from '../components/GlobalShell';
 import RegionUnitsCard from '../components/RegionUnitsCard';
+import { marketPackSummary } from '../lib/market/market-pack';
 
 const STORAGE_KEY = 'energyiq.settings.v1';
 
@@ -106,6 +107,9 @@ const SettingsPage: React.FC = () => {
           <h2 className="text-[20px] font-bold text-[var(--text-primary)]">Settings</h2>
           <p className="text-[13px] text-[var(--text-secondary)] mt-1">
             Preferences are stored in this browser only.
+          </p>
+          <p className="text-[13px] text-[var(--text-secondary)] mt-1" data-testid="market-pack">
+            {marketPackSummary()}
           </p>
         </div>
 
