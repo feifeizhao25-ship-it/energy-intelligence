@@ -4,6 +4,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/photo_widgets.dart';
 import 'compare_screen.dart';
 import 'resource_map.dart';
+import '../policy/policy_region.dart';
 import 'solar_resource_screen.dart';
 import 'wind_resource_screen.dart';
 
@@ -85,6 +86,15 @@ class _ResourceScreenState extends State<ResourceScreen> {
             ),
             const SizedBox(height: 16),
             _mapCard(context, status),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const Key('openPolicyRegion'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PolicyRegionScreen())),
+                child: const Text('政策按地区'),
+              ),
+            ),
             const SizedBox(height: 24),
             _buildResourceCard(
               context,

@@ -5,6 +5,7 @@ import { citationFieldsReady, formatGbt7714 } from '@/lib/citation/gbt7714';
 import { successionLabel } from '@/lib/policy/succession';
 import { DataState } from '@/components/ui/design-system';
 import { policyLibraryEmptyCopy } from '@/lib/policy/empty-copy';
+import { policiesForRegion, policyRegionOptions } from '@/lib/policy/region-filter';
 
 interface PolicyRow {
     id?: string;
@@ -57,6 +58,7 @@ export function PolicyTools({
     const [cohortNote, setCohortNote] = useState('');
     const [provinces, setProvinces] = useState<ProvinceRow[]>([]);
     const [provinceName, setProvinceName] = useState('山东');
+    const [regionFilter, setRegionFilter] = useState('全部');
     const [provinceNote, setProvinceNote] = useState('');
     const citationInput = { title, docNumber, locator: null };
     const citationReady = citationFieldsReady(citationInput);
@@ -109,6 +111,7 @@ export function PolicyTools({
     }
 
     const province = provinces.find((item) => item.province === provinceName) || provinces[0];
+    const shown = policiesForRegion(rows, regionFilter);
     return (
         <section className="ei-panel space-y-4 text-sm text-[var(--ink)]">
             <h2 className="font-bold text-slate-900">政策版本与引用</h2>
@@ -136,9 +139,16 @@ export function PolicyTools({
                 <button className="self-end rounded-xl bg-slate-900 px-4 py-2 text-white">按日期回看</button>
             </form>
             <p>{note}</p>
-            <DataState status={phase === 'loading' ? 'loading' : phase === 'error' ? 'error' : rows.length === 0 ? 'empty' : 'ready'} emptyTitle={policyLibraryEmptyCopy({ filtered: query.trim().length > 0 }).title} emptyDetail={policyLibraryEmptyCopy({ filtered: query.trim().length > 0 }).detail} errorTitle="政策暂时没有加载成功" onRetry={() => void load()}>
+            <label className="block text-xs">
+                地区
+                <select data-testid="policy-region" value={regionFilter} onChange={(event) => setRegionFilter(event.target.value)} className="mt-1 w-full rounded-xl border px-3 py-2 text-sm">
+                    <option value="全部">全部</option>
+                    {policyRegionOptions(rows).map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+            </label>
+            <DataState status={phase === 'loading' ? 'loading' : phase === 'error' ? 'error' : shown.length === 0 ? 'empty' : 'ready'} emptyTitle={policyLibraryEmptyCopy({ filtered: query.trim().length > 0 || regionFilter !== '全部' }).title} emptyDetail={policyLibraryEmptyCopy({ filtered: query.trim().length > 0 || regionFilter !== '全部' }).detail} errorTitle="政策暂时没有加载成功" onRetry={() => void load()}>
             <ul className="space-y-2">
-                {rows.map((row) => {
+                {shown.map((row) => {
                     const name = row.sourceTitle || row.title || row.type || '未命名条目';
                     const number = row.docNumber || row.doc_number || '';
                     return (
