@@ -56,7 +56,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             Icon(Icons.bolt, color: AppTheme.primary),
             SizedBox(width: 8),
-            Text('Energy Intelligence'),
+            Text('EnergyIQ'),
           ],
         ),
         actions: [

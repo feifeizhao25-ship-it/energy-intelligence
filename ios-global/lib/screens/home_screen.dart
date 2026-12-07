@@ -7,7 +7,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Energy Intelligence'),
+        title: const Text('EnergyIQ'),
         backgroundColor: Colors.blue[700],
         foregroundColor: Colors.white,
       ),
@@ -41,7 +41,7 @@ class HomeScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text('Global Energy Intelligence Platform'),
+                    const Text('EnergyIQ'),
                   ],
                 ),
               ),

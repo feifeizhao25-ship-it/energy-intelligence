@@ -165,7 +165,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const EnergyLibraryEntry(),
             const Divider(height: 28),
             _tile(Icons.info_outline, 'About', null, const Key('about'), () {
-              showAboutDialog(context: context, applicationName: 'Energy Intelligence', applicationLegalese: 'Results depend on the inputs and sources used. They are for reference only and are not investment or engineering advice.');
+              showAboutDialog(context: context, applicationName: 'EnergyIQ', applicationLegalese: 'Results depend on the inputs and sources used. They are for reference only and are not investment or engineering advice.');
             }),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
