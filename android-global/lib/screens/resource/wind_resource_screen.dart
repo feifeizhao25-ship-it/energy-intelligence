@@ -80,6 +80,8 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
             Expanded(
               child: TextField(
                 controller: _lat,
+                textInputAction: TextInputAction.done,
+                onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                   signed: true,
@@ -93,6 +95,8 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
             Expanded(
               child: TextField(
                 controller: _lng,
+                textInputAction: TextInputAction.done,
+                onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                   signed: true,

@@ -58,6 +58,7 @@ class _SolarResourceScreenState extends State<SolarResourceScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('光伏资源评估')),
       body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,6 +80,8 @@ class _SolarResourceScreenState extends State<SolarResourceScreen> {
                         labelText: '纬度 (例: 37.5273)',
                         prefixIcon: Icon(Icons.location_on),
                       ),
+                      textInputAction: TextInputAction.done,
+                      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
                       keyboardType: TextInputType.numberWithOptions(
                         decimal: true,
                       ),
@@ -90,6 +93,8 @@ class _SolarResourceScreenState extends State<SolarResourceScreen> {
                         labelText: '经度 (例: 116.3004)',
                         prefixIcon: Icon(Icons.location_on),
                       ),
+                      textInputAction: TextInputAction.done,
+                      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
                       keyboardType: TextInputType.numberWithOptions(
                         decimal: true,
                       ),
