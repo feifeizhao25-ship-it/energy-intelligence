@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { effectivePlan } from '@/lib/auth/token-refresh';
 import { EXPORT_FORMATS } from '@/lib/membership/plans';
 import { gazetteBuffer, slidesBuffer, workbookBuffer } from '@/lib/reports/ooxml-zip';
+import { OFFICE_DISCLAIMER, officeTable } from '@/lib/reports/office-table';
 
 export async function POST(req: Request) {
     const session = await getServerSession(authOptions);
@@ -24,10 +25,10 @@ export async function POST(req: Request) {
     if (!quota.success) {
         return NextResponse.json({ error: 'EXPORT_QUOTA_EXCEEDED', message: '本月报告导出额度已用尽' }, { status: quota.usage.exceeded ? 429 : 503 });
     }
-    const rows = Array.isArray(body.rows) ? body.rows.filter((row: unknown) => Array.isArray(row)).map((row: unknown[]) => row.map((cell) => String(cell ?? ''))) : [];
-    const title = typeof body.title === 'string' && body.title.trim() ? body.title.trim() : '新能源智库';
-    const disclaimer = '本文件只汇总调用方提供的数字和假设清单，不承诺回报。';
-    const table = [['新能源智库', title], ['说明', disclaimer], ...rows];
+    const table = officeTable(typeof body.title === 'string' ? body.title : '', body.rows);
+    const title = table[0][1];
+    const rows = table.slice(2);
+    const disclaimer = OFFICE_DISCLAIMER;
     const file = format === 'xlsx'
         ? workbookBuffer(table)
         : format === 'docx'
