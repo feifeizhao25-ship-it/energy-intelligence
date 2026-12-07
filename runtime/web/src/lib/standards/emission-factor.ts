@@ -17,7 +17,7 @@ export const GRID_EMISSION_FACTOR = {
 
 /** 页面与报告统一的口径说明 */
 export const EMISSION_FACTOR_NOTE =
-    `按 ${GRID_EMISSION_FACTOR.year} 年全国电力平均排放因子 ${GRID_EMISSION_FACTOR.value} kg/kWh 计算`;
+    `按 ${GRID_EMISSION_FACTOR.year} 年全国电力平均排放因子 ${GRID_EMISSION_FACTOR.value} kg/kWh 计算。公告发布日期 ${GRID_EMISSION_FACTOR.publishedAt}。`;
 
 /** 减排量（kg CO2）= 发电量（kWh）× 0.5306 */
 export function co2AvoidedKg(kwh: number): number {
@@ -87,7 +87,7 @@ export function co2AvoidedKgForProvince(kwh: number, province?: string | null): 
 /** 报告/页面统一口径说明：按项目所在省（或全国平均）因子，例如“按 2023 年江苏省级电力平均二氧化碳排放因子 0.5827 kg/kWh 计算” */
 export function emissionFactorNoteFor(province?: string | null): string {
     const f = resolveEmissionFactor(province);
-    return `按 ${f.year} 年${f.scope} ${f.value} kg/kWh 计算`;
+    return `按 ${f.year} 年${f.scope} ${f.value} kg/kWh 计算。公告发布日期 ${GRID_EMISSION_FACTOR.publishedAt}。`;
 }
 
 /** 按省份计算减排量（吨 CO2） */

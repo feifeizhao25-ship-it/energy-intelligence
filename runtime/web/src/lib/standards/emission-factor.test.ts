@@ -30,7 +30,8 @@ describe('电网排放因子统一', () => {
         expect(GRID_EMISSION_FACTOR.value).toBe(0.5306);
         expect(GRID_EMISSION_FACTOR.year).toBe(2023);
         expect(GRID_EMISSION_FACTOR.source).toBe('生态环境部、国家统计局公告 2025 年第 47 号');
-        expect(EMISSION_FACTOR_NOTE).toBe('按 2023 年全国电力平均排放因子 0.5306 kg/kWh 计算');
+        expect(EMISSION_FACTOR_NOTE).toBe('按 2023 年全国电力平均排放因子 0.5306 kg/kWh 计算。公告发布日期 2025-12-31。');
+        expect(EMISSION_FACTOR_NOTE).toContain(GRID_EMISSION_FACTOR.publishedAt);
         // 手算：10,000 kWh × 0.5306 = 5,306 kg
         expect(co2AvoidedKg(10_000)).toBeCloseTo(5306, 6);
     });
