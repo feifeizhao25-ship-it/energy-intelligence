@@ -56,7 +56,10 @@ void main() {
     for (final w in t.widgetList<Text>(find.byType(Text))) {
       expect(cjk.hasMatch(w.data ?? ''), false, reason: w.data);
     }
-    await t.tap(find.byKey(const Key('openReportSources')));
+    final sources = find.byKey(const Key('openReportSources'), skipOffstage: false);
+    await t.ensureVisible(sources);
+    await t.pumpAndSettle();
+    await t.tap(sources);
     await t.pump();
     expect(find.text('Report data sources'), findsWidgets);
   });
