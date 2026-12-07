@@ -52,6 +52,13 @@ def _pct(v: Any, digits: int = 1) -> str:
     return f"{v * 100:.{digits}f}%"
 
 
+def _stated_pct(fin: Dict[str, Any], key: str) -> str:
+    value = fin.get(key) if isinstance(fin, dict) and key in fin else None
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return NOT_PROVIDED
+    return _pct(value)
+
+
 def _type_label(t: str) -> str:
     return {"solar_pv": "Solar PV", "wind": "Wind", "storage": "Energy storage", "hybrid": "Hybrid"}.get(t or "", (t or NOT_PROVIDED).replace("_", " ").title())
 
@@ -145,9 +152,9 @@ def build_report(data: Dict[str, Any], report_type: str, template, metrics: Dict
         ["Annual generation", f"{_num(gen)} MWh" if gen is not None else NOT_PROVIDED],
         ["Equivalent full-load hours", f"{hours:,.0f} h / year" if hours else NOT_PROVIDED],
         ["Electricity price", f"{cur} {fin['electricity_price']:.4f} / kWh" if isinstance(fin.get("electricity_price"), (int, float)) else NOT_PROVIDED],
-        ["Price escalation", _pct(fin.get("price_escalation_rate", 0.02))],
+        ["Price escalation", _stated_pct(fin, "price_escalation_rate")],
         ["Annual operating cost (year 1)", _money(fin.get("opex_annual"), cur)],
-        ["Operating cost escalation", _pct(fin.get("opex_escalation_rate", 0.025))],
+        ["Operating cost escalation", _stated_pct(fin, "opex_escalation_rate")],
         ["Discount rate", _pct(fin.get("discount_rate"))],
     ]
     if fin.get("model_type") == "storage_arbitrage":
