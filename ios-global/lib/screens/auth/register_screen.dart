@@ -3,8 +3,26 @@ import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../widgets/reading_column.dart';
 
+const signupOfflineMessage =
+    'Check your network connection and that mobile data is allowed, then try Sign Up again.';
+
+String signupFailureText(Object error) {
+  if (error is ApiException && error.message.trim().isNotEmpty) return error.message;
+  return signupOfflineMessage;
+}
+
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  const RegisterScreen({super.key, this.register});
+
+  final Future<void> Function({
+    required String name,
+    required String email,
+    required String password,
+    required String company,
+    required String role,
+    required bool dataTransferConsent,
+  })? register;
+
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
@@ -43,20 +61,32 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
     setState(() => _loading = true);
     try {
-      await ApiService.register(
-        name: _nameCtrl.text.trim(),
-        email: _emailCtrl.text.trim(),
-        password: _passCtrl.text,
-        company: _companyCtrl.text.trim(),
-        role: _role,
-        dataTransferConsent: _gdprAccepted,
-      );
+      if (widget.register != null) {
+        await widget.register!(
+          name: _nameCtrl.text.trim(),
+          email: _emailCtrl.text.trim(),
+          password: _passCtrl.text,
+          company: _companyCtrl.text.trim(),
+          role: _role,
+          dataTransferConsent: _gdprAccepted,
+        );
+      } else {
+        await ApiService.register(
+          name: _nameCtrl.text.trim(),
+          email: _emailCtrl.text.trim(),
+          password: _passCtrl.text,
+          company: _companyCtrl.text.trim(),
+          role: _role,
+          dataTransferConsent: _gdprAccepted,
+        );
+      }
       if (mounted) Navigator.pushReplacementNamed(context, '/main');
-    } on ApiException catch (error) {
-      if (mounted)
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(signupFailureText(error), key: const Key('signupError'))),
+        );
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }

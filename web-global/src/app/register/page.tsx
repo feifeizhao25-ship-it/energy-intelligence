@@ -51,7 +51,7 @@ export default function RegisterPage() {
         ? 'Account created with the role and focus you chose.'
         : 'Account created. No role or technology focus was assigned.');
     } catch {
-      setMessage('The account service did not respond. Retry when the network is available.');
+      setMessage('Check your network connection and that mobile data is allowed, then try Sign Up again.');
     } finally {
       setPending(false);
     }
