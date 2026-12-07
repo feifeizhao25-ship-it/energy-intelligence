@@ -20,6 +20,8 @@ import { MarkdownRenderer } from '../components/ui/MarkdownRenderer';
 import {
   AnalystReply,
   AnalystSource,
+  MODEL_GENERATED_LABEL,
+  answerNeedsModelLabel,
   clipboardAnswer,
   dateLines,
   downloadAnalystAnswer,
@@ -212,6 +214,9 @@ const AIAnalystPage: React.FC = () => {
                     <p className="whitespace-pre-wrap break-words">{message.text}</p>
                   )}
                   {message.reply && <AnswerSources reply={message.reply} />}
+                  {message.role === 'assistant' && answerNeedsModelLabel(message.reply) ? (
+                    <p data-testid="aigc-label">{MODEL_GENERATED_LABEL}</p>
+                  ) : null}
                   {message.role !== 'user' && <AnalystSpeaker id={`bubble-${i}`} text={message.text} />}
                 </div>
               ))

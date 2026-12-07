@@ -12,6 +12,14 @@ import '../../widgets/reading_column.dart';
 /// Nothing is invented on the device: every card is built from the `structured` object the server returns.
 typedef AiChatFn = Future<Map<String, dynamic>> Function(String message, String style);
 
+const modelGeneratedLabel = '模型生成。请自行核对来源。';
+
+/// 没有元数据时仍视为模型生成。只有明确 model_called 为 false（条款节选）才可以不标。
+bool answerIsModelGenerated(Map<String, dynamic>? metadata) {
+  if (metadata == null) return true;
+  return metadata['model_called'] != false;
+}
+
 /// Removes Markdown symbols the chat bubble cannot render (###, **, backticks) and turns "- " into bullets.
 String cleanAnswerText(String raw) {
   final lines = raw.split('\n').map((line) {
@@ -33,7 +41,8 @@ class _Msg {
   final Map<String, dynamic>? timeCheck;
   final String? error; // generic | quota | login
   final String? retryText;
-  const _Msg({required this.text, required this.isUser, this.structured, this.grounding, this.timeCheck, this.error, this.retryText});
+  final bool modelGenerated;
+  const _Msg({required this.text, required this.isUser, this.structured, this.grounding, this.timeCheck, this.error, this.retryText, this.modelGenerated = true});
 }
 
 class AiAssistantScreen extends StatefulWidget {
@@ -76,6 +85,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
       final structured = result['structured'];
       final grounding = result['grounding'];
       final timeCheck = result['time_check'];
+      final metadata = result['ai_metadata'];
       setState(() {
         _messages.add(_Msg(
           text: answer,
@@ -83,6 +93,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           structured: structured is Map ? Map<String, dynamic>.from(structured) : null,
           grounding: grounding is Map ? Map<String, dynamic>.from(grounding) : null,
           timeCheck: timeCheck is Map ? Map<String, dynamic>.from(timeCheck) : null,
+          modelGenerated: answerIsModelGenerated(metadata is Map ? Map<String, dynamic>.from(metadata) : null),
         ));
         _busy = false;
       });
@@ -262,6 +273,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // The grounding status comes first, not as a footnote: the reader must know whether anything backs the answer.
+        if (m.modelGenerated) Text(modelGeneratedLabel, key: const Key('aigcLabel')),
         if (m.grounding != null) _groundingBanner(context, m.grounding!),
         if (_expiredDates(m).isNotEmpty) _dateCheckBanner(context, _expiredDates(m), m.timeCheck?['today']),
         _speaker(m, index),

@@ -156,6 +156,12 @@ export function replyFromAnalystPayload(payload: unknown): string | null {
   return null;
 }
 
+export function answerNeedsModelLabel(reply: { standIn?: boolean } | null | undefined): boolean {
+  return !!reply && reply.standIn !== true;
+}
+
+export const MODEL_GENERATED_LABEL = 'Model-generated. Check the sources yourself.';
+
 export function analystReplyFromPayload(payload: unknown): AnalystReply | null {
   const text = replyFromAnalystPayload(payload);
   if (!text) return null;
