@@ -4,10 +4,9 @@
  * backend (GET /api/v1/personalization/daily-layout?persona_id=&day=,
  * contract {"code":0,"data":layout}).
  *
- * Persona resolution: ?persona= / ?day= URL overrides (preview) → default
- * international persona. When the API is unreachable, the persona is
- * unknown, or the payload does not match the contract, an honest empty
- * state is rendered — never a fabricated layout.
+ * The signed-in route is /daily-layout/me. A sample persona loads only when
+ * the URL names one. An unknown or domestic persona is not replaced with a
+ * default person. When the API is unreachable, an empty state is shown.
  */
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
@@ -17,7 +16,7 @@ import { Badge, Button, Card } from '@energy-intelligence/ui-web';
 import EmptyState from '../EmptyState';
 import DemoBadge from '../DemoBadge';
 import { API_BASE, fetchJson } from '../../lib/config';
-import { resolvePersonaDay } from './personalization-preview';
+import { personalizationPath, resolvePersonaPreview } from './personalization-preview';
 
 interface HeroCard {
   title?: string;
@@ -67,7 +66,8 @@ function toRecommendationList(layout: DailyLayout): RecommendationCard[] {
 
 const PersonalizedSectionContent: React.FC = () => {
   const searchParams = useSearchParams();
-  const { persona, day } = resolvePersonaDay(searchParams);
+  const preview = resolvePersonaPreview(searchParams);
+  const path = personalizationPath(preview);
 
   const [layout, setLayout] = useState<DailyLayout | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
@@ -76,7 +76,7 @@ const PersonalizedSectionContent: React.FC = () => {
     setStatus('loading');
     try {
       const body = (await fetchJson(
-        `${API_BASE}/api/v1/personalization/daily-layout?persona_id=${encodeURIComponent(persona)}&day=${day}`,
+        `${API_BASE}${path}`,
         { credentials: 'include' },
       )) as { code?: number; data?: DailyLayout };
       if (body?.code !== 0 || !body?.data || typeof body.data !== 'object') {
@@ -88,7 +88,7 @@ const PersonalizedSectionContent: React.FC = () => {
       setLayout(null);
       setStatus('unavailable');
     }
-  }, [persona, day]);
+  }, [path]);
 
   useEffect(() => {
     void load();
@@ -98,7 +98,7 @@ const PersonalizedSectionContent: React.FC = () => {
     return (
       <Card padding="lg">
         <div className="py-8 text-center" role="status">
-          <p className="text-[13px] text-[var(--text-primary)]">Loading your saved layout from the personalization service.</p>
+          <p className="text-[13px] text-[var(--text-primary)]">{preview ? 'Loading a sample persona. This is not your account.' : 'Loading your layout.'}</p>
           <p className="mt-1 text-[12px] text-[var(--text-secondary)]">Wait a moment. If the service cannot be reached, the next card explains that and offers Retry.</p>
         </div>
       </Card>
@@ -109,8 +109,10 @@ const PersonalizedSectionContent: React.FC = () => {
     return (
       <EmptyState
         icon={<CloudOff size={22} />}
-        title="Personalized layout is not available"
-        description="The personalization service cannot be reached, so no tailored briefing is shown. The sample portfolio below is clearly labeled as demonstration data."
+        title={preview ? 'Sample persona is not available' : 'Your layout is not available'}
+        description={preview
+          ? 'This sample could not be loaded. No other person is substituted.'
+          : 'Sign in to see your own layout. No sample person is shown.'}
         actionLabel="Retry"
         onAction={() => void load()}
       />
@@ -158,11 +160,15 @@ const PersonalizedSectionContent: React.FC = () => {
                 {hero.next_action.label}
               </Button>
             )}
+            {preview ? <DemoBadge /> : null}
+            {preview ? (
+              <span className="text-[12px] text-amber-200">Sample persona. This is not your account.</span>
+            ) : null}
             {heroNote ? (
               <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium bg-white/15 text-amber-200">
                 {heroNote}
               </span>
-            ) : hero.evidence_status === 'demo' ? (
+            ) : !preview && hero.evidence_status === 'demo' ? (
               <DemoBadge />
             ) : null}
           </div>
@@ -229,7 +235,7 @@ const PersonalizedSection: React.FC = () => (
     fallback={
       <Card padding="lg">
         <div className="py-8 text-center" role="status">
-          <p className="text-[13px] text-[var(--text-primary)]">Loading your saved layout from the personalization service.</p>
+          <p className="text-[13px] text-[var(--text-primary)]">Loading your layout.</p>
           <p className="mt-1 text-[12px] text-[var(--text-secondary)]">Wait a moment. If the service cannot be reached, the next card explains that and offers Retry.</p>
         </div>
       </Card>
