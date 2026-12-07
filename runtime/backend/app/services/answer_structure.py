@@ -88,7 +88,18 @@ def extract_key_numbers(text: str, limit: int = 4) -> List[Dict[str, str]]:
     return out
 
 
-def basis_from_citations(text: str, sources: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+_HUMAN_REVIEWED = {"reviewed", "human_reviewed", "已审核", "Reviewed"}
+
+
+def source_review_label(source: Dict[str, Any], en: bool) -> str:
+    """Unreviewed, machine-extracted and blank records stay pending. Never say they were verified."""
+    status = str(source.get("review_status") or source.get("evidence_status") or "").strip()
+    if status in _HUMAN_REVIEWED:
+        return "Reviewed" if en else "已审核"
+    return "Pending review" if en else "待审核"
+
+
+def basis_from_citations(text: str, sources: Sequence[Dict[str, Any]], *, en: bool = False) -> List[Dict[str, Any]]:
     cited = sorted({int(n) for n in _CITE.findall(text or "")})
     items = []
     for n in cited:
@@ -96,7 +107,9 @@ def basis_from_citations(text: str, sources: Sequence[Dict[str, Any]]) -> List[D
             s = sources[n - 1]
             items.append({"ref": f"S{n}", "title": s.get("title"), "publisher": s.get("publisher"),
                           "published_at": s.get("published_at"), "url": s.get("url"),
-                          "freshness_status": s.get("freshness_status")})
+                          "freshness_status": s.get("freshness_status"),
+                          "evidence_status": s.get("evidence_status"),
+                          "review_label": source_review_label(s, en)})
     return items
 
 
@@ -151,9 +164,9 @@ def structure_answer(text: str, market: str, sources: Sequence[Dict[str, Any]], 
         "style": style,
         "headline": headline,
         "key_numbers": extract_key_numbers(body),
-        "basis": basis_from_citations(text, sources),
+        "basis": basis_from_citations(text, sources, en=en),
         "risks": extract_risks(body, en),
         "limitations": list(limitations),
         "glossary": glossary_for(text, en) if style == "plain" else [],
-        "has_sources": bool(basis_from_citations(text, sources)),
+        "has_sources": bool(basis_from_citations(text, sources, en=en)),
     }

@@ -162,6 +162,12 @@ export function answerNeedsModelLabel(reply: { standIn?: boolean } | null | unde
 
 export const MODEL_GENERATED_LABEL = 'Model-generated. Check the sources yourself.';
 
+export function sourceReviewLabel(status: string | null | undefined): string {
+  const value = (status || '').trim();
+  if (value === 'Reviewed') return 'Reviewed';
+  return 'Pending review';
+}
+
 export function analystReplyFromPayload(payload: unknown): AnalystReply | null {
   const text = replyFromAnalystPayload(payload);
   if (!text) return null;

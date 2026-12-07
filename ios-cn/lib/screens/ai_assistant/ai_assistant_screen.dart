@@ -20,6 +20,13 @@ bool answerIsModelGenerated(Map<String, dynamic>? metadata) {
   return metadata['model_called'] != false;
 }
 
+/// 没有人工审核结论时保持待审核。不显示「已核验」。
+String sourceReviewLabel(Object? raw) {
+  final value = '${raw ?? ''}'.trim();
+  if (value == 'Reviewed' || value == '已审核') return '已审核';
+  return '待审核';
+}
+
 /// Removes Markdown symbols the chat bubble cannot render (###, **, backticks) and turns "- " into bullets.
 String cleanAnswerText(String raw) {
   final lines = raw.split('\n').map((line) {
@@ -273,9 +280,9 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // The grounding status comes first, not as a footnote: the reader must know whether anything backs the answer.
-        if (m.modelGenerated) Text(modelGeneratedLabel, key: const Key('aigcLabel')),
         if (m.grounding != null) _groundingBanner(context, m.grounding!),
         if (_expiredDates(m).isNotEmpty) _dateCheckBanner(context, _expiredDates(m), m.timeCheck?['today']),
+        if (m.modelGenerated) Text(modelGeneratedLabel, key: const Key('aigcLabel')),
         _speaker(m, index),
         m.structured == null ? SelectableText(cleanAnswerText(m.text), style: const TextStyle(fontSize: 14, height: 1.5)) : _answer(context, m),
           ]),
@@ -453,6 +460,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
             padding: const EdgeInsets.only(bottom: 6),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('[${basis[i]['ref']}] ${basis[i]['title'] ?? ''}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              Text(sourceReviewLabel(basis[i]['review_label']), key: Key('basisReview_$i'), style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
               Text([for (final k in ['publisher', 'published_at']) if ('${basis[i][k] ?? ''}'.isNotEmpty) '${basis[i][k]}'].join(' · '),
                   style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
               if ('${basis[i]['url'] ?? ''}'.isNotEmpty) SelectableText('${basis[i]['url']}', style: TextStyle(fontSize: 11, color: AppTheme.primaryColor)),

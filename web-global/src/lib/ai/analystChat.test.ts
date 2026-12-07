@@ -3,7 +3,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ANALYST_CHAT_PATH, answerNeedsModelLabel, clipboardAnswer, downloadAnalystAnswer, postAnalystChat, replyFromAnalystPayload, sourcesFromAnalystPayload } from './analystChat';
+import { ANALYST_CHAT_PATH, answerNeedsModelLabel, clipboardAnswer, downloadAnalystAnswer, postAnalystChat, replyFromAnalystPayload, sourceReviewLabel, sourcesFromAnalystPayload } from './analystChat';
 
 afterEach(() => {
   localStorage.clear();
@@ -14,6 +14,13 @@ afterEach(() => {
 });
 
 describe('international analyst chat contract', () => {
+  it('leaves unreviewed sources pending and does not call them verified', () => {
+    expect(sourceReviewLabel(null)).toBe('Pending review');
+    expect(sourceReviewLabel('auto_extracted')).toBe('Pending review');
+    expect(sourceReviewLabel('not-reviewed')).toBe('Pending review');
+    expect(sourceReviewLabel('Reviewed')).toBe('Reviewed');
+  });
+
   it('keeps the model-generated label unless the server says no model was called', () => {
     expect(answerNeedsModelLabel({ standIn: false })).toBe(true);
     expect(answerNeedsModelLabel(null)).toBe(false);

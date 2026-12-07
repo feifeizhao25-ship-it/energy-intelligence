@@ -22,6 +22,7 @@ import {
   AnalystSource,
   MODEL_GENERATED_LABEL,
   answerNeedsModelLabel,
+  sourceReviewLabel,
   clipboardAnswer,
   dateLines,
   downloadAnalystAnswer,
@@ -95,6 +96,7 @@ const AnswerSources: React.FC<{ reply: AnalystReply }> = ({ reply }) => {
           {reply.sources.map((source, index) => (
             <li key={`${source.title}-${index}`} className="text-[12px] leading-relaxed break-words">
               <span className="font-medium text-[var(--text-primary)]">[{index + 1}] {source.title}</span>
+              <span className="block" data-testid="source-review">{sourceReviewLabel(source.evidence_status || source.status)}</span>
               {source.publisher && <span className="block text-[var(--text-secondary)]">{source.publisher}</span>}
               {source.issuer && source.issuer !== source.publisher && <span className="block">Issuing body: {source.issuer}</span>}
               {dateLines(source).map((line) => <span key={line} className="block">{line}</span>)}

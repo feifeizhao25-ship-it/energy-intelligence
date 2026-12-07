@@ -33,11 +33,21 @@ def test_key_numbers_are_only_numbers_that_appear_in_the_answer():
     assert extract_key_numbers("没有任何数字的回答。") == []
 
 
+def test_blank_or_machine_sources_stay_pending_and_a_reviewed_record_says_so():
+    from app.services.answer_structure import source_review_label
+    assert source_review_label({}, True) == "Pending review"
+    assert source_review_label({"evidence_status": "auto_extracted"}, False) == "待审核"
+    assert source_review_label({"evidence_status": "已核验"}, True) == "Pending review"
+    assert source_review_label({"review_status": "Reviewed"}, True) == "Reviewed"
+    assert source_review_label({"review_status": "已审核"}, False) == "已审核"
+
+
 def test_basis_lists_only_cited_sources_and_scrubbed_markers_get_nothing():
     sources = [{"title": "NREL ATB", "publisher": "NREL", "published_at": "2025", "url": "https://x.org", "freshness_status": "fresh"},
                {"title": "unused", "publisher": "x"}]
     s = structure_answer("结论：a。依据 [S1]。", "cn", sources, "plain")
     assert [b["ref"] for b in s["basis"]] == ["S1"] and s["basis"][0]["title"] == "NREL ATB" and s["has_sources"]
+    assert s["basis"][0]["review_label"] == "待审核"
     s2 = structure_answer("结论：没有引用。", "cn", sources, "plain")
     assert s2["basis"] == [] and s2["has_sources"] is False
 
