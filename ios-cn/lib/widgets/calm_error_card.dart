@@ -12,9 +12,17 @@ class CalmErrorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     const title = '这一处暂时显示不了';
     const body = '页面有一块没有绘制出来。请返回后重新打开。这里不会再铺满红色错误屏。';
-    return Material(
-      color: const Color(0xFFF5F7FA),
-      child: Center(
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          key: const Key('calm-error-back'),
+          tooltip: english ? 'Back' : '返回',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.maybePop(context),
+        ),
+        title: const SizedBox.shrink(),
+      ),
+      body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: Card(
