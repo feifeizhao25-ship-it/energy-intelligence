@@ -97,3 +97,9 @@ export const STANDARDS: Record<string, StandardDefinition> = {
 export function getStandard(id: string) {
     return STANDARDS[id];
 }
+
+/** 结果页先写口径库里的中文名，再带英文缩写，并给出库里的定义。 */
+export function metricCaption(id: 'IRR' | 'PAYBACK' | 'LCOE'): { label: string; plain: string } {
+    const row = STANDARDS[id];
+    return { label: `${row.name}（${row.abbr}）`, plain: row.definition };
+}
