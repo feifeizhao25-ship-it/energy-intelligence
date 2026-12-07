@@ -107,6 +107,63 @@ List<({String url, double left, double top})> resourceTileLayout({
   return tiles;
 }
 
+class MapPoint {
+  const MapPoint({required this.id, required this.label, required this.lat, required this.lng});
+  final String id;
+  final String label;
+  final double lat;
+  final double lng;
+}
+
+MapPoint? _mapPointOf(Map<dynamic, dynamic> row, String fallbackId, String fallbackLabel) {
+  final lat = row['lat'] ?? row['latitude'];
+  final lng = row['lng'] ?? row['longitude'];
+  if (lat is! num || lng is! num) return null;
+  if (lat == 0 && lng == 0) return null;
+  if (lat.abs() > 90 || lng.abs() > 180) return null;
+  final label = '${row['name'] ?? ''}'.trim();
+  return MapPoint(
+    id: '${row['id'] ?? fallbackId}',
+    label: label.isEmpty ? fallbackLabel : label,
+    lat: lat.toDouble(),
+    lng: lng.toDouble(),
+  );
+}
+
+/// 0,0 视为没填坐标，不在图上造一个点。项目和其电站分开标。
+List<MapPoint> projectMapPoints(List<Map<String, dynamic>> rows) {
+  final points = <MapPoint>[];
+  for (final row in rows) {
+    final project = _mapPointOf(row, '${points.length}', '未命名项目');
+    if (project != null) points.add(project);
+    final stations = row['stations'];
+    if (stations is! List) continue;
+    for (final station in stations) {
+      if (station is! Map) continue;
+      final point = _mapPointOf(station, 'station-${points.length}', '未命名电站');
+      if (point != null) points.add(point);
+    }
+  }
+  return points;
+}
+
+({double left, double top}) resourceMarkerOffset({
+  required double centerLat,
+  required double centerLng,
+  required double lat,
+  required double lng,
+  required int zoom,
+  required double width,
+  required double height,
+}) {
+  final origin = resourceWorldToTile(centerLat, centerLng, zoom);
+  final point = resourceWorldToTile(lat, lng, zoom);
+  return (
+    left: width / 2 + (point.x - origin.x) * resourceMapTileSize,
+    top: height / 2 + (point.y - origin.y) * resourceMapTileSize,
+  );
+}
+
 class ResourceMapFrame extends StatefulWidget {
   const ResourceMapFrame({
     super.key,
@@ -116,6 +173,7 @@ class ResourceMapFrame extends StatefulWidget {
     this.tileBuilder,
     this.onPick,
     this.zoom = 6,
+    this.points = const [],
   });
 
   final ResourceMapStatus status;
@@ -124,6 +182,7 @@ class ResourceMapFrame extends StatefulWidget {
   final ResourceTileBuilder? tileBuilder;
   final void Function(double lat, double lng)? onPick;
   final int zoom;
+  final List<MapPoint> points;
 
   @override
   State<ResourceMapFrame> createState() => _ResourceMapFrameState();
@@ -219,6 +278,8 @@ class _ResourceMapFrameState extends State<ResourceMapFrame> {
                         child: Icon(Icons.location_on, key: Key('resourceMapMarker'), color: Color(0xFFE11D48)),
                       ),
                     ),
+                    for (final point in widget.points)
+                      _pointMarker(point),
                   ],
                 ),
             ),
@@ -234,6 +295,31 @@ class _ResourceMapFrameState extends State<ResourceMapFrame> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _pointMarker(MapPoint point) {
+    final spot = resourceMarkerOffset(
+      centerLat: _lat,
+      centerLng: _lng,
+      lat: point.lat,
+      lng: point.lng,
+      zoom: _zoom,
+      width: _width,
+      height: _height,
+    );
+    return Positioned(
+      left: spot.left - 6,
+      top: spot.top - 6,
+      child: Tooltip(
+        message: point.label,
+        child: Container(
+          key: Key('projectPoint-${point.id}'),
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(color: const Color(0xFF0F766E), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
         ),
       ),
     );
