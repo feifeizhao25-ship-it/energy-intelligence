@@ -13,6 +13,7 @@ import {
     reportConclusion, reportNumber, degradationText, displayOrNotFilled, extractReportFigures, capacityUnitOf,
 } from '@/lib/reports/calculation-report';
 import { priceAsOfText } from '@/lib/pricing/tariffs';
+import { performanceRatioSentence } from '@/lib/calculator/performance-ratio-text';
 
 // 中文字体自托管在 public/fonts（Noto Sans SC，SIL OFL 1.1），不再请求境外字体 CDN。
 // 浏览器里按当前站点地址取；在 Node 里（测试/服务端渲染）由调用方传入解析函数。
@@ -258,7 +259,7 @@ const InvestmentReport: React.FC<InvestmentReportProps> = ({ data, type, aiAnaly
                         装机规模：{capacity ? `${capacity} ${capacityUnitOf(type)}` : NOT_FILLED} |
                         首年发电量：{Math.round(energy.year1 || 0).toLocaleString('zh-CN')} kWh |
                         等效利用小时数：{Math.round(energy.equivalentHours || energy.specificYield || 0).toLocaleString('zh-CN')} h
-                        {typeof energy.pr === 'number' ? ` | 系统性能比（PR）：${(energy.pr * 100).toFixed(1)}%` : ''}
+                        {` | ${performanceRatioSentence(energy.pr)}`}
                     </Text>
 
                     {/* 表格：月度发电分布 */}
