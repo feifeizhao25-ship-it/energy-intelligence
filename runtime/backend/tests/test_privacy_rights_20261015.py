@@ -7,8 +7,13 @@ import pytest
 from sqlalchemy import select
 
 from app.main import app
-from app.models.database import Project
+from app.models.alert import AlertRule
+from app.models.cashflow import CashflowProjection
+from app.models.database import FinancialModel, Project
+from app.models.invoice_request import InvoiceRequest
 from app.models.payment_order import PaymentOrder
+from app.models.product_usage import DatasetDownload, PolicyAlertSubscription
+from app.models.report import Report
 from app.models.user import User
 
 
@@ -82,3 +87,34 @@ async def test_refresh_token_revoked_after_deletion(client, db_session):
     assert (await client.post("/api/v1/privacy/delete-account", json={"confirm": "DELETE"}, headers=headers)).status_code == 200
     assert (await client.post("/api/v1/auth/refresh", params={"refresh_token": refresh})).status_code == 401
     assert (await client.get("/api/v1/privacy/consent", headers=headers)).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_deletion_removes_personal_rows_and_keeps_the_order(client, auth_headers, db_session):
+    uid = await _user_id(db_session, auth_headers)
+    project_id = str(uuid.uuid4())
+    db_session.add(Project(id=project_id, user_id=uid, name="待删项目", technology="solar", capacity_mw=1.0))
+    db_session.add(FinancialModel(id=str(uuid.uuid4()), project_id=project_id, scenario_name="base"))
+    db_session.add(CashflowProjection(id=str(uuid.uuid4()), project_id=project_id, scenario_name="base"))
+    db_session.add(Report(id=str(uuid.uuid4()), project_id=project_id, user_id=uid, report_type="pdf", title="待删报告"))
+    db_session.add(AlertRule(id=str(uuid.uuid4()), user_id=uid, name="告警", source_id="policy-1"))
+    db_session.add(PolicyAlertSubscription(id=str(uuid.uuid4()), user_id=uid, province="江苏"))
+    db_session.add(DatasetDownload(id=str(uuid.uuid4()), user_id=uid, dataset_id="ghi"))
+    db_session.add(InvoiceRequest(id=str(uuid.uuid4()), user_id=uid, order_no="INV-1", title="某某公司", tax_no="91310000"))
+    db_session.add(PaymentOrder(id=str(uuid.uuid4()), order_no=f"T{uuid.uuid4().hex[:12]}", user_id=uid,
+                                plan="pro", billing_period="yearly", amount_cny=Decimal("1.00"), status="paid"))
+    await db_session.commit()
+
+    response = await client.post("/api/v1/privacy/delete-account", json={"confirm": "DELETE"}, headers=auth_headers)
+    assert response.status_code == 200
+    db_session.expire_all()
+    assert (await db_session.execute(select(Report).where(Report.user_id == uid))).scalars().all() == []
+    assert (await db_session.execute(select(FinancialModel).where(FinancialModel.project_id == project_id))).scalars().all() == []
+    assert (await db_session.execute(select(CashflowProjection).where(CashflowProjection.project_id == project_id))).scalars().all() == []
+    assert (await db_session.execute(select(Project).where(Project.user_id == uid))).scalars().all() == []
+    assert (await db_session.execute(select(AlertRule).where(AlertRule.user_id == uid))).scalars().all() == []
+    assert (await db_session.execute(select(PolicyAlertSubscription).where(PolicyAlertSubscription.user_id == uid))).scalars().all() == []
+    assert (await db_session.execute(select(DatasetDownload).where(DatasetDownload.user_id == uid))).scalars().all() == []
+    invoice = (await db_session.execute(select(InvoiceRequest).where(InvoiceRequest.user_id == uid))).scalar_one()
+    assert invoice.title == "已注销用户" and invoice.tax_no is None and invoice.order_no == "INV-1"
+    assert len((await db_session.execute(select(PaymentOrder).where(PaymentOrder.user_id == uid))).scalars().all()) == 1
