@@ -13,9 +13,17 @@ class CalmErrorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     const title = 'This section could not be shown';
     const body = 'A part of the screen failed to draw. Go back and open it again. The red error screen is not used.';
-    return Material(
-      color: const Color(0xFFF5F7FA),
-      child: Center(
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          key: const Key('calm-error-back'),
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.maybePop(context),
+        ),
+        title: const Text(title),
+      ),
+      body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: Card(
