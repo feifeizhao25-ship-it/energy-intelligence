@@ -246,7 +246,11 @@ async def test_chat_download_uses_real_library_record_and_rejects_other_users(cl
     assert "No model was called" in text
 
     missing = await client.post("/api/v1/ai/chat-json", headers=free, json={"message": "zzzz nothing matches qqqq"})
-    assert missing.status_code == 200 and missing.json()["sources"] == []
+    assert missing.status_code == 503
+    missing_detail = missing.json()["detail"]
+    assert missing_detail["status"] == "model_unavailable"
+    assert missing_detail["message"] == "The model is not available. No answer was generated."
+    assert "No data available" not in missing.text
 
     refused = await client.post(
         "/api/v1/ai/chat-json",

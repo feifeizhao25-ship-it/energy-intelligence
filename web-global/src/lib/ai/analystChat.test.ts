@@ -57,6 +57,14 @@ describe('international analyst chat contract', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('surfaces model unavailable instead of a normal reply', async () => {
+    localStorage.setItem('auth_token', 'tok-1');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+      detail: { error: 'MODEL_UNAVAILABLE', status: 'model_unavailable', message: 'The model is not available. No answer was generated.' },
+    }), { status: 503, headers: { 'content-type': 'application/json' } })));
+    await expect(postAnalystChat('hello')).rejects.toThrow('The model is not available. No answer was generated.');
+  });
+
   it('rejects the streaming chat content type instead of rendering a chunk', async () => {
     localStorage.setItem('auth_token', 'tok-1');
     vi.stubGlobal('fetch', vi.fn(async () => new Response('data: {"content":"partial"}\n\n', {

@@ -331,6 +331,21 @@ def _ai_unavailable(market: str) -> str:
     return "The AI service is temporarily unavailable. Please try again later." if market == "global" else "AI 服务暂时不可用，请稍后重试"
 
 
+MODEL_UNAVAILABLE_MESSAGE = "The model is not available. No answer was generated."
+
+
+def _model_unavailable() -> None:
+    """EnergyIQ must not present a library miss as a normal model answer."""
+    raise HTTPException(
+        status_code=503,
+        detail={
+            "error": "MODEL_UNAVAILABLE",
+            "status": "model_unavailable",
+            "message": MODEL_UNAVAILABLE_MESSAGE,
+        },
+    )
+
+
 class MobileChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4000)
     # plain = everyday words with jargon explained, pro = technical wording. Default: plain (cn) / pro (global).
@@ -617,6 +632,8 @@ async def chat_json(
         except RuntimeError as error:
             if "not configured" not in str(error).lower():
                 raise
+            if market == "global" and not hits:
+                _model_unavailable()
             message, evidence, expired = _library_stand_in(body.message, hits, market, body.style)
             meta = {"stand_in": "library_only", "model_called": False, "provider": None, "model": None}
             stored = _remember_answer(user, market, message, evidence.get("sources") or [], meta)
@@ -872,6 +889,8 @@ async def ask(
                 "structured": _structured(shown, hits, market, body.style), "grounding": _grounding(hits),
                 "time_check": {"today": _today().isoformat(), "expired_dates": expired}}
     if blocked or not _llm_configured():
+        if not blocked and market == "global" and not hits:
+            _model_unavailable()
         if blocked:
             answer = blocked
         elif not hits:

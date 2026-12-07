@@ -89,11 +89,12 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     } catch (e) {
       if (!mounted) return;
       final status = e is ApiException ? e.statusCode : 0;
+      final modelDown = status == 503;
       setState(() {
         _messages.add(_Msg(
-          text: status == 429 ? 'You have used today\'s AI questions. Try again tomorrow, or check your limits under Plan & usage.' : status == 401 ? 'Your session expired. Please sign in again.' : 'The network or service is unavailable. Your question is kept so you can retry.',
+          text: status == 429 ? 'You have used today\'s AI questions. Try again tomorrow, or check your limits under Plan & usage.' : status == 401 ? 'Your session expired. Please sign in again.' : modelDown ? 'The model is not available. No answer was generated.' : 'The network or service is unavailable. Your question is kept so you can retry.',
           isUser: false,
-          error: status == 429 ? 'quota' : status == 401 ? 'login' : 'generic',
+          error: status == 429 ? 'quota' : status == 401 ? 'login' : modelDown ? 'model' : 'generic',
           retryText: q,
         ));
         _busy = false;
@@ -353,7 +354,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlanUsageScreen())),
               child: const Text('View limits'),
             )
-          else if (m.error == 'generic')
+          else if (m.error == 'generic' || m.error == 'model')
             FilledButton(key: const Key('aiRetry'), onPressed: _busy ? null : () => _send(m.retryText ?? ''), child: const Text('Retry')),
         ]),
       ]),

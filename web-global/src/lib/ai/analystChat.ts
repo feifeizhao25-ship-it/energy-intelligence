@@ -193,7 +193,20 @@ export async function postAnalystChat(message: string, fetchImpl: typeof fetch =
   if (contentType.includes('text/event-stream')) {
     throw new Error('unexpected event stream from AI analyst');
   }
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) {
+    const unavailable = 'The model is not available. No answer was generated.';
+    try {
+      const body = await res.json();
+      const detail = body && typeof body === 'object' ? (body as { detail?: { status?: unknown; message?: unknown } }).detail : undefined;
+      if (detail && detail.status === 'model_unavailable') {
+        const message = typeof detail.message === 'string' && detail.message.trim() ? detail.message.trim() : unavailable;
+        throw new Error(message);
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('model is not available')) throw error;
+    }
+    throw new Error(`HTTP ${res.status}`);
+  }
   const reply = analystReplyFromPayload(await res.json());
   if (!reply) throw new Error('unrecognized payload');
   return reply;
