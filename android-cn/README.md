@@ -1,16 +1,5 @@
-# energy_app
+# 新能源智库
 
-A new Flutter project.
+国内版 Android 应用。
 
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+项目、资源评估和财务计算走后端。服务端没有返回的字段留空，不预填示例电价，不编造审核人。
