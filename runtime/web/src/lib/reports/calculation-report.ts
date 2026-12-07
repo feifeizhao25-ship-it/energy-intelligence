@@ -38,6 +38,25 @@ export function reportConclusion(irr: number | null | undefined, paybackYears: n
     return `${body}${REPORT_DISCLAIMER}`;
 }
 
+/** 结果页用区间中值；没有中值时用财务字段；都没有就不编一个收益率。 */
+export function resultPageConclusion(data: {
+    ranges?: {
+        irr?: { median?: number | null } | null;
+        paybackYears?: { median?: number | null } | null;
+        payback?: { median?: number | null } | null;
+    } | null;
+    financial?: { irr?: number | null; paybackYears?: number | null } | null;
+    assumptions?: { lifetime?: number | null } | null;
+}): string {
+    const irrMedian = data.ranges?.irr?.median;
+    const irr = finite(irrMedian) ? irrMedian : finite(data.financial?.irr) ? data.financial?.irr : null;
+    const paybackRange = data.ranges?.paybackYears ?? data.ranges?.payback;
+    const paybackMedian = paybackRange?.median;
+    const payback = finite(paybackMedian) ? paybackMedian : finite(data.financial?.paybackYears) ? data.financial?.paybackYears : null;
+    const life = finite(data.assumptions?.lifetime) ? data.assumptions!.lifetime! : 25;
+    return reportConclusion(irr ?? null, payback ?? null, life);
+}
+
 /** 简单稳定的 32 位 FNV-1a 哈希，用于没有记录 id 时生成可复现的编号 */
 function fnv1a(text: string): string {
     let h = 0x811c9dc5;
