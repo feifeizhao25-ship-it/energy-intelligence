@@ -92,7 +92,7 @@ const CheckoutClosedNote: React.FC = () => (
   <div className="p-4 rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-secondary)]">
     <p className="text-[14px] font-semibold text-[var(--text-primary)]">Pricing coming soon</p>
     <p className="mt-1 text-[12px] text-[var(--text-secondary)]">
-      This page does not collect card numbers. Checkout stays closed until a USD price is published.
+      This page does not collect card numbers. Checkout stays closed until a USD price is published. Self-serve refunds, the developer API, and family seats are not open.
     </p>
   </div>
 );
