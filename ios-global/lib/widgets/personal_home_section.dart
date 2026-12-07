@@ -32,6 +32,10 @@ class PersonalHomeStrings {
     required this.emptyBody,
     required this.saveFailed,
     required this.loading,
+    required this.clearMemory,
+    required this.clearTitle,
+    required this.clearBody,
+    required this.clearConfirm,
     required this.letterSpacing,
     required this.minutes,
     required this.days,
@@ -54,6 +58,10 @@ class PersonalHomeStrings {
   final String emptyBody;
   final String saveFailed;
   final String loading;
+  final String clearMemory;
+  final String clearTitle;
+  final String clearBody;
+  final String clearConfirm;
   final double letterSpacing;
   final String Function(int n) minutes;
   final String Function(int n) days;
@@ -61,13 +69,16 @@ class PersonalHomeStrings {
 
 /// What the screen needs from the network; the page supplies the real calls, tests supply fakes.
 class PersonalHomeApi {
-  const PersonalHomeApi({required this.load, required this.setEnabled});
+  const PersonalHomeApi({required this.load, required this.setEnabled, this.clearMemory});
 
   /// Returns the dashboard JSON exactly as the backend sends it.
   final Future<Map<String, dynamic>> Function() load;
 
   /// Saves the on/off switch.
   final Future<void> Function(bool enabled) setEnabled;
+
+  /// Deletes role, focus, region and seen cards. The account stays.
+  final Future<void> Function()? clearMemory;
 }
 
 class PersonalHomeCard {
@@ -218,6 +229,34 @@ class _PersonalHomeSectionState extends State<PersonalHomeSection> {
     if (ok == true) await _toggle(false);
   }
 
+  Future<void> _askClearMemory() async {
+    final clear = widget.api.clearMemory;
+    if (clear == null || _saving) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_t.clearTitle),
+        content: Text(_t.clearBody),
+        actions: [
+          TextButton(key: const Key('personal-home-clear-cancel'), onPressed: () => Navigator.of(ctx).pop(false), child: Text(_t.cancel)),
+          FilledButton(key: const Key('personal-home-clear-confirm'), onPressed: () => Navigator.of(ctx).pop(true), child: Text(_t.clearConfirm)),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _saving = true);
+    try {
+      await clear();
+      if (!mounted) return;
+      setState(() => _saving = false);
+      await _load();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(_t.saveFailed)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -262,11 +301,25 @@ class _PersonalHomeSectionState extends State<PersonalHomeSection> {
           action: FilledButton.tonal(key: const Key('personal-home-turn-on'), onPressed: _saving ? null : () => _toggle(true), child: Text(_t.turnOn)),
         );
       case _Phase.empty:
-        return _Message(key: const Key('personal-home-empty'), icon: Icons.spa_outlined, title: _t.emptyTitle, body: _t.emptyBody, action: _offButton());
+        return _Message(
+          key: const Key('personal-home-empty'),
+          icon: Icons.spa_outlined,
+          title: _t.emptyTitle,
+          body: _t.emptyBody,
+          action: Wrap(spacing: 4, children: [if (widget.api.clearMemory != null) _clearButton(), _offButton()]),
+        );
       case _Phase.ready:
         return _content(context, _data!);
     }
   }
+
+  Widget _clearButton() => TextButton.icon(
+        key: const Key('personal-home-clear'),
+        onPressed: _saving ? null : _askClearMemory,
+        icon: const Icon(Icons.delete_outline_rounded, size: 16),
+        label: Text(_t.clearMemory),
+        style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+      );
 
   Widget _offButton() => TextButton.icon(
         key: const Key('personal-home-turn-off'),
@@ -305,7 +358,17 @@ class _PersonalHomeSectionState extends State<PersonalHomeSection> {
             padding: const EdgeInsets.only(bottom: 2),
             child: Text(d.note, key: const Key('personal-home-note'), style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
           ),
-        Align(alignment: AlignmentDirectional.centerEnd, child: _offButton()),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: Wrap(
+            spacing: 4,
+            alignment: WrapAlignment.end,
+            children: [
+              if (widget.api.clearMemory != null) _clearButton(),
+              _offButton(),
+            ],
+          ),
+        ),
       ],
     );
   }

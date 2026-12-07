@@ -59,6 +59,11 @@ export interface Preferences {
     tags: PreferenceTag[];
 }
 
+/** 删掉角色、省份、关注领域和标签。开关和账号不动，也不另填一个角色。 */
+export function clearedPersonalization(prefs: Preferences): Preferences {
+    return { ...prefs, role: null, province: null, interest: null, tags: [] };
+}
+
 function cleanTags(value: unknown): PreferenceTag[] {
     if (!Array.isArray(value)) return [];
     return value.flatMap((item) => {

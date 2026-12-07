@@ -233,6 +233,38 @@ async def test_api_off_switch_and_history_reset(client, db_session):
 
 
 @pytest.mark.asyncio
+async def test_clear_memory_drops_role_focus_region_and_seen_but_keeps_the_account(client, db_session):
+    u, h = await _make_user(db_session)
+    await client.get("/api/v1/home/workbench", headers=h)
+    put = await client.put("/api/v1/home/workbench/preferences", headers=h, json={
+        "role": "investor", "tech_focus": ["solar_pv"], "goal": "yield", "region": "江苏",
+    })
+    assert put.status_code == 200
+    assert put.json()["data"]["role"] == "investor"
+    cleared = await client.put("/api/v1/home/workbench/preferences", headers=h, json={"clear_memory": True})
+    assert cleared.status_code == 200
+    data = cleared.json()["data"]
+    assert data["role"] == "" and data["goal"] == "" and data["tech_focus"] == [] and data["region"] == ""
+    assert data["enabled"] is True
+    assert "不会替你假定" in data["guidance"]
+    await db_session.refresh(u)
+    stored = u.usage_quota["home_personalization"]
+    assert stored["seen"] == {} and stored["open_days"] == [] and stored["board"] == {}
+    board = (await client.get("/api/v1/home/workbench", headers=h)).json()["data"]
+    assert board["personalized"] is True
+    assert board["cards"] and all(c["reason"] for c in board["cards"])
+    still = await db_session.scalar(select(User).where(User.id == u.id))
+    assert still is not None and still.market == "cn"
+    _, hg = await _make_user(db_session, market="global")
+    await client.put("/api/v1/home/workbench/preferences", headers=hg, json={"role": "analyst", "region": "Texas"})
+    gone = await client.put("/api/v1/home/workbench/preferences", headers=hg, json={"clear_memory": True})
+    body = gone.json()["data"]
+    assert body["role"] == "" and body["region"] == ""
+    assert body["guidance"] == "No role or technology focus has been chosen. None is assumed."
+    assert not CJK.search(body["guidance"])
+
+
+@pytest.mark.asyncio
 async def test_api_same_day_refresh_is_stable_and_users_are_isolated(client, db_session):
     u1, h1 = await _make_user(db_session)
     u2, h2 = await _make_user(db_session)
@@ -261,6 +293,7 @@ def test_every_role_tech_goal_combination_always_gets_a_board(lang):
                 for c in d["cards"]:
                     act.seen[c["id"]] = day.isoformat()
                     assert not pw.forbidden_hits(c["title"] + c["body"])
+                    assert c["reason"], (role, tech, goal, c["id"])
                     if lang == "en":
                         assert not CJK.search(c["title"] + c["body"] + c["reason"])
 

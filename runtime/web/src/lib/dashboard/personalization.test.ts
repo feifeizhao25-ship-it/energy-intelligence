@@ -3,7 +3,7 @@
  * 锁定：同一天 5 种角色的模块顺序与主卡片各不相同；按省份显示该省电价（带来源状态）；
  * 近期政策节点只来自库里已审核的政策；免费用户同样个性化；可以关闭。
  */
-import { buildPersonalization, policyMilestones, inferProvince, parsePreferences, validatePreferences, ROLES, type PolicyRow, type Preferences } from './personalization';
+import { buildPersonalization, clearedPersonalization, policyMilestones, inferProvince, parsePreferences, validatePreferences, ROLES, type PolicyRow, type Preferences } from './personalization';
 
 const NOW = new Date('2026-10-08T01:00:00Z'); // 北京时间 10 月 8 日（寒露，节后第一个工作日）
 const prefs = (p: Partial<Preferences>): Preferences => ({ role: null, province: null, interest: null, personalized: true, tags: [], ...p });
@@ -119,6 +119,15 @@ describe('偏好读取、校验与关闭', () => {
         expect(v.focus).toBeNull();
         expect(v.reasons[0]).toContain('已关闭个性化');
         expect(v.tags).toEqual([]);
+    });
+
+    it('删除个性化记忆后不保留角色、省份、关注领域和标签', () => {
+        const tag = { id: 'solar-tag', label: '光伏', source: '浏览记录' };
+        const cleared = clearedPersonalization(prefs({ role: 'investor', province: '江苏', interest: 'solar', personalized: false, tags: [tag] }));
+        expect(cleared).toEqual({ role: null, province: null, interest: null, personalized: false, tags: [] });
+        const view = buildPersonalization({ ...base, prefs: cleared });
+        expect(view.focus).toBeNull();
+        expect(view.reasons.join('')).not.toMatch(/陈欣|投资者/);
     });
 
     it('删除标签后，下一次工作台不再使用它', () => {

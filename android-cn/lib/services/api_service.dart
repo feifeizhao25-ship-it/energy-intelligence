@@ -524,6 +524,10 @@ class ApiService {
     await _put('/api/v1/home/workbench/preferences', body: {'enabled': enabled});
   }
 
+  static Future<void> clearWorkbenchMemory() async {
+    await _put('/api/v1/home/workbench/preferences', body: {'clear_memory': true});
+  }
+
   // ── Library (policy & data reference) ──────────────────────────────────────
 
   static Future<Map<String, dynamic>> getLibraryEntries() async => await _get('/api/v1/library/entries', {'tz': _utcOffset()});

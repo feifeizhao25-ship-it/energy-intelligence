@@ -11,7 +11,7 @@ class PersonalHomeBinding {
   /// This edition's text; the shared widget carries no language of its own.
   static const PersonalHomeStrings strings = kPersonalHomeStringsZh;
 
-  static PersonalHomeApi api() => const PersonalHomeApi(load: ApiService.getWorkbench, setEnabled: ApiService.setWorkbenchEnabled);
+  static PersonalHomeApi api() => const PersonalHomeApi(load: ApiService.getWorkbench, setEnabled: ApiService.setWorkbenchEnabled, clearMemory: ApiService.clearWorkbenchMemory);
 
   /// The server links cards to product areas; map them to the screens this app actually has.
   static const Map<String, String> _routes = {
