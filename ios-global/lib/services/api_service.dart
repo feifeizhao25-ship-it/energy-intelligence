@@ -201,8 +201,10 @@ class ApiService {
       final cpW = capexTotal > 0 && capMw > 0
           ? capexTotal / (capMw * 1e6)
           : 4.85;
-      // pr (0-1) -> capacity_factor (0-100%)
-      final cf = (pr * 100).clamp(0.0, 100.0);
+      // Performance ratio is not capacity factor. Annual yield hours / 8760.
+      final ghiNum = ghi is num ? ghi.toDouble() : 0.0;
+      final prNum = pr is num ? pr.toDouble() : 0.0;
+      final cf = ghiNum * prNum / 8760;
       // opexAnnual (yuan/yr) -> opex_per_kw_yr = opexAnnual / (capMw*1000)
       final opKw = capMw > 0 ? opexAnnual / (capMw * 1000) : 287.5;
       final resp = await _post(

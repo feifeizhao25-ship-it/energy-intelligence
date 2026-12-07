@@ -247,6 +247,8 @@ class Settings(BaseSettings):
     GLM_MODEL: str = "glm-4.7-flash"
     # 国内编排默认不是 cn，避免同一镜像在未设置时关掉国际路径。cn compose 显式设为 cn。
     APP_EDITION: str = "global"
+    # 人民币项目未传税率时不套用美国默认。空字符串表示未配置，计算按 0 并在结果里注明待拍板。
+    FINANCE_CN_TAX_RATE: str = ""
     NENGJIAN_DEEPSEEK_API_KEY: Optional[str] = None
     NENGJIAN_DASHSCOPE_API_KEY: Optional[str] = None
     NENGJIAN_GLM_API_KEY: Optional[str] = None

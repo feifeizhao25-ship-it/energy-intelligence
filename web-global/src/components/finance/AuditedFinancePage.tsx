@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import { API_BASE, fetchJson } from '../../lib/config';
+import { capacityFactorFraction } from '../../lib/finance/capacity-factor';
 
 type Kind = 'wind' | 'storage' | 'compare';
 
@@ -39,7 +40,7 @@ const configs = {
       opex_per_kw_yr: 25,
       electricity_price: 0.06,
       ghi_annual: 1800,
-      capacity_factor: 24,
+      capacity_factor: 0.24,
       degradation_rate: 0.005,
       project_life: 25,
     },
@@ -67,7 +68,11 @@ export default function AuditedFinancePage({ kind }: { kind: Kind }) {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
+        body: JSON.stringify({
+          ...values,
+          ...(typeof values.capacity_factor === 'number' ? { capacity_factor: capacityFactorFraction(values.capacity_factor) } : {}),
+          ...(typeof values.wind_capacity_factor === 'number' ? { wind_capacity_factor: capacityFactorFraction(values.wind_capacity_factor) } : {}),
+        }),
       });
       setResult(response as Record<string, unknown>);
     } catch {
