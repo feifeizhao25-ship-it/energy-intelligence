@@ -154,7 +154,7 @@ CONFLICT = "conflict"
 UNVERIFIED = "unverified"
 
 VERIFICATION_LABELS_EN = {
-    "verified": "Verified",
+    "verified": "Source format checked, pending review.",
     "review_recommended": "To verify",
     "unverified": "To verify",
     "conflict": "Conflict",
@@ -281,7 +281,7 @@ def compute_verification(
         "label": (VERIFICATION_LABELS_EN if lang == "en" else VERIFICATION_LABELS)[status],
         "reason": reason,
         "claim_type": claim_type,
-        "usable_as_conclusion": status == VERIFIED,
+        "usable_as_conclusion": False,
     }
 
 

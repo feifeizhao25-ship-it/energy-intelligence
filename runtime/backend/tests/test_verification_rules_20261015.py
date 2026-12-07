@@ -8,6 +8,13 @@ MEDIA = {"publisher": "中国能源报", "url": "https://www.cnenergynews.cn/x"}
 REPOST = {"publisher": "某门户", "url": "https://news.example.com/y"}
 
 
+def test_english_label_stays_pending_review():
+    from app.services.evidence_envelope import compute_verification
+    result = compute_verification([GOV, MEDIA], lang="en")
+    assert result["label"] == "Source format checked, pending review."
+    assert result["usable_as_conclusion"] is False
+
+
 def test_policy_official_plus_independent_is_verified():
     assert verify_policy_claim([GOV, MEDIA])[0] == "verified"
 
