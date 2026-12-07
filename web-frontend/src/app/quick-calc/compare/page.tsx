@@ -5,63 +5,29 @@ import { useRouter } from 'next/navigation';
 import {
     ArrowLeft,
     Zap,
-    Wind,
-    Battery,
-    CheckCircle2,
-    TrendingUp,
     Download,
     Share2,
-    MessageSquare,
     Sparkles,
-    ArrowRight
 } from 'lucide-react';
 import LocationHeader from '@/components/quick-calc/LocationHeader';
 import { cn } from '@/lib/utils';
+import { NO_SAVED_RETURNS } from '@/lib/saved-returns';
 
 export default function ComparePage() {
     const router = useRouter();
 
-    const comparisonData = [
-        {
-            id: 'solar',
-            title: '光伏发电',
-            icon: Zap,
-            type: '工商业屋顶',
-            investment: '200 万',
-            irr: '18.5%',
-            payback: '5.3 年',
-            annualIncome: '34 万',
-            total25: '850 万',
-            score: 5,
-            color: 'solar'
-        },
-        {
-            id: 'wind',
-            title: '风力发电',
-            icon: Wind,
-            type: '分布式风电',
-            investment: '2500 万',
-            irr: '15.2%',
-            payback: '6.5 年',
-            annualIncome: '380 万',
-            total20: '3.2 亿',
-            score: 3,
-            color: 'wind'
-        },
-        {
-            id: 'storage',
-            title: '储能系统',
-            icon: Battery,
-            type: '工商业储能',
-            investment: '50 万',
-            irr: '23.5%',
-            payback: '4.2 年',
-            annualIncome: '42 万',
-            total15: '590 万',
-            score: 4,
-            color: 'storage'
-        }
-    ];
+    const comparisonData: {
+        id: string;
+        title: string;
+        icon: typeof Zap;
+        type: string;
+        investment: string;
+        irr: string;
+        payback: string;
+        annualIncome: string;
+        score: number;
+        color: string;
+    }[] = [];
 
     return (
         <div className="min-h-screen bg-slate-50 pt-20 pb-12 px-4">
@@ -90,7 +56,8 @@ export default function ComparePage() {
                     <p className="text-slate-500 text-lg">基于您当前所在区域的资源与政策环境深度对标</p>
                 </div>
 
-                <LocationHeader city="保定市" resourceLevel="光储组合最优" type="compare" />
+                <LocationHeader city="未选择" resourceLevel="未对比" type="compare" />
+                <p className="text-center text-slate-600 mb-8">{NO_SAVED_RETURNS}</p>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
                     {comparisonData.map((item) => (
@@ -177,60 +144,8 @@ export default function ComparePage() {
                             <span className="text-sm font-black uppercase tracking-[0.2em] text-green-400">AI 智能推荐方案</span>
                         </div>
 
-                        <h3 className="text-4xl md:text-5xl font-black mb-8 leading-tight">
-                            🏆 最佳方案：光伏 + 储能组合
-                        </h3>
-
-                        <div className="space-y-6 text-slate-400 text-lg leading-relaxed mb-12">
-                            <p>
-                                基于河北省保定市优秀的太阳能辐照数据（GHI 1620 kWh/m²）以及较大的峰谷价差（0.82 元/kWh），我们为您推荐<strong>光储一体化</strong>方案。
-                            </p>
-                            <ul className="space-y-4">
-                                <li className="flex gap-4">
-                                    <CheckCircle2 className="w-6 h-6 text-green-500 shrink-0 mt-1" />
-                                    <span><strong>资源最大化：</strong>你有闲置顶，光伏发电成本仅为 0.25 元/度。</span>
-                                </li>
-                                <li className="flex gap-4">
-                                    <CheckCircle2 className="w-6 h-6 text-green-500 shrink-0 mt-1" />
-                                    <span><strong>收益多样化：</strong>通过储能移峰填谷，不仅能省电费，还能提高光伏自用率。</span>
-                                </li>
-                                <li className="flex gap-4">
-                                    <CheckCircle2 className="w-6 h-6 text-green-500 shrink-0 mt-1" />
-                                    <span><strong>协同效应：</strong>综合 IRR 预计可提升至 22%，回收期缩短 1.2 年。</span>
-                                </li>
-                            </ul>
-                        </div>
-
-                        <div className="bg-white/5 border border-white/10 p-8 rounded-[32px] mb-12 backdrop-blur-sm">
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
-                                <div>
-                                    <div className="text-slate-500 text-xs font-black uppercase mb-2">组合建议</div>
-                                    <div className="text-2xl font-black text-white">500kW + 200kWh</div>
-                                </div>
-                                <div>
-                                    <div className="text-slate-500 text-xs font-black uppercase mb-2">总投资</div>
-                                    <div className="text-2xl font-black text-white">约 200 万</div>
-                                </div>
-                                <div>
-                                    <div className="text-slate-500 text-xs font-black uppercase mb-2">综合 IRR</div>
-                                    <div className="text-2xl font-black text-green-400">22% 🔥</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="flex flex-wrap gap-4">
-                            <button className="bg-green-500 text-white px-10 py-5 rounded-3xl font-black text-xl hover:bg-green-400 transition-all flex items-center gap-3 shadow-xl shadow-green-900/40 group">
-                                查看光储一体详细方案
-                                <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
-                            </button>
-                            <button
-                                onClick={() => router.push('/ai')}
-                                className="bg-slate-800 text-white border border-slate-700 px-10 py-5 rounded-3xl font-black text-xl hover:bg-slate-700 transition-all flex items-center gap-3"
-                            >
-                                <MessageSquare className="w-6 h-6" />
-                                咨询专家
-                            </button>
-                        </div>
+                        <h3 className="text-3xl font-black mb-6 leading-tight">没有可对比的方案</h3>
+                        <p className="text-slate-300 text-lg">{NO_SAVED_RETURNS}</p>
                     </div>
                 </div>
             </div>

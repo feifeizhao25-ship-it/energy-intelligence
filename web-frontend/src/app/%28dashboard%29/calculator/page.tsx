@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useRouter } from 'next/navigation';
+import { NO_SAVED_RETURNS, savedReturnRows } from '@/lib/saved-returns';
 import {
   Sun,
   Wind,
@@ -23,12 +24,12 @@ export default function CalculatorHomePage() {
     {
       id: 'solar',
       title: '分布式光伏',
-      description: '基于25年气象数据与NREL算法，精准预测收益与度电成本。',
+      description: '填写你自己的数据后再计算。这里不预填收益率。',
       icon: <Sun className="w-8 h-8 text-orange-400" />,
       color: 'from-orange-500/20 to-orange-400/5',
       borderColor: 'group-hover:border-orange-500/50',
       tag: '最受欢迎',
-      stats: { irr: '12%+', payback: '5.2年' },
+      stats: { irr: '—', payback: '未计算' },
       path: '/calculator/solar'
     },
     {
@@ -39,7 +40,7 @@ export default function CalculatorHomePage() {
       color: 'from-blue-500/20 to-blue-400/5',
       borderColor: 'group-hover:border-blue-500/50',
       tag: '高精度',
-      stats: { irr: '10%+', payback: '8.5年' },
+      stats: { irr: '—', payback: '未计算' },
       path: '/calculator/wind'
     },
     {
@@ -50,7 +51,7 @@ export default function CalculatorHomePage() {
       color: 'from-emerald-500/20 to-emerald-400/5',
       borderColor: 'group-hover:border-emerald-500/50',
       tag: '新趋势',
-      stats: { irr: '8.5%+', payback: '6.5年' },
+      stats: { irr: '—', payback: '未计算' },
       path: '/calculator/storage'
     }
   ];
@@ -170,11 +171,12 @@ export default function CalculatorHomePage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-700/30">
-                    {[
-                      { name: '河北保定分布式光伏 1MW', type: '光伏', irr: '18.5%', pb: '4.8年', date: '2024-01-05' },
-                      { name: '山东德州分散式风电 5MW', type: '风电', irr: '12.3%', pb: '7.2年', date: '2024-01-03' },
-                      { name: '江苏盐城储能电站 10MWh', type: '储能', irr: '9.2%', pb: '6.5年', date: '2024-01-01' }
-                    ].map((row, i) => (
+                    {savedReturnRows<{ name: string; type: string; irr: string; pb: string; date: string }>().length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-8 py-6 text-slate-300">{NO_SAVED_RETURNS}</td>
+                      </tr>
+                    ) : null}
+                    {savedReturnRows<{ name: string; type: string; irr: string; pb: string; date: string }>().map((row, i) => (
                       <tr key={i} className="hover:bg-white/[0.02] transition-colors">
                         <td className="px-8 py-6 font-medium text-white">{row.name}</td>
                         <td className="px-8 py-6 text-slate-400">{row.type}</td>
