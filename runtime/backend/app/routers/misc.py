@@ -4,11 +4,13 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.core.dependencies import get_current_user_id
 from app.core.market import request_market
 from app.core.subscription import ENTITLEMENTS
 from app.database import get_db
 from app.models.user import User
+from app.services.membership_gates import membership_gates
 from app.utils.response import success
 
 router = APIRouter()
@@ -83,4 +85,11 @@ async def list_billing_plans(request: Request):
         from app.services.market_localization import localize_plans
 
         plans = localize_plans(plans, load_registry())
-    return success(data={"plans": plans})
+    english = request_market(request) == "global"
+    gates = membership_gates(
+        settings.REFUND_SELF_SERVE,
+        settings.DEVELOPER_API_ENABLED,
+        settings.FAMILY_SEATS_ENABLED,
+        english=english,
+    )
+    return success(data={"plans": plans, "gates": gates})

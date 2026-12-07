@@ -134,6 +134,8 @@ class _PlanUsageScreenState extends State<PlanUsageScreen> {
           for (final item in items) _usageCard(context, item, resets),
           const SizedBox(height: 8),
           Text('如需调整套餐，请在网页端的会员页面操作。', style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant, height: 1.4)),
+          const SizedBox(height: 8),
+          Text('自助退款未开放。开发者接口未开放。家庭席位未开放，人数尚未配置。', key: const Key('membershipGates'), style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant, height: 1.4)),
         ],
       ),
     );
