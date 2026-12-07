@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile_voice/mobile_voice.dart';
 
 import '../../services/api_service.dart';
+import 'answer_text.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/photo_widgets.dart';
 import '../settings/plan_usage_screen.dart';
@@ -265,7 +266,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         if (m.grounding != null) _groundingBanner(context, m.grounding!),
         if (_expiredDates(m).isNotEmpty) _dateCheckBanner(context, _expiredDates(m), m.timeCheck?['today']),
         _speaker(m, index),
-        m.structured == null ? SelectableText(cleanAnswerText(m.text), style: const TextStyle(fontSize: 14, height: 1.5)) : _answer(context, m),
+        m.structured == null ? answerRichText(m.text) : _answer(context, m),
           ]),
         ),
       ),
@@ -427,7 +428,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           childrenPadding: const EdgeInsets.only(bottom: 8),
           initiallyExpanded: headline.isEmpty,
           title: Text('完整回答', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-          children: [Align(alignment: Alignment.centerLeft, child: SelectableText(cleanAnswerText(m.text), style: const TextStyle(fontSize: 14, height: 1.55)))],
+          children: [Align(alignment: Alignment.centerLeft, child: answerRichText(m.text))],
         ),
       ),
       _label(context, '依据'),
