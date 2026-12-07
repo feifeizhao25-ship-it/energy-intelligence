@@ -17,7 +17,7 @@ class CalmErrorCard extends StatelessWidget {
       appBar: AppBar(
         leading: IconButton(
           key: const Key('calm-error-back'),
-          tooltip: english ? 'Back' : '返回',
+          tooltip: english ? 'Back' : 'Back',
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.maybePop(context),
         ),
