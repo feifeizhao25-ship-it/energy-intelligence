@@ -37,9 +37,8 @@ const configs = {
       capacity_mw: 100,
       capex_per_w: 1.1,
       opex_per_kw_yr: 25,
-      electricity_price: 0.06,
-      ghi_annual: 1800,
-      capacity_factor: 24,
+      electricity_price: 60,
+      capacity_factor: 0.22,
       degradation_rate: 0.005,
       project_life: 25,
     },
@@ -80,7 +79,7 @@ export default function AuditedFinancePage({ kind }: { kind: Kind }) {
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-5 md:p-8">
       <div>
-        <p className="text-sm text-slate-500">Server-calculated · user assumptions</p>
+        <p className="text-sm text-slate-500">Server-calculated · user assumptions. Electricity price is USD per MWh. Capacity factor is a fraction from 0.10 to 0.35. NPV is USD. LCOE is USD per kWh.</p>
         <h1 className="text-3xl font-bold text-slate-950">{config.title}</h1>
       </div>
       <form onSubmit={submit} className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-6 md:grid-cols-2">
@@ -105,6 +104,7 @@ export default function AuditedFinancePage({ kind }: { kind: Kind }) {
       {result && (
         <section className="rounded-2xl border border-slate-200 bg-white p-6">
           <h2 className="mb-3 text-xl font-bold">Verified model response</h2>
+          <p className="mb-3 text-sm">IRR: {typeof result.irr === 'number' ? `${result.irr}%` : 'N/A'}. Payback: {typeof result.payback_years === 'number' ? `${result.payback_years} yr` : 'N/A'}.</p>
           <pre className="overflow-auto whitespace-pre-wrap text-sm">{JSON.stringify(result, null, 2)}</pre>
         </section>
       )}

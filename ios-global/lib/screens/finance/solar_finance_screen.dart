@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
+import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
-import 'dart:math';
 import '../../widgets/bar_chart.dart';
 import '../../widgets/reading_column.dart';
+import 'global_solar_finance.dart';
 
 class SolarFinanceScreen extends StatefulWidget {
-  const SolarFinanceScreen({super.key});
+  const SolarFinanceScreen({super.key, this.calculate, this.initialStep = 0});
+
+  /// Sends the engine body. Tests inject this. The screen does not compute IRR itself.
+  final Future<Map<String, dynamic>> Function(Map<String, dynamic> body)? calculate;
+  final int initialStep;
+
   @override
   State<SolarFinanceScreen> createState() => _SolarFinanceScreenState();
 }
 
 class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
-  int _currentStep = 0;
+  late int _currentStep = widget.initialStep;
   final _capacityCtrl = TextEditingController(text: '100');
   final _capexCtrl = TextEditingController(text: '1.2');
   final _opexCtrl = TextEditingController(text: '15');
@@ -22,8 +28,9 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
   final _interestCtrl = TextEditingController(text: '5');
   final _taxCtrl = TextEditingController(text: '25');
 
-  late Map<String, dynamic> _results;
-  bool _calculated = false;
+  SolarFinanceFigures? _figures;
+  String? _error;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -39,75 +46,75 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
     super.dispose();
   }
 
-  double _calculateIRR(List<double> cashflows) {
-    double rate = 0.1;
-    for (int i = 0; i < 100; i++) {
-      double npv = 0;
-      double npvDeriv = 0;
-      for (int year = 0; year < cashflows.length; year++) {
-        npv += cashflows[year] / pow(1 + rate, year);
-        if (year > 0) {
-          npvDeriv -= year * cashflows[year] / pow(1 + rate, year + 1);
-        }
-      }
-      if (npvDeriv == 0) break;
-      final newRate = rate - npv / npvDeriv;
-      if ((newRate - rate).abs() < 1e-6) return newRate * 100;
-      rate = newRate;
-    }
-    return rate * 100;
+  double? _read(TextEditingController controller) => double.tryParse(controller.text.trim());
+
+  Future<Map<String, dynamic>> _post(Map<String, dynamic> body) {
+    return ApiService.calcSolarFinance(
+      capacityMw: (body['capacity_mw'] as num).toDouble(),
+      capexPerW: (body['capex_per_w'] as num).toDouble(),
+      opexPerKwYr: (body['opex_per_kw_yr'] as num).toDouble(),
+      electricityPrice: (body['electricity_price'] as num).toDouble(),
+      itcRate: (body['itc_rate'] as num).toDouble(),
+      debtRatio: (body['debt_ratio'] as num).toDouble(),
+      interestRate: (body['interest_rate'] as num).toDouble(),
+      taxRate: (body['tax_rate'] as num).toDouble(),
+      projectLife: body['project_life'] as int,
+      currency: body['currency'] as String,
+      electricityPriceUnit: body['electricity_price_unit'] as String,
+    );
   }
 
-  void _calculate() {
-    final capacity = double.tryParse(_capacityCtrl.text) ?? 100;
-    final capex = double.tryParse(_capexCtrl.text) ?? 1.2;
-    final opex = double.tryParse(_opexCtrl.text) ?? 15;
-    final price = double.tryParse(_priceCtrl.text) ?? 80;
-    final itc = double.tryParse(_itcCtrl.text) ?? 30;
-    final debtRatio = double.tryParse(_debtCtrl.text) ?? 60;
-    final interestRate = double.tryParse(_interestCtrl.text) ?? 5;
-    final taxRate = double.tryParse(_taxCtrl.text) ?? 25;
-
-    final initialCost = capacity * capex * 1e6;
-    final annualGeneration = capacity * 1500;
-    final annualRevenue = annualGeneration * 1000 * price / 1e6;
-    final annualOpex = capacity * opex * 1e3 / 1e6;
-    final equityRatio = 1 - debtRatio / 100;
-    final debtCost = initialCost * (debtRatio / 100);
-    final equityCost = initialCost * equityRatio;
-
-    final List<double> cashflows = [-equityCost];
-    for (int year = 1; year <= 25; year++) {
-      double cf = annualRevenue - annualOpex;
-      if (year <= 5) cf *= (1 - itc / 100);
-      cf -= (debtCost / 25) * (interestRate / 100);
-      cf *= (1 - taxRate / 100);
-      if (year == 25) cf += capacity * capex * 0.5 * 1e6 / 1e6;
-      cashflows.add(cf);
+  Future<void> _calculate() async {
+    final capacity = _read(_capacityCtrl);
+    final capex = _read(_capexCtrl);
+    final opex = _read(_opexCtrl);
+    final price = _read(_priceCtrl);
+    final itc = _read(_itcCtrl);
+    final debtRatio = _read(_debtCtrl);
+    final interestRate = _read(_interestCtrl);
+    final taxRate = _read(_taxCtrl);
+    if (capacity == null || capex == null || opex == null || price == null ||
+        itc == null || debtRatio == null || interestRate == null || taxRate == null ||
+        capacity <= 0 || capex <= 0 || opex <= 0 || price <= 0) {
+      setState(() => _error = 'Enter capacity, cost and price as positive numbers.');
+      return;
     }
-
-    double npv = 0;
-    for (int year = 0; year < cashflows.length; year++) {
-      npv += cashflows[year] / pow(1.08, year);
-    }
-
-    final irr = _calculateIRR(cashflows);
-    final lcoe =
-        (initialCost + (annualOpex * 25)) /
-        (annualGeneration * 1000 * 25) *
-        1e6;
-    final payback = initialCost * equityRatio / (annualRevenue * 0.6);
-
+    final body = globalSolarFinanceBody(
+      capacityMw: capacity,
+      capexUsdPerW: capex,
+      opexUsdPerKwYear: opex,
+      priceUsdPerMwh: price,
+      itcPercent: itc,
+      debtPercent: debtRatio,
+      interestPercent: interestRate,
+      taxPercent: taxRate,
+    );
     setState(() {
-      _results = {
-        'irr': irr.toStringAsFixed(1),
-        'npv': npv.toStringAsFixed(1),
-        'lcoe': (lcoe / 1e6).toStringAsFixed(3),
-        'payback': payback.toStringAsFixed(1),
-        'cashflows': cashflows,
-      };
-      _calculated = true;
+      _busy = true;
+      _error = null;
     });
+    try {
+      final response = await (widget.calculate ?? _post)(body);
+      if (!mounted) return;
+      setState(() {
+        _figures = solarFinanceFigures(response);
+        _busy = false;
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _figures = null;
+        _error = error.message;
+        _busy = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _figures = null;
+        _error = 'The finance service did not return a model. No local estimate was used.';
+        _busy = false;
+      });
+    }
   }
 
   @override
@@ -126,9 +133,11 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
           children: [
             Stepper(
               currentStep: _currentStep,
-              onStepContinue: _currentStep < 3
+              onStepContinue: _busy
+                  ? null
+                  : _currentStep < 3
                   ? () => setState(() => _currentStep++)
-                  : _calculate,
+                  : () { _calculate(); },
               onStepCancel: _currentStep > 0
                   ? () => setState(() => _currentStep--)
                   : null,
@@ -138,9 +147,10 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
                   child: Row(
                     children: [
                       ElevatedButton(
+                        key: Key(details.stepIndex == 3 ? 'solarFinanceCalculate' : 'solarFinanceContinue${details.stepIndex}'),
                         onPressed: details.onStepContinue,
                         child: Text(
-                          _currentStep == 3 ? 'Calculate' : 'Continue',
+                          _busy ? 'Calculating' : _currentStep == 3 ? 'Calculate' : 'Continue',
                         ),
                       ),
                       if (details.onStepCancel != null) ...[
@@ -263,79 +273,68 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
                 Step(
                   title: const Text('Review Results'),
                   isActive: _currentStep >= 3,
-                  content: _calculated
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  content: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Text(_error!, key: const Key('solarFinanceError')),
+                        ),
+                      if (_figures != null) ...[
+                        Row(
                           children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _ResultCard(
-                                    label: 'IRR',
-                                    value: '${_results['irr']}%',
-                                    color: const Color(0xFF34D399),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _ResultCard(
-                                    label: 'NPV',
-                                    value: '\$${_results['npv']}M',
-                                    color: const Color(0xFF60A5FA),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _ResultCard(
-                                    label: 'LCOE',
-                                    value: '\$${_results['lcoe']}/kWh',
-                                    color: const Color(0xFFFCD34D),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _ResultCard(
-                                    label: 'Payback',
-                                    value: '${_results['payback']} yr',
-                                    color: const Color(0xFFF87171),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 20),
-                            const Text(
-                              '25-Year Cashflow',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
+                            Expanded(
+                              child: _ResultCard(
+                                label: 'IRR',
+                                value: _figures!.irr,
+                                color: const Color(0xFF34D399),
                               ),
                             ),
-                            const SizedBox(height: 12),
-                            Container(
-                              decoration: BoxDecoration(
-                                color: context.eiCard,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: context.eiLine,
-                                ),
-                              ),
-                              padding: const EdgeInsets.all(16),
-                              child: BarChart(
-                                data: List.generate(
-                                  _results['cashflows'].length,
-                                  (i) => (_results['cashflows'][i] as num)
-                                      .toDouble(),
-                                ),
-                                title: '25-Year Cashflow (Equity, \$M)',
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _ResultCard(
+                                label: 'NPV',
+                                value: _figures!.npv,
+                                color: const Color(0xFF60A5FA),
                               ),
                             ),
                           ],
-                        )
-                      : const SizedBox(),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _ResultCard(
+                                label: 'LCOE',
+                                value: _figures!.lcoe,
+                                color: const Color(0xFFFCD34D),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _ResultCard(
+                                label: 'Payback',
+                                value: _figures!.payback,
+                                color: const Color(0xFFF87171),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'Equity cash flow (million USD)',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 12),
+                        BarChart(
+                          data: _figures!.cashflowMillions,
+                          labels: _figures!.yearLabels,
+                          title: 'Equity cash flow (million USD)',
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ],
             ),
