@@ -12,11 +12,12 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
-import { Button, Card, Badge, KPIRibbon, SegmentedControl, Progress } from '@energy-intelligence/ui-web';
+import { Button, Card, Badge, KPIRibbon, Progress } from '@energy-intelligence/ui-web';
 import { cn } from '@energy-intelligence/ui-web';
 import GlobalShell from '../components/GlobalShell';
 import conflict from '../lib/policy/us-48e-45y-conflict.json';
 import { trackLandingViewed } from '../lib/analytics';
+import { DASHBOARD_KPIS, MARKET_NOT_CONNECTED } from '../lib/market/not-connected';
 
 // ── Types ──────────────────────────────────────────────
 
@@ -31,30 +32,9 @@ interface ProjectItem {
   updated: string;
 }
 
-interface MarketPrice {
-  iso: string;
-  lmp: number;        // $/MWh
-  change: number;     // % change
-  ppa: number;        // $/MWh PPA price
-}
-
 // ── Mock Data ──────────────────────────────────────────
 
-const KPI_ITEMS = [
-  { label: 'Total Capacity', value: '—', unit: 'MW', trend: { value: 4.2, positive: true }, color: 'var(--color-brand-500)' },
-  { label: 'Avg IRR', value: '—', unit: '%', trend: { value: 1.8, positive: true }, color: 'var(--color-success)' },
-  { label: 'Projects', value: '0', unit: '', trend: { value: 2.7, positive: true }, color: 'var(--color-info)' },
-  { label: 'CO₂ Avoided', value: '—', unit: 'M tons', trend: { value: 5.1, positive: true }, color: '#146c3e' },
-];
-
 const RECENT_PROJECTS: ProjectItem[] = [];
-
-const MARKET_DATA: Record<string, MarketPrice> = {
-  ERCOT: { iso: 'ERCOT', lmp: 38.50, change: 3.2,  ppa: 45.00 },
-  CAISO: { iso: 'CAISO', lmp: 52.25, change: -1.8, ppa: 58.50 },
-  PJM:   { iso: 'PJM',   lmp: 41.00, change: 0.9,  ppa: 48.00 },
-  SPP:   { iso: 'SPP',   lmp: 29.75, change: 5.4,  ppa: 35.50 },
-};
 
 // ── Sub-components ─────────────────────────────────────
 
@@ -93,15 +73,12 @@ const MiniLinePlaceholder: React.FC<{ label: string; value: string; trend: strin
 // ── Main Page ──────────────────────────────────────────
 
 const DashboardPage: React.FC = () => {
-  const [activeISO, setActiveISO] = useState<string>('ERCOT');
   const [todayLabel, setTodayLabel] = useState('');
 
   useEffect(() => {
     trackLandingViewed();
     setTodayLabel(new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }));
   }, []);
-  const market = MARKET_DATA[activeISO];
-
   const projectRows = useMemo(() => RECENT_PROJECTS, []);
 
   return (
@@ -131,7 +108,7 @@ const DashboardPage: React.FC = () => {
         </header>
 
         {/* ── KPI Ribbon ── */}
-        <KPIRibbon items={KPI_ITEMS} className="grid-cols-2 lg:grid-cols-4" />
+        <KPIRibbon items={[...DASHBOARD_KPIS]} className="grid-cols-2 lg:grid-cols-4" />
 
         {/* ── Main Grid: 2fr / 1fr ── */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -211,79 +188,10 @@ const DashboardPage: React.FC = () => {
           <div className="col-span-1 space-y-6">
 
             {/* ── Market Card: PPA + LMP ── */}
-            <Card
-              title="Market Prices"
-              extra={
-                <SegmentedControl
-                  options={[
-                    { label: 'ERCOT', value: 'ERCOT' },
-                    { label: 'CAISO', value: 'CAISO' },
-                    { label: 'PJM',   value: 'PJM'   },
-                    { label: 'SPP',   value: 'SPP'   },
-                  ]}
-                  value={activeISO}
-                  onChange={setActiveISO}
-                />
-              }
-            >
-              <div className="space-y-4">
-                {/* LMP */}
-                <div className="flex items-end justify-between">
-                  <div>
-                    <div className="text-[12px] text-[var(--text-secondary)] mb-1">LMP (Real-Time)</div>
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-[28px] font-bold font-mono text-[var(--text-primary)]">
-                        —
-                      </span>
-                      <span className="text-[13px] text-[var(--text-tertiary)]">/MWh</span>
-                    </div>
-                  </div>
-                  <div className={cn(
-                    'flex items-center gap-1 text-[13px] font-medium px-2 py-1 rounded-[var(--radius-sm)]',
-                    market.change >= 0
-                      ? 'text-[var(--color-success)] bg-[#E6F7EF]'
-                      : 'text-[var(--color-danger)] bg-[#FCE8E8]'
-                  )}>
-                    {market.change >= 0 ? '↑' : '↓'} {Math.abs(market.change)}%
-                  </div>
-                </div>
-
-                {/* PPA */}
-                <div className="pt-3 border-t border-[var(--border-default)]">
-                  <div className="flex items-end justify-between">
-                    <div>
-                      <div className="text-[12px] text-[var(--text-secondary)] mb-1">PPA Price</div>
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-[22px] font-semibold font-mono text-[var(--text-primary)]">
-                          —
-                        </span>
-                        <span className="text-[12px] text-[var(--text-tertiary)]">/MWh</span>
-                      </div>
-                    </div>
-                    <Badge color="info">Solar PPA</Badge>
-                  </div>
-                </div>
-
-                {/* Sparkline placeholder */}
-                <div className="pt-2">
-                  <div className="flex items-end gap-0.5 h-10">
-                    {Array.from({ length: 24 }).map((_, i) => {
-                      const h = 30 + Math.sin(i * 0.5) * 20 + Math.random() * 15;
-                      return (
-                        <div
-                          key={i}
-                          className="flex-1 bg-[var(--color-brand-400)] rounded-[1px] opacity-60"
-                          style={{ height: `${h}%` }}
-                        />
-                      );
-                    })}
-                  </div>
-                  <div className="flex justify-between mt-1">
-                    <span className="text-[10px] text-[var(--text-tertiary)]">24h</span>
-                    <span className="text-[10px] text-[var(--text-tertiary)]">Now</span>
-                  </div>
-                </div>
-              </div>
+            <Card title="Market Prices">
+              <p data-testid="market-not-connected" className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
+                {MARKET_NOT_CONNECTED}
+              </p>
             </Card>
 
             {/* ── Incentive Tracker: sources, no winner ── */}
