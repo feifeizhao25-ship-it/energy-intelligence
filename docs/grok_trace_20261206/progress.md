@@ -46,12 +46,20 @@
 | [#304](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/304) | 政策可以按已有地区筛选 | `f5a93349` | 基于 #292。不编造政策。 |
 | [#305](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/305) | EnergyIQ 默认改用 DeepSeek | `eec66f26` | 2026-12-07 拍板。模型 deepseek-chat。密钥 DEEPSEEK_API_KEY。回答英文。 |
 | [#306](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/306) | EnergyIQ 默认使用 OpenStreetMap | `5056f3c0` | 基于 #292。可配置瓦片。署名保留。评估页可点选。 |
+| [#307](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/307) | EnergyIQ 光伏财务改走后端 | `9c66ed25` | 不再本地估算。单位按标注送入引擎。IRR 无解显示 N/A。 |
+| [#308](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/308) | EnergyIQ 断网注册提示 | `89d42d96` | 检查网络和移动数据权限。 |
+| [#309](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/309) | EnergyIQ 模型不可用返回明确状态 | `4bf095e4` | 503，status=model_unavailable。不把缺资料当成回答。 |
+| [#310](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/310) | EnergyIQ 无湍流数据时显示 N/A | `5860d8a0` | 不再显示 0.0%。 |
+| [#311](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/311) | Open-Meteo 失败改为 503 | `cad5b442` | 重试一次。仍然失败则英文说明暂时不可用。 |
+| [#312](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/312) | EnergyIQ 鉴权失败改为英文 | `7afb4925` | 国内版进程仍是中文。 |
+| [#313](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/313) | EnergyIQ 应用内品牌 | `29e8e2cf` | 看得见的名字改为 EnergyIQ。 |
+| [#314](https://github.com/feifeizhao25-ship-it/energy-intelligence/pull/314) | EnergyIQ 登录后仪表盘不再显示返回 | `8db82010` | 登录和注册成功后清空导航栈。 |
 
 #271 追加提交 `0b8f3fb2`，#272 `fd9665c4`，#273 `9dd0d4e5` 后因覆盖率门禁失败又追加 `c1412477`，#274 `3e835ae9`，#275 `44b6b8ae`。除 `c1412477` 外都是拣入 #276 的依赖修复。
 
 CI 抽样（2026-12-06）：#271–#282 里只有 #273 的 Coverage Gate 失败，原因是同义词把「火星光伏」这类问题的覆盖率抬过 0.42。`c1412477` 改为同义词只加分，覆盖率仍按问句原词，并跑过库外问题与同义词测试。#279–#282 当时还没有检查记录。其余失败数为 0，多数仍在排队。
 
-地图五项：#300 项目和电站分布，#301 区域着色，#303 资源图层，#304 政策按地区，#302 项目详情位置图。国际版地图是 #306。EnergyIQ 默认 DeepSeek 是 #305。真机其余缺陷（国际版本地财务、断网注册、模型不可用、湍流、Open-Meteo、键盘、鉴权语言、品牌名、根页面返回箭头）还没有单独 PR。#295 已覆盖国际版冷启动令牌。
+地图五项：#300 项目和电站分布，#301 区域着色，#303 资源图层，#304 政策按地区，#302 项目详情位置图（测试修复 `6ba87d60`）。国际版地图是 #306。EnergyIQ 默认 DeepSeek 是 #305。真机缺陷：财务 #307，断网注册 #308，模型不可用 #309，湍流 #310，Open-Meteo #311，鉴权语言 #312，品牌 #313，根页面返回 #314。键盘完成是 #297。冷启动令牌是 #295。本轮没有再单独等 CI。
 
 P3 其余：用户功能见 #284、#285。AI 见 #286 与 #289，会员见 #287 与 #290，内容库见 #288 与 #291。真人验收、WCAG 认证、分发账号数量只列出。语言、安全、平台、语音还没改。
 
@@ -68,7 +76,7 @@ CI 再抽样：#273、#283 当时检查都在排队，没有失败项。#273 的
 - EnergyIQ 网页以 web-global 还是 runtime/web-int 为准
 - 审图号 `MAP_APPROVAL_NO`、腾讯地图配额
 - 国内所得税率 `FINANCE_CN_TAX_RATE`（空则按 0 计算并注明待拍板，不套用美国默认税率）
-- 国际模型与语音供应商、日成本上限金额
+- 国际对话默认已拍板为 DeepSeek（2026-12-07）。语音供应商和日成本上限金额仍待拍板
 - 31 省代理购电价、分时时段、136 号文省级方案（未核实的不预填，本轮不编造）
 
 ## 逐条
