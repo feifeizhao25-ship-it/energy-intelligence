@@ -53,3 +53,5 @@ runtime/backend/data/improvement/proposals.jsonl
 runtime/backend/data/improvement/latest_metrics.json
 *.tsbuildinfo
 **/android/build/
+
+runtime/backend/generated_reports/

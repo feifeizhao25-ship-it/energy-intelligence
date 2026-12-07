@@ -155,12 +155,15 @@ const AIAnalystPage: React.FC = () => {
       void trackEvent('analysis_completed', {
         question_chars: question.length,
       });
-    } catch {
+    } catch (error) {
+      const modelDown = error instanceof Error && error.message.includes('model is not available');
       setMessages((prev) => [
         ...prev,
         {
           role: 'system',
-          text: 'The AI analyst service could not be reached, so this question has no answer yet. Please try again later.',
+          text: modelDown
+            ? error.message
+            : 'The AI analyst service could not be reached, so this question has no answer yet. Please try again later.',
         },
       ]);
     } finally {
