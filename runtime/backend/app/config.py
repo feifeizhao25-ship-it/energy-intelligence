@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     DEBUG: bool = Field(default=False)
     VERSION: str = "2.0.0"
     APP_NAME: str = "新能源智库"
+    # 自助退款、开发者接口、家庭席位。默认关闭，不写人数或金额。
+    REFUND_SELF_SERVE: str = "0"
+    DEVELOPER_API_ENABLED: str = "0"
+    FAMILY_SEATS_ENABLED: str = "0"
     
     @property
     def app_name(self) -> str:
