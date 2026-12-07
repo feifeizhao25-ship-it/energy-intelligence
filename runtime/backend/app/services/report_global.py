@@ -267,7 +267,7 @@ def build_report(data: Dict[str, Any], report_type: str, template, metrics: Dict
                 "This file was produced by software from those inputs and sources. It is not a signed human review and it does not name a reviewer.")]
     return {
         "title": _en(title) or template.name_en,
-        "cover": [("Report", template.name_en), ("Project", name), ("Capacity", f"{_num(cap, 1)} MW"), ("Location", _location(data)),
+        "cover": [("Product", "EnergyIQ"), ("Report", template.name_en), ("Project", name), ("Capacity", f"{_num(cap, 1)} MW"), ("Location", _location(data)),
                   ("Date", datetime.now().strftime("%d %B %Y")), ("Confidentiality", confidential.replace("_", " ").title())],
         "blocks": S,
     }
@@ -419,7 +419,7 @@ def render_pdf(model: Dict[str, Any]) -> bytes:
         canvas.restoreState()
 
     buf = io.BytesIO()
-    doc = sup.ReportDocTemplate(buf, pagesize=letter, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=2.2 * cm, bottomMargin=2 * cm, title=model["title"])
+    doc = sup.ReportDocTemplate(buf, pagesize=letter, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=2.2 * cm, bottomMargin=2 * cm, title=model["title"], author="EnergyIQ")
     doc.multiBuild(story, onFirstPage=on_page, onLaterPages=on_page)
     return buf.getvalue()
 
@@ -432,6 +432,8 @@ def render_docx(model: Dict[str, Any]) -> bytes:
     from docx.shared import Pt, RGBColor
 
     doc = Document()
+    doc.core_properties.author = "EnergyIQ"
+    doc.core_properties.title = model["title"]
     doc.styles["Normal"].font.name = "Calibri"
     doc.styles["Normal"].font.size = Pt(10.5)
     for lvl, size in ((1, 17), (2, 13)):
