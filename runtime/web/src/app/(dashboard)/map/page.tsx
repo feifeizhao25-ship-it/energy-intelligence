@@ -3,6 +3,7 @@ import ResourceMapClient from '@/components/map/ResourceMapClient';
 import VectorLayerPanel from '@/components/map/VectorLayerPanel';
 import MapExplanation from '@/components/map/MapExplanation';
 import { ProvinceBlockChart } from '@/components/map/ProvinceBlockChart';
+import { ResourceLayerSwitch } from '@/components/map/ResourceLayerSwitch';
 import { PageHeader } from '@/components/ui/design-system';
 
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ export default function Page() {
         <div className="order-1 min-w-0 md:order-2">
             <div className="min-w-0 overflow-hidden rounded-2xl border border-[var(--line)]"><ResourceMapClient /></div>
         </div>
-        <div className="order-3 ei-panel"><ProvinceBlockChart /></div>
+        <div className="order-3 ei-panel"><ResourceLayerSwitch /></div>
+        <div className="order-4 ei-panel"><ProvinceBlockChart /></div>
     </div>;
 }

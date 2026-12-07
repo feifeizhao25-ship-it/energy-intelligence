@@ -142,7 +142,17 @@ class MapScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Map')),
       body: Padding(
         padding: const EdgeInsets.all(16),
-        child: InteractiveMap(tileBuilder: tileBuilder),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Irradiance and wind layers are not configured for this edition.',
+              key: Key('resourceLayerNote'),
+            ),
+            const SizedBox(height: 8),
+            InteractiveMap(tileBuilder: tileBuilder),
+          ],
+        ),
       ),
     );
   }
