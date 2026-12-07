@@ -3,8 +3,16 @@ import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../widgets/bar_chart.dart';
 
+/// Missing turbulence is N/A. A missing key must not become 0.0%.
+String turbulenceLabel(Object? raw) {
+  if (raw is! num) return 'N/A';
+  return '${(raw.toDouble() * 100).toStringAsFixed(1)}%';
+}
+
 class WindResourceScreen extends StatefulWidget {
-  const WindResourceScreen({super.key});
+  const WindResourceScreen({super.key, this.assess});
+
+  final Future<Map<String, dynamic>> Function(double lat, double lng)? assess;
   @override
   State<WindResourceScreen> createState() => _WindResourceScreenState();
 }
@@ -41,7 +49,7 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
       _result = null;
     });
     try {
-      final result = await ApiService.getWindResource(lat, lng);
+      final result = await (widget.assess ?? ApiService.getWindResource)(lat, lng);
       if (mounted) setState(() => _result = result);
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -146,8 +154,7 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
               _WindMetric('Weibull k', _number('weibull_k').toStringAsFixed(2)),
               _WindMetric(
                 'Turbulence',
-                (_number('turbulence_intensity') * 100).toStringAsFixed(1) +
-                    '%',
+                turbulenceLabel(_result?['turbulence_intensity']),
               ),
             ],
           ),
