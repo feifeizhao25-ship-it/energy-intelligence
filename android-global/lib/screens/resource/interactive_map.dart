@@ -142,7 +142,17 @@ class MapScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Map')),
       body: Padding(
         padding: const EdgeInsets.all(16),
-        child: InteractiveMap(tileBuilder: tileBuilder),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Regional boundaries are not configured. This edition does not color regions from an unverified outline.',
+              key: Key('regionShadeNote'),
+            ),
+            const SizedBox(height: 8),
+            InteractiveMap(tileBuilder: tileBuilder),
+          ],
+        ),
       ),
     );
   }
