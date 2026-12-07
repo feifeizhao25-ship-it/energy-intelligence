@@ -89,14 +89,20 @@ async def search_papers(
     source = 'arxiv'
     notice = None
     if not papers:
-        from app.api.v1.research_new import search_domestic_corpus
-        domestic = search_domestic_corpus(q)
-        if domestic:
-            papers = domestic
-            source = 'domestic-cache'
-        elif not overseas_live_allowed():
-            source = 'domestic-cache'
-            notice = '未配置国内学术源/未开启境外'
+        from app.config import settings
+        edition = (settings.APP_EDITION or "").lower()
+        if edition == "cn":
+            from app.api.v1.research_new import search_domestic_corpus
+            domestic = search_domestic_corpus(q)
+            if domestic:
+                papers = domestic
+                source = 'domestic-cache'
+            elif not overseas_live_allowed():
+                source = 'domestic-cache'
+                notice = '未配置国内学术源/未开启境外'
+        else:
+            source = 'none'
+            notice = 'No literature record was returned. Nothing was added in its place.'
     if year_from:
         papers = [p for p in papers if p['year'] >= year_from]
     if year_to:
