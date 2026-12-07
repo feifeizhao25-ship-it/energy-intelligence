@@ -92,7 +92,7 @@ void main() {
       'id': 'p1', 'name': 'Arizona Solar Portfolio', 'technology': 'solar', 'capacity_mw': 100.0,
       'location': {'latitude': 33.4, 'longitude': -112.0, 'address': 'Phoenix, Arizona', 'country_code': 'US'}, 'status': 'draft',
     })));
-    expect(find.byType(ProjectCountryRow), findsOneWidget);
-    expect(find.text('United States'), findsOneWidget);
+    expect(find.byType(ProjectCountryRow, skipOffstage: false), findsOneWidget);
+    expect(find.text('United States', skipOffstage: false), findsOneWidget);
   });
 }

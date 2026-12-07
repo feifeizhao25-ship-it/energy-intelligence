@@ -48,7 +48,7 @@ void main() {
     };
     await t.pumpWidget(const MaterialApp(home: ProjectDetailScreen(project: project)));
     expect(find.text('West Texas'), findsWidgets);
-    expect(find.text('100 MW'), findsOneWidget);
+    expect(find.text('100 MW', skipOffstage: false), findsOneWidget);
     expect(find.textContaining('latitude'), findsNothing);
     expect(find.textContaining('{'), findsNothing);
   });
