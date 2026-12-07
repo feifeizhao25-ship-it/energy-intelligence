@@ -134,6 +134,8 @@ class _PlanUsageScreenState extends State<PlanUsageScreen> {
           for (final item in items) _usageCard(context, item, resets),
           const SizedBox(height: 8),
           Text('To change your plan, use the Pricing page on the website.', style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant, height: 1.4)),
+          const SizedBox(height: 8),
+          Text('Self-serve refunds are not open. The developer API is not open. Family seats are not open, and the seat count is not configured.', key: const Key('membershipGates'), style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant, height: 1.4)),
         ],
       ),
     );
