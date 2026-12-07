@@ -24,7 +24,7 @@ bool answerIsModelGenerated(Map<String, dynamic>? metadata) {
 /// Anything other than an explicit human review stays pending. "Verified" is not a status we show.
 String sourceReviewLabel(Object? raw) {
   final value = '${raw ?? ''}'.trim();
-  if (value == 'Reviewed' || value == '已审核') return value;
+  if (value == 'Reviewed') return value;
   return 'Pending review';
 }
 

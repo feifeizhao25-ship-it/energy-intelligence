@@ -6,7 +6,7 @@ void main() {
   test('blank and machine extracts stay pending', () {
     expect(sourceReviewLabel(null), 'Pending review');
     expect(sourceReviewLabel('auto_extracted'), 'Pending review');
-    expect(sourceReviewLabel('已核验'), 'Pending review');
+    expect(sourceReviewLabel('not-reviewed'), 'Pending review');
     expect(sourceReviewLabel('Reviewed'), 'Reviewed');
   });
 

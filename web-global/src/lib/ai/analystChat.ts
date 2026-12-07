@@ -164,7 +164,7 @@ export const MODEL_GENERATED_LABEL = 'Model-generated. Check the sources yoursel
 
 export function sourceReviewLabel(status: string | null | undefined): string {
   const value = (status || '').trim();
-  if (value === 'Reviewed' || value === '已审核') return 'Reviewed';
+  if (value === 'Reviewed') return 'Reviewed';
   return 'Pending review';
 }
 

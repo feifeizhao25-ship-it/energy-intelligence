@@ -17,7 +17,7 @@ describe('international analyst chat contract', () => {
   it('leaves unreviewed sources pending and does not call them verified', () => {
     expect(sourceReviewLabel(null)).toBe('Pending review');
     expect(sourceReviewLabel('auto_extracted')).toBe('Pending review');
-    expect(sourceReviewLabel('已核验')).toBe('Pending review');
+    expect(sourceReviewLabel('not-reviewed')).toBe('Pending review');
     expect(sourceReviewLabel('Reviewed')).toBe('Reviewed');
   });
 
