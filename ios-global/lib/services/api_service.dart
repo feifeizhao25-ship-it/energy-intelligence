@@ -185,6 +185,8 @@ class ApiService {
     double? interestRate,
     double? taxRate,
     int projectLife = 25,
+    String currency = 'USD',
+    String? electricityPriceUnit,
     // Legacy map-style support
     Map<String, dynamic>? legacyParams,
   }) async {
@@ -255,6 +257,8 @@ class ApiService {
         if (interestRate != null) 'interest_rate': interestRate,
         if (taxRate != null) 'tax_rate': taxRate,
         'project_life': projectLife,
+        'currency': currency,
+        if (electricityPriceUnit != null) 'electricity_price_unit': electricityPriceUnit,
       },
     );
   }

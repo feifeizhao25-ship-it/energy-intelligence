@@ -155,22 +155,24 @@ class _BarChartPainter extends CustomPainter {
         barPaint,
       );
 
-      final valueTextPainter = TextPainter(
-        text: TextSpan(
-          text: value.toStringAsFixed(0),
-          style: TextStyle(
-            color: Color(0xFF475569),
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
+      if (values.length <= 12) {
+        final valueTextPainter = TextPainter(
+          text: TextSpan(
+            text: value.toStringAsFixed(0),
+            style: TextStyle(
+              color: Color(0xFF475569),
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+            ),
           ),
-        ),
-        textDirection: TextDirection.ltr,
-      );
-      valueTextPainter.layout();
-      valueTextPainter.paint(
-        canvas,
-        Offset(x + barWidth / 2 - valueTextPainter.width / 2, y - 18),
-      );
+          textDirection: TextDirection.ltr,
+        );
+        valueTextPainter.layout();
+        valueTextPainter.paint(
+          canvas,
+          Offset(x + barWidth / 2 - valueTextPainter.width / 2, y - 18),
+        );
+      }
     }
 
     for (int i = 0; i < labels.length; i++) {
