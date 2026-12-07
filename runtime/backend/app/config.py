@@ -289,6 +289,10 @@ class Settings(BaseSettings):
     OPENROUTER_MODEL_QUALITY: str = "deepseek/deepseek-v3.2"
     OPENROUTER_CIRCUIT_FAILURES: int = 3
     OPENROUTER_CIRCUIT_COOLDOWN_SECONDS: int = 60
+    # EnergyIQ 默认走 DeepSeek 的 OpenAI 兼容接口。可改为 openrouter、openai 或 anthropic。
+    INTL_AI_PROVIDER: str = "deepseek"
+    INTL_DEEPSEEK_MODEL: str = "deepseek-chat"
+    INTL_OPENAI_MODEL: str = "gpt-4o"
     
     # 嵌入模型
     EMBEDDING_PROVIDER: str = "auto"

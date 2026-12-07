@@ -9,6 +9,8 @@ from app.config import settings
 
 @pytest.mark.asyncio
 async def test_chat_returns_model_token_and_latency_metadata(monkeypatch):
+    monkeypatch.setattr(settings, "INTL_AI_PROVIDER", "openai")
+    monkeypatch.setattr(settings, "OPENAI_API_KEY", "test-openai")
     assistant = AIAssistant()
     response = SimpleNamespace(
         model="deepseek/deepseek-v3.2",
@@ -27,7 +29,9 @@ async def test_chat_returns_model_token_and_latency_metadata(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_chat_rejects_empty_provider_response():
+async def test_chat_rejects_empty_provider_response(monkeypatch):
+    monkeypatch.setattr(settings, "INTL_AI_PROVIDER", "openai")
+    monkeypatch.setattr(settings, "OPENAI_API_KEY", "test-openai")
     assistant = AIAssistant()
     response = SimpleNamespace(
         model="test-model",
@@ -41,6 +45,7 @@ async def test_chat_rejects_empty_provider_response():
 
 @pytest.mark.asyncio
 async def test_openrouter_circuit_opens_after_consecutive_failures(monkeypatch):
+    monkeypatch.setattr(settings, "INTL_AI_PROVIDER", "openrouter")
     monkeypatch.setattr(settings, "OPENROUTER_API_KEY", "test-key")
     monkeypatch.setattr(settings, "OPENROUTER_CIRCUIT_FAILURES", 2)
     monkeypatch.setattr(settings, "OPENROUTER_CIRCUIT_COOLDOWN_SECONDS", 60)
@@ -59,6 +64,7 @@ async def test_openrouter_circuit_opens_after_consecutive_failures(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_stream_uses_same_openrouter_privacy_routing(monkeypatch):
+    monkeypatch.setattr(settings, "INTL_AI_PROVIDER", "openrouter")
     monkeypatch.setattr(settings, "OPENROUTER_API_KEY", "test-key")
     assistant = AIAssistant()
 

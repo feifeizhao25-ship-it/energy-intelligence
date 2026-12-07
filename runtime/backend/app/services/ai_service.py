@@ -33,6 +33,12 @@ class AIAssistant:
             self.cn_client = AsyncOpenAI(api_key=settings.GLM_API_KEY, base_url=settings.GLM_BASE_URL)
 
         cn_edition = (settings.APP_EDITION or "").lower() == "cn"
+        self.global_client = None
+        if settings.DEEPSEEK_API_KEY:
+            self.global_client = AsyncOpenAI(
+                api_key=settings.DEEPSEEK_API_KEY,
+                base_url=settings.DEEPSEEK_BASE_URL,
+            )
         if cn_edition:
             self.openai_client = None
             self.anthropic_client = None
@@ -53,20 +59,38 @@ class AIAssistant:
     def _normalize_market(market: str) -> str:
         return "global" if market == "global" else "cn"
 
+    @staticmethod
+    def _intl_provider_name() -> str:
+        name = (settings.INTL_AI_PROVIDER or "deepseek").strip().lower()
+        if name in {"deepseek", "openrouter", "openai", "anthropic"}:
+            return name
+        return "deepseek"
+
     def _provider(self, market: str):
         market = self._normalize_market(market)
         if market == "cn":
             if self.cn_client is None:
                 raise RuntimeError("CN AI provider is not configured")
             return self.cn_client, self.cn_provider, self.cn_model, None
-        if self.openai_client is None:
-            raise RuntimeError("Global AI provider is not configured")
-        if settings.OPENROUTER_API_KEY:
+        name = self._intl_provider_name()
+        if name == "openrouter":
+            if self.openai_client is None or not settings.OPENROUTER_API_KEY:
+                raise RuntimeError("Global AI provider is not configured")
             return self.openai_client, "openrouter", settings.OPENROUTER_MODEL_QUALITY, {
                 "models": [settings.OPENROUTER_MODEL_QUALITY, settings.OPENROUTER_MODEL_FAST, "google/gemini-2.5-flash"],
                 "provider": {"data_collection": "deny", "zdr": True, "require_parameters": True},
             }
-        return self.openai_client, "openai", "gpt-4o", None
+        if name == "openai":
+            if self.openai_client is None or not settings.OPENAI_API_KEY:
+                raise RuntimeError("Global AI provider is not configured")
+            return self.openai_client, "openai", settings.INTL_OPENAI_MODEL or "gpt-4o", None
+        if name == "anthropic":
+            if self.anthropic_client is None:
+                raise RuntimeError("Global AI provider is not configured")
+            raise RuntimeError("Anthropic is not used for EnergyIQ chat. Set INTL_AI_PROVIDER to deepseek, openrouter, or openai.")
+        if self.global_client is None or not settings.DEEPSEEK_API_KEY:
+            raise RuntimeError("Global AI provider is not configured")
+        return self.global_client, "deepseek", settings.INTL_DEEPSEEK_MODEL or "deepseek-chat", None
 
     def _assert_openrouter_available(self, market: str) -> None:
         if market == "global" and settings.OPENROUTER_API_KEY and monotonic() < self.openrouter_open_until:
