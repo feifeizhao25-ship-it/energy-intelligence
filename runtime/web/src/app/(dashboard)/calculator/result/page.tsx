@@ -28,6 +28,7 @@ import { WIND_GENERATION_METHOD, WIND_GENERATION_SOURCES } from '@/lib/calculato
 import { FreshnessBadge } from '@/components/freshness/FreshnessBadge';
 import { formatPercentRange, formatRange, type NullableRange, type ValueRange } from '@/lib/calculator/ranges';
 import { formulaHtml, reportFormula } from '@/lib/ai/formula-html';
+import { capacityText, discountRateText, hoursText, lifetimeWanText, year1Fact, year1WanText } from '@/lib/calculator/result-figures';
 // KaTeX 同时写出 HTML 和 MathML。没有样式时 MathML 会在公式下面再显示一行乱码。
 import 'katex/dist/katex.min.css';
 
@@ -122,9 +123,9 @@ function CalculatorResultPage() {
                 </p>
                 <div className="mb-6 space-y-3">
                     <ExplainLayer
-                        fact={type === 'wind'
-                            ? `年发电量 ${Math.round(Number(data.energy.year1) || 0)} kWh，按轮毂高度风速、功率曲线和损失假设算出。`
-                            : `年发电量 ${Math.round(Number(data.energy.year1) || 0)} kWh，按当前输入与假设算出。`}
+                        fact={year1Fact(data.energy?.year1, type === 'wind'
+                            ? '按轮毂高度风速、功率曲线和损失假设算出。'
+                            : '按当前输入与假设算出。')}
                         method={type === 'wind'
                             ? WIND_GENERATION_METHOD
                             : '年发电量等于倾斜面年辐照乘装机容量乘综合效率系数。性能比按国际电工委员会性能比定义，为实际发电量与标准测试条件参考发电量之比。'}
@@ -164,7 +165,7 @@ function CalculatorResultPage() {
                             />
                             <MetricCard
                                 label="年发电量"
-                                value={`${(data.energy?.year1 / 10000).toFixed(1)}万`}
+                                value={year1WanText(data.energy?.year1)}
                                 unit="kWh"
                                 icon={<Zap className="w-5 h-5 text-purple-400" />}
                                 color="border-purple-500/20"
@@ -206,12 +207,12 @@ function CalculatorResultPage() {
                                 <div className="grid grid-cols-2 gap-6">
                                     <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/10 text-center">
                                         <Leaf className="w-6 h-6 text-emerald-500 mx-auto mb-2" />
-                                        <div className="text-emerald-500 font-bold text-lg">{co2AvoidedTonnesForProvince(data.energy.year1, data.metadata?.province).toFixed(1)}t</div>
+                                        <div className="text-emerald-500 font-bold text-lg">{typeof data.energy?.year1 === 'number' && Number.isFinite(data.energy.year1) ? `${co2AvoidedTonnesForProvince(data.energy.year1, data.metadata?.province).toFixed(1)}t` : '无法确认'}</div>
                                         <div className="text-slate-500 text-[10px] uppercase font-bold">年减排二氧化碳</div>
                                     </div>
                                     <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/10 text-center">
                                         <div className="text-2xl mb-1"></div>
-                                        <div className="text-emerald-500 font-bold text-lg">{Math.round(co2AvoidedTonnesForProvince(data.energy.year1, data.metadata?.province) / 0.022).toLocaleString('zh-CN')} 棵</div>
+                                        <div className="text-emerald-500 font-bold text-lg">{typeof data.energy?.year1 === 'number' && Number.isFinite(data.energy.year1) ? `${Math.round(co2AvoidedTonnesForProvince(data.energy.year1, data.metadata?.province) / 0.022).toLocaleString('zh-CN')} 棵` : '无法确认'}</div>
                                         <div className="text-slate-500 text-[10px] uppercase font-bold">等效植树（按每棵树每年吸收约 22 千克二氧化碳）</div>
                                     </div>
                                 </div>
@@ -225,11 +226,11 @@ function CalculatorResultPage() {
                         <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 sm:p-8">
                             <h3 className="text-lg font-bold text-white mb-4">核心参数回顾</h3>
                             <div className="space-y-4">
-                                <Parameter label="装机规模" value={`${data.metadata?.capacity || (data.energy?.year1 / (data.energy?.equivalentHours || data.energy?.specificYield || 1)).toFixed(1)} ${capacityUnit(type)}`} />
+                                <Parameter label="装机规模" value={capacityText(data.metadata?.capacity, capacityUnit(type))} />
                                 <Parameter label="省份" value={data.metadata?.province || '未知'} />
-                                <Parameter label="利用小时数" value={`${Math.round(data.energy?.equivalentHours || data.energy?.specificYield || 0)} h`} />
-                                <Parameter label="25年总发电量" value={`${(data.energy?.lifetime / 10000).toFixed(0)}万 kWh`} />
-                                <Parameter label="折现率" value="8.0%" />
+                                <Parameter label="利用小时数" value={hoursText(data.energy?.equivalentHours ?? data.energy?.specificYield)} />
+                                <Parameter label="25年总发电量" value={lifetimeWanText(data.energy?.lifetime)} />
+                                <Parameter label="折现率" value={discountRateText(data.assumptions?.discountRate ?? data.financial?.discountRate)} />
                             </div>
                             <AIProjectAnalysis type={type || 'solar'} data={data} />
                         </div>
