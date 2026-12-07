@@ -168,9 +168,17 @@ def build_report(data: Dict[str, Any], report_type: str, template, metrics: Dict
     def emissions() -> List[Block]:
         if isinstance(factor, (int, float)) and isinstance(gen, (int, float)):
             t = gen * factor
-            return [("p", f"Avoided emissions are computed as annual generation x grid emission factor: {gen:,.0f} MWh x {factor} tCO2/MWh = {t:,.0f} tCO2 per year "
-                          f"({t * (life or 0):,.0f} tCO2 over {life or '?'} years, before degradation). The result is a calculation under the stated factor, not a certification.")]
-        return [("p", "No grid emission factor was supplied, so no avoided-emissions figure is stated. Provide the factor and its source (for example the national or regional grid operator's published value) to compute it.")]
+            as_of = fin.get("grid_emission_factor_as_of") or data.get("grid_emission_factor_as_of")
+            dated = f" As-of date supplied with the factor: {as_of}." if isinstance(as_of, str) and as_of.strip() else " No as-of date was supplied with the factor."
+            span = (
+                f" ({t * life:,.0f} tCO2 over {life:g} years, before degradation)."
+                if isinstance(life, (int, float))
+                else " Project life was not supplied, so a lifetime total is not stated."
+            )
+            return [("p", f"Avoided emissions are computed as annual generation x grid emission factor: {gen:,.0f} MWh x {factor} tCO2/MWh = {t:,.0f} tCO2 per year"
+                          f"{span} The result is a calculation under the stated factor, not a certification.{dated}")]
+        return [("p", "No grid emission factor was supplied, so no avoided-emissions figure is stated and no as-of date is recorded. "
+                      "Provide the factor, its source, and the publication date to compute it.")]
 
     def sources_block() -> List[Block]:
         if not sources:
