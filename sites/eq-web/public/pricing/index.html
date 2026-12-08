@@ -1,0 +1,98 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EnergyIQ Pricing</title><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0b3d2e;color:#eafaf1;min-height:100vh}
+.wrap{max-width:960px;margin:0 auto;padding:0 24px}
+.hero{text-align:center;padding:56px 24px 24px}
+.hero h1{font-size:38px;line-height:1.15;margin-bottom:14px}
+.hero p{font-size:17px;color:#cdeadd;max-width:640px;margin:0 auto 24px}
+.cycle{display:inline-flex;border:1px solid #2c6b52;border-radius:10px;overflow:hidden;margin-bottom:8px}
+.cycle button{background:transparent;color:#cdeadd;border:0;padding:10px 22px;font-size:14px;cursor:pointer;font-weight:600}
+.cycle button.on{background:#7ee8a2;color:#0b3d2e}
+.trial{color:#eafaf1;font-size:15px;margin:14px 0 4px}
+.trial b{color:#7ee8a2}
+.promo{display:inline-block;background:#7ee8a2;color:#0b3d2e;font-weight:700;font-size:13px;padding:6px 16px;border-radius:20px;margin:6px 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px;padding:20px 0 40px;max-width:760px;margin:0 auto}
+.card{background:#0e4a37;border:1px solid #2c6b52;border-radius:14px;padding:30px;display:flex;flex-direction:column}
+.card.hot{border-color:#7ee8a2}
+.tier{font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#7ee8a2;margin-bottom:10px}
+.price{font-size:40px;font-weight:800}
+.price span{font-size:15px;color:#9fcdb6;font-weight:400}
+ul{list-style:none;margin:18px 0 24px;flex:1}
+li{padding:6px 0 6px 22px;position:relative;font-size:14px;color:#d7f0e2}
+li:before{content:"✓";position:absolute;left:0;color:#7ee8a2}
+.btn{display:block;text-align:center;background:#7ee8a2;color:#0b3d2e;font-weight:700;padding:13px;border-radius:10px;text-decoration:none;cursor:pointer;border:0;font-size:15px}
+.btn[disabled]{opacity:.6;cursor:wait}
+.annual{margin-top:10px;text-align:center;font-size:13px;color:#9fcdb6}
+.ach{margin-top:8px;text-align:center;font-size:12px;color:#9fcdb6}
+.faq{max-width:760px;margin:0 auto;padding:0 0 8px}
+.faq h2{font-size:1.3rem;margin-bottom:18px;text-align:center}
+.faq details{background:#0e4a37;border:1px solid #2c6b52;border-radius:12px;padding:16px 20px;margin-bottom:10px}
+.faq summary{cursor:pointer;font-weight:600;color:#eafaf1;font-size:.95rem}
+.faq p{color:#cdeadd;font-size:.9rem;margin-top:10px;line-height:1.55}
+.note{text-align:center;color:#9fcdb6;font-size:13px;padding-bottom:48px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:22px 24px;max-width:960px;margin:0 auto}
+nav .logo{font-weight:800;font-size:19px;color:#7ee8a2}
+nav a{color:#cdeadd;text-decoration:none;font-size:14px;margin-left:18px}
+footer{margin-top:32px;padding:24px 16px;text-align:center;font-size:13px;color:#9fcdb6;border-top:1px solid #2c6b52}
+footer a{color:inherit}
+</style><meta name="description" content="EnergyIQ pricing: Professional $149/month ($1,490/year) and Team $399/month ($3,990/year). 14-day money-back guarantee, published fair-use limits, cancel anytime.">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Product",
+   "name": "EnergyIQ Subscription",
+   "url": "https://energy-iq.app/pricing",
+   "brand": {"@type": "Brand", "name": "EnergyIQ"},
+   "description": "Energy intelligence for renewable-energy professionals: research, calculations, exportable reports.",
+   "offers": [
+    {"@type": "Offer", "name": "Professional", "price": "149.00", "priceCurrency": "USD",
+     "priceSpecification": {"@type": "UnitPriceSpecification", "price": "149.00", "priceCurrency": "USD", "billingIncrement": 1, "unitCode": "MON"},
+     "url": "https://energy-iq.app/pricing"},
+    {"@type": "Offer", "name": "Team", "price": "399.00", "priceCurrency": "USD",
+     "priceSpecification": {"@type": "UnitPriceSpecification", "price": "399.00", "priceCurrency": "USD", "billingIncrement": 1, "unitCode": "MON"},
+     "url": "https://energy-iq.app/pricing"}
+   ]
+  }
+ ]
+}
+</script>
+</head><body><nav><div class="logo">EnergyIQ</div><div><a href="/">Home</a><a href="/pricing">Pricing</a></div></nav>
+<div class="hero"><h1>Energy intelligence, priced for professionals.</h1>
+<p>Research, calculations and exportable reports for renewable projects. Fair-use limits are published — no hidden caps.</p>
+<div class="cycle"><button id="b-month" class="on" onclick="setCycle('month')">Monthly</button><button id="b-year" onclick="setCycle('year')">Annual · 2 months free</button></div>
+<p class="trial"><b>Try risk-free for 14 days</b> — full refund if it does not pay for itself. No questions asked.</p>
+<div class="promo">LAUNCH OFFER — code PRODUCTHUNT: 20% off your first payment</div></div>
+<div class="wrap"><div class="grid">
+<div class="card"><div class="tier">Professional</div><div class="price" id="p1">$149<span>/month</span></div><ul><li>Full research, calculations &amp; reports — 100 analyses/mo</li><li>Watchlists &amp; alerts — 20 topics</li><li>PDF / Word export — 30 reports/mo</li><li>Unlimited project history &amp; archive</li><li>Published fair-use limits</li></ul><button class="btn" onclick="go('professional')">Start Professional</button><div class="annual" id="a1">or $1,490/year (2 months free)</div></div>
+<div class="card hot"><div class="tier">Team</div><div class="price" id="p2">$399<span>/month</span></div><ul><li>Everything in Professional</li><li>5 seats — admin / editor / read-only roles &amp; approvals</li><li>Unlimited shared portfolios</li><li>Templates, comments &amp; version history</li><li>Exportable audit log</li><li>200 batch reports/mo · self-serve billing</li></ul><button class="btn" onclick="go('team')">Start Team</button><div class="annual" id="a2">or $3,990/year (2 months free)</div><div class="ach">Pay by card or ACH bank transfer (US)</div></div>
+</div>
+<div class="faq">
+<h2>Questions, answered</h2>
+<details><summary>What can I do in the first hour?</summary><p>Set up one project watchlist, run your first calculation, and export a one-page PDF. If none of that saves you an afternoon this month, cancel — the 14-day refund makes it free to check.</p></details>
+<details><summary>Where does the research come from?</summary><p>Published datasets and official sources, with methodology notes attached to every report so your numbers survive review.</p></details>
+<details><summary>Can I cancel anytime?</summary><p>Yes — self-serve, one click, no email thread. Access runs to the end of the paid period.</p></details>
+<details><summary>Do you support purchase orders / invoicing?</summary><p>Team plans support ACH bank transfer and self-serve billing exports your finance team can reconcile. Need a PO? Reply to your welcome email and we will set it up.</p></details>
+</div>
+<p class="note">USD · Secure checkout by Stripe · Cancel anytime · <b>14-day money-back guarantee</b> · Launch code PRODUCTHUNT: 20% off first payment</p></div>
+<footer>© 2026 EnergyIQ · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refund">Refund Policy</a><br><span style="font-size:12px">Secure checkout by Stripe · Cancel anytime · 14-day money-back guarantee</span></footer>
+<!-- v2-conv-1026 -->
+<script>
+var cycle='month';
+function setCycle(c){cycle=c;document.getElementById('b-month').className=c==='month'?'on':'';document.getElementById('b-year').className=c==='year'?'on':'';
+var m=c==='month';
+document.getElementById('p1').innerHTML=m?'$149<span>/month</span>':'$1,490<span>/year</span>';
+document.getElementById('p2').innerHTML=m?'$399<span>/month</span>':'$3,990<span>/year</span>';
+document.getElementById('a1').textContent=m?'or $1,490/year (2 months free)':'or $149/month';
+document.getElementById('a2').textContent=m?'or $3,990/year (2 months free)':'or $399/month';}
+function go(plan){var b=event.target;b.disabled=true;b.textContent='Redirecting…';
+var p=new URLSearchParams(location.search);
+var body={plan:plan,cycle:cycle};
+if(p.get('utm_source')){body.utm_source=p.get('utm_source');body.utm_medium=p.get('utm_medium')||'';body.utm_campaign=p.get('utm_campaign')||'';}
+fetch('/v1/checkout/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+.then(function(r){if(r.status===422&&body.utm_source){delete body.utm_source;delete body.utm_medium;delete body.utm_campaign;return fetch('/v1/checkout/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}return r;})
+.then(function(r){return r.json()})
+.then(function(d){if(d.checkout_url){location.href=d.checkout_url;}else{b.disabled=false;b.textContent='Error — retry';alert(d.detail||'Checkout failed');}})
+.catch(function(){b.disabled=false;b.textContent='Error — retry';});}
+</script></body></html>
