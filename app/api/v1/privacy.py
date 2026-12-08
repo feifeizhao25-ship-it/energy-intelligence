@@ -24,6 +24,8 @@ router = APIRouter(prefix="/privacy")
 
 
 # ── GDPR: Export ───────────────────────────────────────────────────────────────
+# /export = 12-02 起 web-int (main) 账号页调用的路径; /export-data 保留给旧客户端。
+@router.get("/export")
 @router.get("/export-data")
 async def export_data(
     user_id: str = Depends(get_current_user_id),
