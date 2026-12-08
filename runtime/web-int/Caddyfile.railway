@@ -1,0 +1,32 @@
+# Railway 专用入口 (配合 Dockerfile.railway)。Railway 在边缘做 TLS, 容器内是明文 :8080。
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# 健康检查 (Railway healthcheck path 用 /healthz)
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	# EQ 后端 (同项目 FastAPI, 路由自带 /api 前缀)
+	handle /api/* {
+		reverse_proxy energy-intelligence.railway.internal:8000
+	}
+
+	# Next.js standalone
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}

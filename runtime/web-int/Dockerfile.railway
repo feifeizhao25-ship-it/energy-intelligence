@@ -1,0 +1,33 @@
+# Railway 专用镜像: Next.js standalone (runtime/web-int) + Caddy 反代, 单容器。
+# - Railway 的构建上下文恒为仓库根, 所以 COPY 路径带 runtime/web-int/ 前缀
+#   (同目录的 Dockerfile 是给 docker-compose `build: ./web-int` 用的, 路径相对 web-int)。
+# - /api/* 转给同项目的 EQ 后端 energy-intelligence.railway.internal:8000 (BFF 路由自带 /api 前缀, 不剥)。
+#   web-int 的 account 页用相对路径 fetch('/api/v1/...'), 登录/注册页在 NEXT_PUBLIC_API_URL 为空时也走相对路径,
+#   所以同一个入口即可, 不需要跨域。
+# - Next 只监听 127.0.0.1:3000; 对外只暴露 Caddy 的 8080。Railway 注入的 PORT/HOSTNAME 在启动命令里被显式覆盖,
+#   否则 Next 会去抢 8080。
+FROM node:20-alpine AS build
+WORKDIR /app
+COPY runtime/web-int/package*.json ./
+RUN npm ci
+COPY runtime/web-int/ ./
+RUN mkdir -p public
+# 留空 = 同源相对路径 (见文件头)。需要指向别的 API 域名时在 Railway 用构建变量覆盖。
+ARG NEXT_PUBLIC_API_URL=""
+ENV NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+RUN npm run build
+
+FROM caddy:2.10-alpine
+RUN apk add --no-cache nodejs dumb-init && addgroup -S app && adduser -S app -G app
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 \
+    XDG_DATA_HOME=/tmp XDG_CONFIG_HOME=/tmp
+COPY --from=build --chown=app:app /app/public ./public
+COPY --from=build --chown=app:app /app/.next/standalone ./
+COPY --from=build --chown=app:app /app/.next/static ./.next/static
+COPY --chown=app:app runtime/web-int/Caddyfile.railway /etc/caddy/Caddyfile
+USER app
+EXPOSE 8080
+ENTRYPOINT ["dumb-init", "--"]
+# 两个进程任一退出 => 整个容器退出, 交给 Railway 重启 (避免只剩半边还在"健康")。
+CMD ["sh", "-c", "caddy run --config /etc/caddy/Caddyfile --adapter caddyfile & C=$!; HOSTNAME=127.0.0.1 PORT=3000 node server.js & N=$!; trap 'kill $C $N 2>/dev/null' TERM INT; while kill -0 $C 2>/dev/null && kill -0 $N 2>/dev/null; do sleep 5; done; echo 'eq-app: a process exited' >&2; exit 1"]
