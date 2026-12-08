@@ -1,7 +1,19 @@
 :8080 {
     root * /usr/share/caddy
     encode gzip
-    try_files {path} {path}.html
-    file_server
-    header Cache-Control "public, max-age=300"
+    handle /api/* {
+        reverse_proxy energy-intelligence.railway.internal:8080
+    }
+    handle /ws/* {
+        reverse_proxy energy-intelligence.railway.internal:8080
+    }
+    handle /health {
+        rewrite * /health
+        reverse_proxy energy-intelligence.railway.internal:8080
+    }
+    handle {
+        try_files {path} {path}.html
+        header Cache-Control "public, max-age=300"
+        file_server
+    }
 }
