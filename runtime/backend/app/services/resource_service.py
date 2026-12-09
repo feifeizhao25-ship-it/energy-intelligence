@@ -5,26 +5,7 @@ from collections import defaultdict
 import math
 
 
-def _classify_solar(ghi: float) -> tuple[str, float]:
-    if ghi >= 2000:
-        return "I", min(100, 60 + (ghi - 2000) / 50)
-    elif ghi >= 1600:
-        return "II", 40 + (ghi - 1600) / 20
-    elif ghi >= 1200:
-        return "III", 20 + (ghi - 1200) / 20
-    else:
-        return "IV", max(0, (ghi / 1200) * 20)
-
-
-def _classify_wind(wpd: float) -> tuple[str, float]:
-    if wpd >= 400:
-        return "I", min(100, 70 + (wpd - 400) / 10)
-    elif wpd >= 300:
-        return "II", 50 + (wpd - 300)
-    elif wpd >= 200:
-        return "III", 30 + (wpd - 200)
-    else:
-        return "IV", max(0, (wpd / 200) * 30)
+from app.services.resource_class import _classify_solar, _classify_wind
 
 
 def _aggregate_monthly(daily_data: list, dates: list) -> list:
@@ -176,7 +157,7 @@ async def fetch_solar_resource(req: SolarResourceRequest) -> SolarResourceRespon
             optimal_tilt=optimal_tilt,
             avg_temperature=round(avg_temp, 1),
             resource_class=resource_class,
-            score=round(score, 1),
+            score=None,
             data_source="open_meteo",
             monthly_ghi=[round(v, 1) for v in ghi_monthly_kwh],
         )
@@ -238,7 +219,7 @@ async def fetch_wind_resource(req: WindResourceRequest) -> WindResourceResponse:
             weibull_k=round(k, 2), weibull_c=round(c_weibull, 2),
             wind_power_density=round(wpd, 1),
             turbulence_intensity=None,
-            resource_class=resource_class, score=round(min(100.0, wpd / 10.0), 1),
+            resource_class=resource_class, score=None,
             monthly_speed=[round(v, 1) for v in monthly_speed_ms],
             grading_standard=IEC_61400_1_2019,
             wpd_method="P = 0.5 * rho * c^3 * Gamma(1+3/k), c = mean / Gamma(1+1/k), k=2, rho=1.225",
