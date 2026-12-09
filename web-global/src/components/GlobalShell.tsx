@@ -36,6 +36,7 @@ const PRIMARY_NAV: SidebarItem[] = [
   { key: 'interconnection', label: 'Interconnection', href: '/interconnection', icon: <PlugZap size={ICON_SIZE} /> },
   { key: 'reports', label: 'Reports', href: '/reports', icon: <FileText size={ICON_SIZE} /> },
   { key: 'policies', label: 'Policies', href: '/policies', icon: <Scale size={ICON_SIZE} /> },
+  { key: 'weekly', label: 'Weekly reconciliation', href: '/weekly', icon: <FileText size={ICON_SIZE} /> },
   { key: 'alerts', label: 'Alerts', href: '/alerts', icon: <Bell size={ICON_SIZE} /> },
   { key: 'ai', label: 'AI Analyst', href: '/ai', icon: <Sparkles size={ICON_SIZE} /> },
   { key: 'settings', label: 'Settings', href: '/settings', icon: <Settings size={ICON_SIZE} /> },
