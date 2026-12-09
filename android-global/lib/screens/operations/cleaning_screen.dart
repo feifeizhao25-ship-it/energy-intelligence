@@ -10,9 +10,9 @@ class CleaningScreen extends StatefulWidget {
 }
 
 class _CleaningScreenState extends State<CleaningScreen> {
-  final _soilingCtrl = TextEditingController(text: '0.003');
-  final _costCtrl = TextEditingController(text: '1200');
-  final _revenueCtrl = TextEditingController(text: '18000');
+  final _soilingCtrl = TextEditingController();
+  final _costCtrl = TextEditingController();
+  final _revenueCtrl = TextEditingController();
   bool _isCalc = false;
   Map<String, dynamic>? _result;
 
@@ -25,12 +25,21 @@ class _CleaningScreenState extends State<CleaningScreen> {
   }
 
   void _calculate() async {
+    final soiling = double.tryParse(_soilingCtrl.text.trim());
+    final cost = double.tryParse(_costCtrl.text.trim());
+    final revenue = double.tryParse(_revenueCtrl.text.trim());
+    if (soiling == null || cost == null || revenue == null || soiling <= 0 || cost <= 0 || revenue <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter the soiling rate, cleaning cost, and daily revenue.')),
+      );
+      return;
+    }
     setState(() => _isCalc = true);
     try {
       final response = await ApiService.calculateCleaningSchedule(
-        cleaningCostUsd: double.parse(_costCtrl.text),
-        dailyRevenueUsd: double.parse(_revenueCtrl.text),
-        soilingRateFractionPerDay: double.parse(_soilingCtrl.text),
+        cleaningCostUsd: cost,
+        dailyRevenueUsd: revenue,
+        soilingRateFractionPerDay: soiling,
       );
       if (mounted) {
         setState(
@@ -115,7 +124,7 @@ class _CleaningScreenState extends State<CleaningScreen> {
             const SizedBox(height: 20),
 
             _buildLabel('Daily Soiling Rate'),
-            _buildInput(_soilingCtrl, 'e.g. 0.003 = 0.3% loss/day'),
+            _buildInput(_soilingCtrl, 'Fraction per day'),
             const SizedBox(height: 14),
 
             _buildLabel('Cleaning Cost per Event (USD)'),
