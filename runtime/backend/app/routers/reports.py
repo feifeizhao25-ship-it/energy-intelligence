@@ -1901,32 +1901,49 @@ def _build_pdf_content(story, data, metrics, report_type, style_h1, style_h2, st
             f"本报告对「{data['name']}」进行全面的可行性研究分析。"
             f"项目位于{_format_location(data)}，规划装机容量 {cap:.0f} MW，"
             f"属于{_project_type_label(data['project_type'])}类别。", style_body))
-        story.append(Paragraph("1.2 基本信息", style_h2))
+        goal = (data.get("description") or "").strip()
+        story.append(Paragraph("1.2 项目目标", style_h2))
+        story.append(Paragraph(goal or "未填写项目目标。", style_body))
+        story.append(Paragraph("1.3 项目基本信息", style_h2))
+        life = fin.get("project_life_years")
         story.append(make_table(
             ["项目参数", "数值"],
             [["项目名称", data["name"]],
              ["装机容量", f"{cap:.0f} MW"],
              ["项目地点", _format_location(data)],
-             ["预计寿命", f"{fin.get('project_life_years', 25)} 年"]],
+             ["预计寿命", f"{life} 年" if life else "未填写"]],
             [6, 10], caption="项目基本信息一览"))
         story.append(Spacer(1, 10))
 
         # Ch2
         story.append(Paragraph("第二章  资源评估", style_h1))
-        annual_gen = fin.get("annual_generation_mwh", 0)
-        util_hours = annual_gen / cap if cap > 0 else 0
-        story.append(Paragraph(
-            f"年等效利用小时数约 {util_hours:,.0f} 小时，首年预计发电量 {annual_gen:,.0f} MWh。",
-            style_body))
+        story.append(Paragraph("2.1 太阳能/风能资源概况", style_h2))
+        annual_gen = fin.get("annual_generation_mwh")
+        if isinstance(annual_gen, (int, float)) and cap > 0:
+            story.append(Paragraph(
+                f"按输入的首年发电量 {annual_gen:,.0f} MWh，年等效利用小时数约 {annual_gen / cap:,.0f} 小时。",
+                style_body))
+        else:
+            story.append(Paragraph("未填写首年发电量，不计算利用小时。", style_body))
+        story.append(Paragraph("2.2 发电量预测", style_h2))
+        story.append(Paragraph("没有分年发电量序列，不按固定衰减外推。", style_body))
 
         # Ch3
         story.append(Paragraph("第三章  技术方案", style_h1))
+        story.append(Paragraph("3.1 系统设计", style_h2))
         story.append(Paragraph(
             f"技术方案按分块发电、集中并网记录。总装机 {cap:.0f} MW。", style_body))
+        story.append(Paragraph("3.2 主要设备选型", style_h2))
+        story.append(Paragraph("没有设备清单，不补示例规格。", style_body))
 
         # Ch4
         story.append(Paragraph("第四章  财务分析", style_h1))
-        story.append(Paragraph("4.1 核心财务指标", style_h2))
+        story.append(Paragraph("4.1 投资估算", style_h2))
+        story.append(Paragraph("投资和运维费见核心财务指标。没有单独的分项估算时，不补一行。", style_body))
+        story.append(Paragraph("4.2 核心财务指标", style_h2))
+        story.append(Paragraph("计算公式", style_h2))
+        story.append(Paragraph("净现值 NPV = Σ C_t / (1+r)^t", style_body))
+        story.append(Paragraph("平准化度电成本 LCOE = 生命周期成本现值 / 折现发电量", style_body))
         story.append(make_table(
             ["指标", "数值", "评价"],
             [["NPV", fmt_money(metrics["npv"]), "达标" if metrics["npv"] > 0 else "超出基准"],
@@ -1935,14 +1952,15 @@ def _build_pdf_content(story, data, metrics, report_type, style_h1, style_h2, st
              ["LCOE", f"{metrics['lcoe']:.4f} 元/kWh", "达标" if metrics["lcoe"] < 0.35 else "超出基准"]],
             [5, 5, 5], caption="核心财务指标评价"))
         story.append(Spacer(1, 10))
-        story.append(Paragraph("4.2 前5年净现金流", style_h2))
+        story.append(Paragraph("4.3 前10年净现金流", style_h2))
         cf_rows = [[f"第 {y} 年", fmt_money(metrics["cashflows"][y])]
-                    for y in range(1, min(6, len(metrics["cashflows"])))]
+                    for y in range(1, min(11, len(metrics["cashflows"])))]
         story.append(make_table(["年度", "净现金流"], cf_rows, [6, 10],
-                                caption="前5年净现金流（按输入假设）"))
+                                caption="前10年净现金流（按输入假设）"))
 
         # Ch5
         story.append(Paragraph("第五章  风险评估", style_h1))
+        story.append(Paragraph("风险矩阵", style_h2))
         risk_data = [["政策风险", "中", "补贴政策调整"],
                       ["资源风险", "低", "气象条件波动"],
                       ["技术风险", "低", "设备故障率"],
@@ -1964,9 +1982,15 @@ def _build_pdf_content(story, data, metrics, report_type, style_h1, style_h2, st
             f"IRR {fmt_pct(metrics['irr'])}，NPV {fmt_money(metrics['npv'])}。", style_body))
 
         story.append(Paragraph("第二章  已发布数据", style_h1))
+        story.append(Paragraph("2.1 已发布装机统计", style_h2))
         story.append(Paragraph(
             "2024年全国光伏新增装机超200GW（国家能源局已发布统计，引用须核对原文）。本报告不外推未来装机或电价。",
             style_body))
+        story.append(Paragraph("2.2 电价数据来源", style_h2))
+        story.append(Paragraph("电价取自用户输入或已收录的价格表，并标注来源。本报告不预测电价。", style_body))
+        story.append(Paragraph("计算公式", style_h2))
+        story.append(Paragraph("净现值 NPV = Σ C_t / (1+r)^t", style_body))
+        story.append(Paragraph("平准化度电成本 LCOE = 生命周期成本现值 / 折现发电量", style_body))
 
         story.append(Paragraph("第三章  财务测算", style_h1))
         story.append(make_table(
