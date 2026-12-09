@@ -1,120 +1,82 @@
-import { getWeatherForecast, getAirQualityIndex } from '../api/open-meteo';
-import { simpleChat } from '../ai/unified';
+import { cleaningEconomics } from './cleaning-economics';
 import { CleaningDecisionInput, CleaningDecision } from './types';
 
 /**
  * 智能清洗决策系统
  */
-export async function recommendCleaning(input: CleaningDecisionInput): Promise<CleaningDecision> {
-    const { lat, lng, capacity, lastCleaningDate, tilt = 25, cleaningCostPerKw = 3 } = input;
-
-    // 1. 获取近期空气质量和历史降雨
-    // 注意：Open-Meteo 免费版获取历史降雨需要 archive API
-    // 这里简化处理：获取当前 PM2.5 和 7 天预报（包含过去 2 天作为近似历史）
-    const weather = await getWeatherForecast(lat, lng, 7);
-    const aq = await getAirQualityIndex(lat, lng);
-
-    const lastDate = new Date(lastCleaningDate);
-    const today = new Date();
-    const daysSinceLastCleaning = Math.floor((today.getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24));
-
-    // 估算有效积灰天数 (扣除降雨天)
-    // 简化逻辑：假设过去降雨频率与未来 7 天相似
-    const rainDaysForecast = weather.daily.filter((d: { precipitation: number }) => d.precipitation > 0.5).length;
-    const rainProb = rainDaysForecast / 7;
-    const effectiveSoilingDays = Math.max(0, daysSinceLastCleaning * (1 - rainProb));
-
-    // 灰尘损失模型
-    // 日均积灰率: PM2.5 为 50 时约为 0.15%/天
-    const avgSoilingRate = (aq.pm25 / 50) * 0.15;
-    const estimatedLoss = Math.min(25, effectiveSoilingDays * avgSoilingRate);
-
-    // 经济分析
-    const currentDailyGen = (capacity * 4) * (1 - estimatedLoss / 100); // 假设 4 小时峰值日照
-    const estimatedDailyGenAfterCleaning = capacity * 4;
-    const dailyGain = estimatedDailyGenAfterCleaning - currentDailyGen;
-    const monthlyGain = dailyGain * 30;
-    const electricPrice = 0.4;
-    const monthlyRevenueGain = monthlyGain * electricPrice;
-
-    const cleaningCost = capacity * cleaningCostPerKw;
-    const downtimeLoss = (capacity * 0.6) * 2 * electricPrice; // 停机 2 小时损失
-    const totalCost = cleaningCost + downtimeLoss;
-
-    // 2. 调用 AI 进行决策和天气分析
-    const prompt = `
-你是一个光伏运维专家。请根据以下积灰和经济数据，给出清洗决策建议。
-
-【背景数据】
-位置：${lat}, ${lng}
-装机容量：${capacity} kWp
-上次清洗：${lastCleaningDate}（${daysSinceLastCleaning} 天前）
-估算灰尘损失：${estimatedLoss.toFixed(1)}%
-当前PM2.5：${aq.pm25} μg/m³
-清洗成本：¥${totalCost.toFixed(0)}
-月度增收潜力：¥${monthlyRevenueGain.toFixed(0)}
-
-【天气预报 (未来7天)】
-${weather.daily.map((d: { date: string; precipitation: number }) => `${d.date}: ${d.precipitation > 0 ? '有雨(' + d.precipitation + 'mm)' : '晴'}`).join('\n')}
-
-请返回 JSON 格式的推荐报告：
-{
-  "recommendation": {
-    "shouldClean": true/false,
-    "reason": "推荐理由",
-    "bestWindow": {
-      "date": "YYYY-MM-DD",
-      "time": "06:00-09:00",
-      "weather": "天气描述",
-      "temp": "温度"
-    },
-    "avoidDates": ["日期1"]
-  },
-  "proTips": ["专业建议1", "专业建议2"]
-}
-`;
-
-    const aiResRaw = await simpleChat(prompt);
-    let aiRes: Partial<CleaningDecision>;
-    try {
-        const jsonStr = aiResRaw.replace(/```json|```/g, '').trim();
-        aiRes = JSON.parse(jsonStr);
-    } catch (e) {
-        aiRes = {
-            recommendation: {
-                shouldClean: estimatedLoss > 5,
-                reason: "建议根据实际情况清洗",
-                bestWindow: { date: '', time: '', weather: '', temp: '' },
-                avoidDates: []
-            },
-            proTips: ["清洗方向从上到下", "使用去离子水"]
-        };
-    }
-
+function undecided(reason: string): CleaningDecision {
+    const emptyWindow = { date: '', time: '', weather: '', temp: '' };
     return {
         soilingAssessment: {
-            lastCleaningDays: daysSinceLastCleaning,
-            effectiveSoilingDays,
-            avgPm25: aq.pm25,
-            tilt,
-            estimatedLoss
+            lastCleaningDays: 0,
+            effectiveSoilingDays: 0,
+            avgPm25: 0,
+            tilt: 0,
+            estimatedLoss: 0,
         },
         economicAnalysis: {
-            currentDailyGen,
-            estimatedDailyGenAfterCleaning,
-            dailyGain,
-            monthlyGain,
-            monthlyRevenueGain,
-            cleaningCost,
-            downtimeLoss,
-            totalCost
+            currentDailyGen: 0,
+            estimatedDailyGenAfterCleaning: 0,
+            dailyGain: 0,
+            monthlyGain: 0,
+            monthlyRevenueGain: 0,
+            cleaningCost: 0,
+            downtimeLoss: 0,
+            totalCost: 0,
         },
-        recommendation: aiRes.recommendation || {
-            shouldClean: estimatedLoss > 5,
-            reason: "建议根据实际情况清洗",
+        recommendation: {
+            shouldClean: false,
+            reason,
+            bestWindow: emptyWindow,
+            avoidDates: [],
+        },
+        proTips: [],
+        decided: false,
+    } as CleaningDecision;
+}
+
+export async function recommendCleaning(input: CleaningDecisionInput): Promise<CleaningDecision> {
+    const extra = input as CleaningDecisionInput & {
+        soilingFractionPerDay?: unknown;
+        dailyGenerationKwh?: unknown;
+        pricePerKwh?: unknown;
+        cleaningCost?: unknown;
+    };
+    const economics = cleaningEconomics({
+        soilingFractionPerDay: extra.soilingFractionPerDay,
+        dailyGenerationKwh: extra.dailyGenerationKwh,
+        pricePerKwh: extra.pricePerKwh,
+        cleaningCost: extra.cleaningCost,
+    });
+    if (!economics.ok) return undecided(economics.reason);
+
+    const generation = Number(extra.dailyGenerationKwh);
+    const cost = Number(extra.cleaningCost);
+    const reason = `按给出的污损率，每天少发 ${economics.dailyLossKwh} kWh，约 ${economics.dailyRevenueLoss} 元。单次费用需要 ${economics.paybackDays} 天的少发电收入才能抵上。这里不代替你决定洗不洗。`;
+    return {
+        soilingAssessment: {
+            lastCleaningDays: 0,
+            effectiveSoilingDays: 0,
+            avgPm25: 0,
+            tilt: input.tilt ?? 0,
+            estimatedLoss: Number(extra.soilingFractionPerDay) * 100,
+        },
+        economicAnalysis: {
+            currentDailyGen: generation - economics.dailyLossKwh,
+            estimatedDailyGenAfterCleaning: generation,
+            dailyGain: economics.dailyLossKwh,
+            monthlyGain: economics.dailyLossKwh * 30,
+            monthlyRevenueGain: economics.dailyRevenueLoss * 30,
+            cleaningCost: cost,
+            downtimeLoss: 0,
+            totalCost: cost,
+        },
+        recommendation: {
+            shouldClean: false,
+            reason,
             bestWindow: { date: '', time: '', weather: '', temp: '' },
-            avoidDates: []
+            avoidDates: [],
         },
-        proTips: aiRes.proTips || ["清洗方向从上到下", "使用去离子水"]
+        proTips: [],
     };
 }
