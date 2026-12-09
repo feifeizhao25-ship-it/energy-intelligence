@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../widgets/bar_chart.dart';
+import 'wind_method.dart';
 
 class WindResourceScreen extends StatefulWidget {
   const WindResourceScreen({super.key});
@@ -150,6 +151,10 @@ class _WindResourceScreenState extends State<WindResourceScreen> {
                 '${(_number('turbulence_intensity') * 100).toStringAsFixed(1)}%',
               ),
             ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(windMethodNote(_result), key: const Key('windMethodNote')),
           ),
           if (_monthly.isNotEmpty)
             Padding(
