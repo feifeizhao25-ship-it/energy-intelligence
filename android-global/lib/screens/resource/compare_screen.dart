@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
+import 'resource_compare.dart';
 
 class CompareScreen extends StatefulWidget {
   const CompareScreen({super.key});
@@ -77,9 +78,7 @@ class _CompareScreenState extends State<CompareScreen> {
           };
         }),
       );
-      rows.sort(
-        (a, b) => (b['solarScore'] as num).compareTo(a['solarScore'] as num),
-      );
+      rows.sort(compareResourceSites);
       if (mounted) setState(() => _results = rows);
     } catch (_) {
       if (mounted) {
@@ -346,6 +345,8 @@ class _CompareScreenState extends State<CompareScreen> {
                   color: context.eiStrong,
                 ),
               ),
+              const SizedBox(height: 8),
+              Text(resourceCompareNote, style: TextStyle(color: context.eiMuted)),
               const SizedBox(height: 12),
 
               ..._results!.asMap().entries.map((e) {
@@ -397,7 +398,7 @@ class _CompareScreenState extends State<CompareScreen> {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
-                              '${r['solarScore']} pts',
+                              resourceMetric(r['solarScore'], 'pts'),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
@@ -413,18 +414,18 @@ class _CompareScreenState extends State<CompareScreen> {
                           Expanded(
                             child: _buildResourceTile(
                               'GHI',
-                              '${r['ghi']} kWh/m²/yr',
-                              'Class ${r['solarClass']}',
-                              _classColor(r['solarClass'] as String),
+                              resourceMetric(r['ghi'], 'kWh/m²/yr'),
+                              resourceClassLabel(r['solarClass']),
+                              _classColor((r['solarClass'] ?? '').toString()),
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: _buildResourceTile(
                               'WPD',
-                              '${r['wpd']} W/m²',
-                              'Class ${r['windClass']}',
-                              _classColor(r['windClass'] as String),
+                              resourceMetric(r['wpd'], 'W/m²'),
+                              resourceClassLabel(r['windClass']),
+                              _classColor((r['windClass'] ?? '').toString()),
                             ),
                           ),
                         ],
