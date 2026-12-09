@@ -21,7 +21,12 @@ from app.models.product_usage import PolicyAlertSubscription
 
 router = APIRouter(prefix="/alerts")
 
-_PRICE_UNAVAILABLE = "没有电价提醒数据源，不生成价格告警"
+
+def _detail(kind: str) -> str:
+    from app.config import settings
+    from app.services.alert_copy import alert_text
+
+    return alert_text(kind, getattr(settings, "APP_EDITION", "") or "")
 
 
 class PolicySubscriptionCreate(BaseModel):
@@ -90,7 +95,7 @@ async def list_alerts(
                 "acknowledged_at": event.acknowledged_at.isoformat() if event.acknowledged_at else None,
             } for event in events],
         },
-        "price": {"available": False, "reason": _PRICE_UNAVAILABLE},
+        "price": {"available": False, "reason": _detail("price")},
     }
 
 
@@ -103,10 +108,10 @@ async def create_policy_subscription(
     user = await _get_user(user_id, db)
     level = _policy_level(user.plan)
     if level == "none":
-        raise HTTPException(status_code=403, detail="当前套餐不含政策提醒")
+        raise HTTPException(status_code=403, detail=_detail("plan"))
     topic = body.topic.strip()
     if level == "province_topic" and len(topic) > 40:
-        raise HTTPException(status_code=400, detail="主题过长")
+        raise HTTPException(status_code=400, detail=_detail("topic"))
     row = PolicyAlertSubscription(
         id=str(uuid4()),
         user_id=user_id,
@@ -132,7 +137,7 @@ async def delete_policy_subscription(
         )
     )).scalar_one_or_none()
     if row is None:
-        raise HTTPException(status_code=404, detail="提醒不存在或无权访问")
+        raise HTTPException(status_code=404, detail=_detail("missing"))
     await db.delete(row)
     await db.commit()
     return {"data": {"id": subscription_id, "deleted": True}}
