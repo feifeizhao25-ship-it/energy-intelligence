@@ -14,14 +14,12 @@ import React, { useMemo, useState } from 'react';
 import { Landmark } from 'lucide-react';
 import { Badge, Card, Input, Switch } from '@energy-intelligence/ui-web';
 import GlobalShell from '../components/GlobalShell';
+import { illustrativeCredit } from '../lib/policy/itc-credit';
 import conflict from '../lib/policy/us-48e-45y-conflict.json';
-
-const BASE_ITC_RATE = 0.3;
 
 interface BonusCredit {
   id: string;
   label: string;
-  rate: number;
   note: string;
 }
 
@@ -29,19 +27,16 @@ const BONUS_CREDITS: BonusCredit[] = [
   {
     id: 'domestic-content',
     label: 'Domestic Content Bonus',
-    rate: 0.1,
     note: 'Qualifying US-manufactured steel, iron and components',
   },
   {
     id: 'energy-community',
     label: 'Energy Community Bonus',
-    rate: 0.1,
     note: 'Brownfields, coal communities and former fossil sites',
   },
   {
     id: 'low-income',
     label: 'Low-Income Bonus',
-    rate: 0.1,
     note: 'Facilities serving low-income communities (capacity-limited allocation)',
   },
 ];
@@ -54,25 +49,10 @@ const fmtUSD = (value: number) =>
   });
 
 const IncentivesPage: React.FC = () => {
-  const [capexRaw, setCapexRaw] = useState('10000000');
+  const [capexRaw, setCapexRaw] = useState('');
+  const [rateRaw, setRateRaw] = useState('');
   const [enabled, setEnabled] = useState<Record<string, boolean>>({});
-
-  const capex = useMemo(() => {
-    const parsed = Number(capexRaw.replace(/[^0-9.]/g, ''));
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-  }, [capexRaw]);
-
-  const rate = useMemo(
-    () =>
-      BONUS_CREDITS.reduce(
-        (acc, bonus) => acc + (enabled[bonus.id] ? bonus.rate : 0),
-        BASE_ITC_RATE,
-      ),
-    [enabled],
-  );
-
-  const credit = capex * rate;
-  const netCapex = Math.max(capex - credit, 0);
+  const estimate = useMemo(() => illustrativeCredit(capexRaw, rateRaw), [capexRaw, rateRaw]);
 
   return (
     <GlobalShell
@@ -116,8 +96,24 @@ const IncentivesPage: React.FC = () => {
                   inputMode="decimal"
                   value={capexRaw}
                   onChange={(e) => setCapexRaw(e.target.value)}
-                  placeholder="10,000,000"
+                  placeholder="Type an amount"
                   icon={<span className="text-[13px]">$</span>}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="itc-rate"
+                  className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1.5"
+                >
+                  Rate to illustrate
+                </label>
+                <Input
+                  id="itc-rate"
+                  inputMode="decimal"
+                  value={rateRaw}
+                  onChange={(e) => setRateRaw(e.target.value)}
+                  placeholder="Type a decimal"
                 />
               </div>
 
@@ -125,7 +121,7 @@ const IncentivesPage: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <span className="text-[13px] text-[var(--text-primary)]">Base ITC rate</span>
                   <span className="text-[13px] font-mono font-medium text-[var(--text-primary)]">
-                    30%
+                    Not selected
                   </span>
                 </div>
                 {BONUS_CREDITS.map((bonus) => {
@@ -141,9 +137,6 @@ const IncentivesPage: React.FC = () => {
                           <label id={labelId} htmlFor={switchId} className="cursor-pointer">
                             {bonus.label}
                           </label>
-                          <span className="ml-2 text-[12px] font-mono text-[var(--color-success)]">
-                            +10%
-                          </span>
                         </div>
                         <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-tertiary)] whitespace-normal break-words">
                           {bonus.note}
@@ -164,28 +157,34 @@ const IncentivesPage: React.FC = () => {
               </div>
 
               <div className="rounded-[var(--radius-md)] bg-[var(--bg-secondary)] p-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[13px] text-[var(--text-secondary)]">Effective ITC rate</span>
-                  <span className="text-[15px] font-mono font-semibold text-[var(--text-primary)]">
-                    {(rate * 100).toFixed(0)}%
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[13px] text-[var(--text-secondary)]">
-                    Estimated tax credit
-                  </span>
-                  <span className="text-[20px] font-mono font-bold text-[var(--color-success)]">
-                    {fmtUSD(credit)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between pt-2 border-t border-[var(--border-default)]">
-                  <span className="text-[13px] text-[var(--text-secondary)]">
-                    Net capex after credit
-                  </span>
-                  <span className="text-[15px] font-mono font-semibold text-[var(--text-primary)]">
-                    {fmtUSD(netCapex)}
-                  </span>
-                </div>
+                {estimate ? (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[13px] text-[var(--text-secondary)]">Effective ITC rate</span>
+                      <span className="text-[15px] font-mono font-semibold text-[var(--text-primary)]">
+                        {(estimate.rate * 100).toFixed(0)}%
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[13px] text-[var(--text-secondary)]">
+                        Estimated tax credit
+                      </span>
+                      <span className="text-[20px] font-mono font-bold text-[var(--color-success)]">
+                        {fmtUSD(estimate.credit)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between pt-2 border-t border-[var(--border-default)]">
+                      <span className="text-[13px] text-[var(--text-secondary)]">
+                        Net capex after credit
+                      </span>
+                      <span className="text-[15px] font-mono font-semibold text-[var(--text-primary)]">
+                        {fmtUSD(estimate.net)}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <p>No rate is selected. No credit is calculated.</p>
+                )}
               </div>
 
               <p className="text-[11px] leading-relaxed text-[var(--text-tertiary)] break-words">
@@ -204,7 +203,7 @@ const IncentivesPage: React.FC = () => {
                 {[
                   'That page describes a 30% base rate for projects that meet prevailing wage and apprenticeship requirements, and a 6% base rate when they do not.',
                   'Status: under review. The library record for IRS Notice 2025-42 is awaiting re-verification. This page does not treat the notice, or the 2026-06-06 vacatur report, as settled.',
-                  'The calculator on the left uses the 30% figure from that page only so the arithmetic is visible. It does not decide eligibility.',
+                  'The calculator does not apply the 6% or 30% description until you type a rate. Typing a rate does not decide which source controls.',
                 ].map((line) => (
                   <li
                     key={line.slice(0, 24)}
