@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Sequence
 
+from app.services.external_benchmark_global import external_benchmark_status
+
 STYLES = ("plain", "pro")
 
 _HEADLINE_RE = re.compile(r"^\s*(?:[#>\-*\s]*)(?:\*\*)?(一句话结论|结论|Bottom line|Short answer|In short)(?:\*\*)?\s*[:：]\s*(?:\*\*)?(.+?)\s*$", re.I)
@@ -147,13 +149,19 @@ def structure_answer(text: str, market: str, sources: Sequence[Dict[str, Any]], 
     en = market == "global"
     style = style if style in STYLES else ("pro" if en else "plain")
     headline, body = extract_headline(text)
-    return {
+    basis = basis_from_citations(text, sources)
+    answer = {
         "style": style,
         "headline": headline,
         "key_numbers": extract_key_numbers(body),
-        "basis": basis_from_citations(text, sources),
+        "basis": basis,
         "risks": extract_risks(body, en),
         "limitations": list(limitations),
         "glossary": glossary_for(text, en) if style == "plain" else [],
-        "has_sources": bool(basis_from_citations(text, sources)),
+        "has_sources": bool(basis),
     }
+    if en:
+        status = external_benchmark_status(market)
+        answer["external_score"] = status["score"]
+        answer["external_score_note"] = status["note"]
+    return answer
