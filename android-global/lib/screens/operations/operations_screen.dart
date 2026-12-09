@@ -4,6 +4,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/photo_widgets.dart';
 import 'anomaly_screen.dart';
 import 'cleaning_screen.dart';
+import 'downtime_screen.dart';
 
 /// Operations hub: each tool opens a real screen. Tools that are not built yet are not listed.
 class OperationsScreen extends StatelessWidget {
@@ -47,6 +48,13 @@ class OperationsScreen extends StatelessWidget {
             title: 'Cleaning optimizer',
             description: 'Find the best cleaning interval from soiling rate and cost.',
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CleaningScreen())),
+          ),
+          const SizedBox(height: 14),
+          EnPhotoCard(
+            asset: 'assets/images/en_ops_anomaly.webp',
+            title: 'Downtime loss',
+            description: 'Calculate lost energy from capacity, hours, capacity factor, and price.',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DowntimeScreen())),
           ),
         ],
       ),
