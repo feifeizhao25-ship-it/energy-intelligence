@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { videoPlaybackGate } from '@/lib/media/video-playback';
 
 export function requireAlt(alt: string): string {
     const text = (alt || '').trim();
@@ -20,6 +21,7 @@ export function MediaFrame({
     kind = 'image',
     poster,
     captions,
+    rights,
 }: {
     alt: string;
     src: string;
@@ -27,8 +29,10 @@ export function MediaFrame({
     kind?: 'image' | 'video';
     poster?: string;
     captions?: string;
+    rights?: string;
 }) {
     const label = requireAlt(alt);
+    const blocked = kind === 'video' ? videoPlaybackGate({ src, captions, rights }) : null;
     const videoRef = useRef<HTMLVideoElement>(null);
     const [playerNote, setPlayerNote] = useState('');
     const mark = generated ? (
@@ -66,6 +70,14 @@ export function MediaFrame({
             hls?.destroy();
         };
     }, [kind, src]);
+    if (blocked) {
+        return (
+            <figure className="relative" data-generated={generated ? '1' : '0'}>
+                <p className="text-sm text-[var(--ink)]">{blocked}</p>
+                <figcaption className="mt-1 text-xs text-[var(--ink-soft)]">{label}</figcaption>
+            </figure>
+        );
+    }
     if (kind === 'video') {
         return (
             <figure className="relative" data-generated={generated ? '1' : '0'}>
