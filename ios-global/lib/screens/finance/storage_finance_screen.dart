@@ -12,12 +12,12 @@ class StorageFinanceScreen extends StatefulWidget {
 }
 
 class _StorageFinanceScreenState extends State<StorageFinanceScreen> {
-  final _powerCtrl = TextEditingController(text: '100');
-  final _capacityCtrl = TextEditingController(text: '400');
-  final _cyclesCtrl = TextEditingController(text: '250');
-  final _peakCtrl = TextEditingController(text: '120');
-  final _valleyCtrl = TextEditingController(text: '30');
-  final _capexCtrl = TextEditingController(text: '280');
+  final _powerCtrl = TextEditingController();
+  final _capacityCtrl = TextEditingController();
+  final _cyclesCtrl = TextEditingController();
+  final _peakCtrl = TextEditingController();
+  final _valleyCtrl = TextEditingController();
+  final _capexCtrl = TextEditingController();
   bool _isCalc = false;
   Map<String, dynamic>? _result;
 
