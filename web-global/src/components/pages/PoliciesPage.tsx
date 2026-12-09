@@ -13,7 +13,7 @@ import { Scale } from 'lucide-react';
 import { Badge, Card } from '@energy-intelligence/ui-web';
 import GlobalShell from '../GlobalShell';
 import EmptyState from '../EmptyState';
-import useApiList from '../../hooks/useApiList';
+import { usePolicyFeed } from '../../hooks/usePolicyFeed';
 import { serviceNotice } from '../../lib/service-notice';
 
 function levelBadge(value: unknown): { label: string; color: 'brand' | 'info' | 'neutral' } {
@@ -24,7 +24,7 @@ function levelBadge(value: unknown): { label: string; color: 'brand' | 'info' | 
 }
 
 const PoliciesPage: React.FC = () => {
-  const { state, failure, rows, reload } = useApiList('/api/v1/policies');
+  const { state, failure, rows, note, reload } = usePolicyFeed();
   const notice = serviceNotice(failure ?? 'offline', 'policies');
 
   return (
@@ -55,8 +55,8 @@ const PoliciesPage: React.FC = () => {
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<Scale size={22} />}
-            title="No policy updates yet"
-            description="The policy feed returned no entries. New regulatory developments will appear here as they are published."
+            title={note ? 'Policy feed not connected' : 'No policy updates yet'}
+            description={note ?? 'The policy feed returned no entries. New regulatory developments will appear here as they are published.'}
             actionLabel="Refresh"
             onAction={reload}
           />
