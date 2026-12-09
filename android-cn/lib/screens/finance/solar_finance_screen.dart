@@ -14,12 +14,12 @@ class SolarFinanceScreen extends StatefulWidget {
 
 class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
   int _currentStep = 0;
-  final _capacityController = TextEditingController(text: '100');
-  final _ghiController = TextEditingController(text: '1456.8');
-  final _prController = TextEditingController(text: '0.78');
-  final _capexController = TextEditingController(text: '48500');
-  final _opexController = TextEditingController(text: '287.5');
-  final _electricityController = TextEditingController(text: '0.35');
+  final _capacityController = TextEditingController();
+  final _ghiController = TextEditingController();
+  final _prController = TextEditingController();
+  final _capexController = TextEditingController();
+  final _opexController = TextEditingController();
+  final _electricityController = TextEditingController();
   FinancialModel? _result;
   bool _isCalculating = false;
 

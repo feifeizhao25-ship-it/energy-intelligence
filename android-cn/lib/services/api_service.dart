@@ -10,6 +10,34 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'project_wire.dart';
 
+/// 只使用调用方传入的数字。缺电价、辐照、性能系数、装机、投资或运维费时返回 null。
+Map<String, dynamic>? solarFinanceBodyFromLegacy(Map<String, dynamic> legacy) {
+  num? asNum(Object? value) => value is num ? value : null;
+  final capMw = asNum(legacy['capacityMwp'] ?? legacy['capacityMw']);
+  final capex = asNum(legacy['capexTotal']);
+  final opex = asNum(legacy['opexAnnual']);
+  final price = asNum(legacy['electricityPrice']);
+  final ghi = asNum(legacy['ghiAnnual']);
+  final pr = asNum(legacy['pr']);
+  if (capMw == null ||
+      capex == null ||
+      opex == null ||
+      price == null ||
+      ghi == null ||
+      pr == null ||
+      capMw <= 0) {
+    return null;
+  }
+  return {
+    'capacity_mw': capMw,
+    'capex_per_w': capex / (capMw * 1000000),
+    'opex_per_kw_yr': opex / (capMw * 1000),
+    'electricity_price': price,
+    'ghi_annual': ghi,
+    'capacity_factor': (pr.toDouble() * 100).clamp(0, 100),
+  };
+}
+
 class ApiException implements Exception {
   final int statusCode;
   final String message;
@@ -222,35 +250,15 @@ class ApiService {
     Map<String, dynamic>? legacyParams,
   }) async {
     if (legacyParams != null) {
-      // Transform legacy screen params to real API format
-      final capMw =
-          legacyParams['capacityMwp'] ?? legacyParams['capacityMw'] ?? 0.0;
-      final capexTotal = legacyParams['capexTotal'] ?? 0.0;
-      final pr = legacyParams['pr'] ?? 0.78;
-      final opexAnnual = legacyParams['opexAnnual'] ?? 0.0;
-      final elecPrice = legacyParams['electricityPrice'] ?? 0.35;
-      final ghi = legacyParams['ghiAnnual'] ?? 1456.0;
-      // Convert: capexTotal (yuan) -> capex_per_w (yuan/W) = capexTotal / (capMw*1e6)
-      final cpW = capexTotal > 0 && capMw > 0
-          ? capexTotal / (capMw * 1e6)
-          : 4.85;
-      // pr (0-1) -> capacity_factor (0-100%)
-      final cf = (pr * 100).clamp(0.0, 100.0);
-      // opexAnnual (yuan/yr) -> opex_per_kw_yr = opexAnnual / (capMw*1000)
-      final opKw = capMw > 0 ? opexAnnual / (capMw * 1000) : 287.5;
-      final resp = await _post(
-        '/api/v1/finance/solar',
-        body: {
-          'capacity_mw': capMw,
-          'capex_per_w': cpW,
-          'opex_per_kw_yr': opKw,
-          'electricity_price': elecPrice,
-          'ghi_annual': ghi,
-          'capacity_factor': cf,
-          'degradation_rate': 0.005,
-          'project_life': 25,
-        },
-      );
+      final body = solarFinanceBodyFromLegacy(legacyParams);
+      if (body == null) {
+        throw ApiException(400, '请填写装机、电价、辐照、性能系数、投资和运维费');
+      }
+      final capMw = body['capacity_mw'] as num;
+      final capexTotal = legacyParams['capexTotal'] as num;
+      final opexAnnual = legacyParams['opexAnnual'] as num;
+      final elecPrice = legacyParams['electricityPrice'] as num;
+      final resp = await _post('/api/v1/finance/solar', body: body);
       return {
         'id': '',
         'modelType': 'solar',
