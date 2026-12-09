@@ -5,9 +5,9 @@
 export const RAYLEIGH_CUBE_FACTOR = 6 / Math.PI; // Γ(1+3/k)/Γ(1+1/k)^3，k=2
 
 /** 只有月平均风速时：每月按瑞利分布求 v³ 期望，再取平均。不是用年平均风速直接立方。 */
-export function windPowerDensityFromMonthlyMeans(monthlyMeans: number[], airDensity = 1.225): number {
+export function windPowerDensityFromMonthlyMeans(monthlyMeans: number[], airDensity = 1.225): number | null {
   const vs = monthlyMeans.filter(v => Number.isFinite(v) && v >= 0);
-  if (!vs.length) return 0;
+  if (!vs.length) return null;
   return 0.5 * airDensity * vs.reduce((sum, v) => sum + RAYLEIGH_CUBE_FACTOR * v ** 3, 0) / vs.length;
 }
 
