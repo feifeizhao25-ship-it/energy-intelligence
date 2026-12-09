@@ -28,6 +28,7 @@ import { WIND_GENERATION_METHOD, WIND_GENERATION_SOURCES } from '@/lib/calculato
 import { FreshnessBadge } from '@/components/freshness/FreshnessBadge';
 import { formatPercentRange, formatRange, type NullableRange, type ValueRange } from '@/lib/calculator/ranges';
 import { formulaHtml, reportFormula } from '@/lib/ai/formula-html';
+import { TREE_EQUIVALENT_NOTE } from '@/lib/reports/tree-equivalent';
 // KaTeX 同时写出 HTML 和 MathML。没有样式时 MathML 会在公式下面再显示一行乱码。
 import 'katex/dist/katex.min.css';
 
@@ -211,8 +212,8 @@ function CalculatorResultPage() {
                                     </div>
                                     <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/10 text-center">
                                         <div className="text-2xl mb-1"></div>
-                                        <div className="text-emerald-500 font-bold text-lg">{Math.round(co2AvoidedTonnesForProvince(data.energy.year1, data.metadata?.province) / 0.022).toLocaleString('zh-CN')} 棵</div>
-                                        <div className="text-slate-500 text-[10px] uppercase font-bold">等效植树（按每棵树每年吸收约 22 千克二氧化碳）</div>
+                                        <div className="text-emerald-500 font-bold text-lg">{TREE_EQUIVALENT_NOTE}</div>
+                                        <div className="text-slate-500 text-[10px] uppercase font-bold">等效植树</div>
                                     </div>
                                 </div>
                                 <p className="mt-4 text-[11px] text-slate-500">{emissionFactorNoteFor(data.metadata?.province)}</p>
