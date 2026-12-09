@@ -39,6 +39,7 @@ const PRIMARY_NAV: SidebarItem[] = [
   { key: 'alerts', label: 'Alerts', href: '/alerts', icon: <Bell size={ICON_SIZE} /> },
   { key: 'ai', label: 'AI Analyst', href: '/ai', icon: <Sparkles size={ICON_SIZE} /> },
   { key: 'settings', label: 'Settings', href: '/settings', icon: <Settings size={ICON_SIZE} /> },
+  { key: 'supplement', label: 'Supplement', href: '/supplement', icon: <FileText size={ICON_SIZE} /> },
 ];
 
 const WORKSPACE_NAV: SidebarItem[] = [
