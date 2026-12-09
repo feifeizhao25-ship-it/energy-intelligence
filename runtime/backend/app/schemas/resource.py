@@ -21,7 +21,7 @@ class SolarResourceResponse(BaseModel):
     optimal_tilt: float
     avg_temperature: float
     resource_class: str  # I/II/III/IV
-    score: float  # 0-100
+    score: Optional[float] = None  # no sourced 0-100 index
     data_source: str
     monthly_ghi: List[float]
     beam_horizontal: Optional[float] = None
@@ -51,7 +51,7 @@ class WindResourceResponse(BaseModel):
     wind_power_density: float  # W/m²
     turbulence_intensity: Optional[float] = None
     resource_class: str
-    score: float
+    score: Optional[float] = None
     monthly_speed: List[float]
     # 国内版按 GB/T 18710-2002 附录 B（瑞利分布求 v³ 期望）和表 4（50 m 七级）给出；国际版为空
     wind_power_density_50m: Optional[float] = None

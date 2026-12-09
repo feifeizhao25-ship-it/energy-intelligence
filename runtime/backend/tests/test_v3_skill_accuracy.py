@@ -32,11 +32,11 @@ def test_solar_classification_regression():
     for ghi, expected in SOLAR_REGRESSION_CASES:
         cls, score = _classify_solar(ghi)
         assert cls == expected, f"GHI {ghi} 分级错误: {cls} != {expected}"
-        assert 0 <= score <= 100
+        assert score is None
 
 
 def test_wind_classification_regression():
     for wpd, expected in WIND_REGRESSION_CASES:
         cls, score = _classify_wind(wpd)
         assert cls == expected, f"WPD {wpd} 分级错误: {cls} != {expected}"
-        assert 0 <= score <= 100
+        assert score is None

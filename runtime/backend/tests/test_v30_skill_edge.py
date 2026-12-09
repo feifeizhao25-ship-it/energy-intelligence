@@ -15,22 +15,22 @@ class TestClassificationEdgeCases:
     def test_solar_zero_ghi(self):
         cls, score = _classify_solar(0)
         assert cls == "IV"
-        assert score == 0
+        assert score is None
 
     def test_solar_huge_ghi_capped(self):
         cls, score = _classify_solar(1e9)
         assert cls == "I"
-        assert score <= 100
+        assert score is None
 
     def test_wind_zero_wpd(self):
         cls, score = _classify_wind(0)
         assert cls == "IV"
-        assert score >= 0
+        assert score is None
 
     def test_wind_huge_wpd_capped(self):
         cls, score = _classify_wind(1e9)
         assert cls == "I"
-        assert score <= 100
+        assert score is None
 
 
 class TestAdapterEdgeCases:
