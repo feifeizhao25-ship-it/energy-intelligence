@@ -18,6 +18,8 @@ import {
 } from '@energy-intelligence/ui-web';
 import { cn } from '@energy-intelligence/ui-web';
 import GlobalShell from '../GlobalShell';
+import { API_BASE, fetchJson } from '../../lib/config';
+import { formatOptionalNumber, projectsFromPayload } from '../../lib/projects/from-payload';
 
 // ── Types ──────────────────────────────────────────────
 
@@ -28,17 +30,15 @@ interface IntlProject {
   id: string;
   name: string;
   type: ProjectType;
-  capacityMW: number;
-  irr: number;
-  lcoe: number;        // $/MWh
+  capacityMW: number | null;
+  irr: number | null;
+  lcoe: number | null;
   status: ProjectStatus;
   location: string;
   updated: string;
 }
 
 // ── Mock Data ──────────────────────────────────────────
-
-const ALL_PROJECTS: IntlProject[] = [];
 
 const TYPE_COLORS: Record<ProjectType, string> = {
   PV:      '#F2A93B',
@@ -58,12 +58,12 @@ const PAGE_SIZE = 8;
 
 // ── Sub-components ─────────────────────────────────────
 
-const TypeBadge: React.FC<{ type: ProjectType }> = ({ type }) => (
+const TypeBadge: React.FC<{ type: string }> = ({ type }) => (
   <span
     className="inline-flex items-center gap-1.5 h-6 px-2 rounded-full text-[12px] font-medium"
-    style={{ backgroundColor: `${TYPE_COLORS[type]}15`, color: TYPE_COLORS[type] }}
+    style={{ backgroundColor: `${(TYPE_COLORS[type as ProjectType] ?? '#64748b')}15`, color: TYPE_COLORS[type as ProjectType] ?? '#64748b' }}
   >
-    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: TYPE_COLORS[type] }} />
+    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: TYPE_COLORS[type as ProjectType] ?? '#64748b' }} />
     {type}
   </span>
 );
@@ -94,10 +94,46 @@ const ProjectListPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'All' | ProjectStatus>('All');
   const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
   const [page, setPage] = useState(1);
+  const [saved, setSaved] = useState<IntlProject[]>([]);
+  const [loadNote, setLoadNote] = useState('Loading saved projects.');
+
+  React.useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const payload = await fetchJson(`${API_BASE}/api/v1/projects`, { credentials: 'include' });
+        const rows = projectsFromPayload(payload);
+        if (cancelled) return;
+        if (!rows) {
+          setSaved([]);
+          setLoadNote('Saved projects could not be read.');
+          return;
+        }
+        setSaved(rows.map((row) => ({
+          id: row.id,
+          name: row.name,
+          type: row.type as ProjectType,
+          capacityMW: row.capacityMw,
+          irr: row.irr,
+          lcoe: row.lcoe,
+          status: row.status as ProjectStatus,
+          location: row.location,
+          updated: row.updated,
+        })));
+        setLoadNote(rows.length === 0 ? 'No saved projects.' : '');
+      } catch {
+        if (!cancelled) {
+          setSaved([]);
+          setLoadNote('Saved projects could not be loaded.');
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   // Filter + paginate
   const filtered = useMemo(() => {
-    return ALL_PROJECTS.filter((p) => {
+    return saved.filter((p) => {
       if (search) {
         const q = search.toLowerCase();
         if (!p.name.toLowerCase().includes(q) && !p.location.toLowerCase().includes(q)) return false;
@@ -106,7 +142,7 @@ const ProjectListPage: React.FC = () => {
       if (statusFilter !== 'All' && p.status !== statusFilter) return false;
       return true;
     });
-  }, [search, typeFilter, statusFilter]);
+  }, [saved, search, typeFilter, statusFilter]);
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const pageData = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -123,7 +159,7 @@ const ProjectListPage: React.FC = () => {
           <div>
             <h1 className="text-[24px] font-bold text-[var(--text-primary)]">Projects</h1>
             <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
-              {filtered.length} project{filtered.length !== 1 ? 's' : ''}. No sample projects are listed.
+              {loadNote || `${filtered.length} saved project${filtered.length === 1 ? '' : 's'}.`}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -228,20 +264,17 @@ const ProjectListPage: React.FC = () => {
                     </td>
                     <td className="py-3 px-2"><TypeBadge type={p.type} /></td>
                     <td className="py-3 px-2 text-right text-[14px] font-mono text-[var(--text-primary)]">
-                      {p.capacityMW}
+                      {formatOptionalNumber(p.capacityMW, 2)}
                     </td>
-                    <td className={cn(
-                      'py-3 px-2 text-right text-[14px] font-mono font-medium',
-                      p.irr >= 15 ? 'text-[var(--color-success)]' : 'text-[var(--text-primary)]'
-                    )}>
-                      {p.irr.toFixed(1)}%
+                    <td className="py-3 px-2 text-right text-[14px] font-mono font-medium text-[var(--text-primary)]">
+                      {formatOptionalNumber(p.irr, 1, '%')}
                     </td>
                     <td className="py-3 px-2 text-right text-[14px] font-mono text-[var(--text-primary)]">
-                      ${p.lcoe.toFixed(1)}
+                      {formatOptionalNumber(p.lcoe, 1)}
                     </td>
                     <td className="py-3 px-2">
-                      <Badge color={STATUS_BADGE[p.status].color} dot={STATUS_BADGE[p.status].dot}>
-                        {p.status}
+                      <Badge color={(STATUS_BADGE[p.status] ?? { color: 'neutral' }).color} dot={(STATUS_BADGE[p.status] ?? { dot: false }).dot}>
+                        {p.status || 'Not recorded'}
                       </Badge>
                     </td>
                     <td className="py-3 px-2 text-right text-[12px] text-[var(--text-tertiary)]">
@@ -272,27 +305,24 @@ const ProjectListPage: React.FC = () => {
                   <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--border-default)]">
                     <div>
                       <div className="text-[11px] text-[var(--text-tertiary)]">Capacity</div>
-                      <div className="text-[14px] font-mono font-medium text-[var(--text-primary)]">{p.capacityMW} MW</div>
+                      <div className="text-[14px] font-mono font-medium text-[var(--text-primary)]">{formatOptionalNumber(p.capacityMW, 2)} MW</div>
                     </div>
                     <div>
                       <div className="text-[11px] text-[var(--text-tertiary)]">IRR</div>
-                      <div className={cn(
-                        'text-[14px] font-mono font-medium',
-                        p.irr >= 15 ? 'text-[var(--color-success)]' : 'text-[var(--text-primary)]'
-                      )}>
-                        {p.irr.toFixed(1)}%
+                      <div className="text-[14px] font-mono font-medium text-[var(--text-primary)]">
+                        {formatOptionalNumber(p.irr, 1, '%')}
                       </div>
                     </div>
                     <div>
                       <div className="text-[11px] text-[var(--text-tertiary)]">LCOE</div>
                       <div className="text-[14px] font-mono font-medium text-[var(--text-primary)]">
-                        ${p.lcoe.toFixed(1)}
+                        {formatOptionalNumber(p.lcoe, 1)}
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t border-[var(--border-default)]">
-                    <Badge color={STATUS_BADGE[p.status].color} dot={STATUS_BADGE[p.status].dot}>
-                      {p.status}
+                    <Badge color={(STATUS_BADGE[p.status] ?? { color: 'neutral' }).color} dot={(STATUS_BADGE[p.status] ?? { dot: false }).dot}>
+                      {p.status || 'Not recorded'}
                     </Badge>
                     <span className="text-[11px] text-[var(--text-tertiary)]">{p.updated}</span>
                   </div>
