@@ -288,15 +288,7 @@ function safeCalculate(expression: string): number {
   return Number(result);
 }
 
-// 执行工具调用
-export async function executeTool(name: string, params: any): Promise<any> {
-  const tool = Object.values(AI_TOOLS).find(t => t.name === name);
-  if (!tool) {
-    return { success: false, error: `未知工具: ${name}` };
-  }
-
-  return tool.handler(params);
-}
+// 工具执行只有 tool-executor.ts 的 executeTool。这里只保留声明和 handler。
 
 // 获取工具定义（用于AI）
 export function getToolDefinitions() {

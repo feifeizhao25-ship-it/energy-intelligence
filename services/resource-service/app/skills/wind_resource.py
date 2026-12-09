@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 from typing import Any, Awaitable, Callable, Dict, Optional
 
@@ -71,11 +72,17 @@ def _estimate_mean_speed_heuristic(latitude: float) -> float:
 def assess_wind_resource(mean_speed: float, capacity_mw: float = 1.0) -> Dict[str, Any]:
     """纯函数：年均风速 → 风功率密度 / 分级 / 年等效利用小时 / 产能系数区间。
 
-    - 风功率密度 WPD = 0.5 × ρ × v³（ρ = 1.225 kg/m³）
+    - 风功率密度不用年平均风速直接立方。GB/T 18710-2002 附录 B 要求用分布的 v³ 期望。
+      未测形状参数时按瑞利分布 k=2：P = ½ρ c³ Γ(1+3/k)，c = v̄ / Γ(1+1/k)。
     - 分级复用 _classify_wind（I≥400, II≥300, III≥200, IV<200 W/m²）
     - 产能系数复用 capacity_factor_estimate，区间取风速 ±5% 的估算值
     """
-    wpd = 0.5 * AIR_DENSITY * mean_speed ** 3
+    if mean_speed <= 0:
+        wpd = 0.0
+    else:
+        k = 2.0
+        scale = mean_speed / math.gamma(1 + 1 / k)
+        wpd = 0.5 * AIR_DENSITY * scale ** 3 * math.gamma(1 + 3 / k)
     resource_class, score = _classify_wind(wpd)
     cf_mid = capacity_factor_estimate(mean_speed)
     cf_low = capacity_factor_estimate(mean_speed * 0.95)
