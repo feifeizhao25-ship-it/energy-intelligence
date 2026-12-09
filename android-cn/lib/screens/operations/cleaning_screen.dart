@@ -10,9 +10,9 @@ class CleaningScreen extends StatefulWidget {
 }
 
 class _CleaningScreenState extends State<CleaningScreen> {
-  final _soilingRateController = TextEditingController(text: '0.003');
-  final _cleaningCostController = TextEditingController(text: '8000');
-  final _revenueController = TextEditingController(text: '120000');
+  final _soilingRateController = TextEditingController();
+  final _cleaningCostController = TextEditingController();
+  final _revenueController = TextEditingController();
   bool _isCalculating = false;
   Map<String, dynamic>? _result;
 

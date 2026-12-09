@@ -9,8 +9,8 @@ class CalculatorScreen extends StatefulWidget {
 }
 
 class _CalculatorScreenState extends State<CalculatorScreen> {
-  final _capacityController = TextEditingController(text: '1000');
-  final _priceController = TextEditingController(text: '0.4');
+  final _capacityController = TextEditingController();
+  final _priceController = TextEditingController();
   String _projectType = 'solar';
   Map<String, dynamic>? _result;
   bool _calculating = false;

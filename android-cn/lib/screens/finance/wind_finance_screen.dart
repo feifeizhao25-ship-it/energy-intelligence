@@ -12,11 +12,11 @@ class WindFinanceScreen extends StatefulWidget {
 
 class _WindFinanceScreenState extends State<WindFinanceScreen> {
   int _currentStep = 0;
-  final _capacityController = TextEditingController(text: '50');
-  final _capacityFactorController = TextEditingController(text: '0.28');
-  final _capexController = TextEditingController(text: '72000');
-  final _opexController = TextEditingController(text: '450');
-  final _electricityController = TextEditingController(text: '0.38');
+  final _capacityController = TextEditingController();
+  final _capacityFactorController = TextEditingController();
+  final _capexController = TextEditingController();
+  final _opexController = TextEditingController();
+  final _electricityController = TextEditingController();
   bool _isCalculating = false;
 
   Map<String, dynamic>? _result;
