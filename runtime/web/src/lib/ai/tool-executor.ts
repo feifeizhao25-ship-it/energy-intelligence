@@ -359,8 +359,11 @@ export async function executeTool(toolName: string, toolInput: Record<string, un
                     lng: toolInput.lng as number,
                     capacity: toolInput.capacity as number,
                     lastCleaningDate: toolInput.lastCleaningDate as string,
-                    cleaningCostPerKw: (toolInput.costPerKw as number) || 3
-                });
+                    soilingFractionPerDay: toolInput.soilingFractionPerDay,
+                    dailyGenerationKwh: toolInput.dailyGenerationKwh,
+                    pricePerKwh: toolInput.pricePerKwh,
+                    cleaningCost: toolInput.cleaningCost,
+                } as Parameters<typeof recommendCleaning>[0]);
 
             case 'analyze_strings':
                 const rawStrings = (toolInput.strings as any[]) || [];
