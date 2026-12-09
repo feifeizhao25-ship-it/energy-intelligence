@@ -44,6 +44,7 @@ const PRIMARY_NAV: SidebarItem[] = [
 const WORKSPACE_NAV: SidebarItem[] = [
   { key: 'projects', label: 'Projects', href: '/projects', icon: <FolderKanban size={ICON_SIZE} /> },
   { key: 'billing', label: 'Billing', href: '/billing', icon: <CreditCard size={ICON_SIZE} /> },
+  { key: 'market-pack', label: 'Market pack', href: '/market-pack', icon: <FileText size={ICON_SIZE} /> },
 ];
 
 const NAV_ITEMS = [...PRIMARY_NAV, ...WORKSPACE_NAV];
