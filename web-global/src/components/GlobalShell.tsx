@@ -38,6 +38,7 @@ const PRIMARY_NAV: SidebarItem[] = [
   { key: 'policies', label: 'Policies', href: '/policies', icon: <Scale size={ICON_SIZE} /> },
   { key: 'alerts', label: 'Alerts', href: '/alerts', icon: <Bell size={ICON_SIZE} /> },
   { key: 'ai', label: 'AI Analyst', href: '/ai', icon: <Sparkles size={ICON_SIZE} /> },
+  { key: 'open-api', label: 'Open API', href: '/open-api', icon: <FileText size={ICON_SIZE} /> },
   { key: 'settings', label: 'Settings', href: '/settings', icon: <Settings size={ICON_SIZE} /> },
 ];
 
