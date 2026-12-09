@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Bell } from 'lucide-react';
 import { PageHeader } from '@/components/ui/design-system';
+import { POLICY_ALERT_EMPTY, alertPageSections } from '@/lib/alerts/page-sections';
 
 export default function AlertsPage() {
     const [province, setProvince] = useState('上海');
@@ -10,12 +11,12 @@ export default function AlertsPage() {
     const [email, setEmail] = useState(false);
     const [wecom, setWecom] = useState(false);
     const [message, setMessage] = useState('');
-    const [notices, setNotices] = useState<Array<{ id: string; title: string; body: string }>>([]);
+    const [payload, setPayload] = useState<unknown>(null);
+    const sections = alertPageSections(payload);
     async function load() {
         const response = await fetch('/api/alerts');
         if (!response.ok) return;
-        const body = await response.json();
-        setNotices(body.data?.notices || []);
+        setPayload(await response.json());
     }
     useEffect(() => { load(); }, []);
     async function subscribe(event: FormEvent) {
@@ -46,9 +47,22 @@ export default function AlertsPage() {
                 <button className="rounded-xl bg-[var(--accent-solid)] px-4 py-2 text-sm font-semibold text-white">订阅</button>
                 {message ? <p className="text-sm">{message}</p> : null}
             </form>
-            {notices.length === 0 ? <p className="ei-empty">还没有站内提醒。订阅成功后才会出现在这里。</p> : (
-                <ul className="space-y-2">{notices.map((notice) => <li key={notice.id} className="ei-panel"><div className="font-medium">{notice.title}</div><p className="text-sm text-[var(--ink-soft)]">{notice.body}</p></li>)}</ul>
-            )}
+            <section>
+                <h2 className="text-sm font-semibold">政策提醒</h2>
+                {sections.notices.length === 0 ? <p className="ei-empty">{POLICY_ALERT_EMPTY}</p> : (
+                    <ul className="space-y-2">{sections.notices.map((notice) => <li key={notice.id} className="ei-panel"><div className="font-medium">{notice.title}</div><p className="text-sm text-[var(--ink-soft)]">{notice.body}</p></li>)}</ul>
+                )}
+            </section>
+            <section>
+                <h2 className="text-sm font-semibold">项目告警</h2>
+                {sections.projectAlerts.length === 0 ? <p className="ei-empty">{sections.projectNote}</p> : (
+                    <ul className="space-y-2">{sections.projectAlerts.map((notice) => <li key={notice.id} className="ei-panel"><div className="font-medium">{notice.title}</div>{notice.body && notice.body !== notice.title ? <p className="text-sm text-[var(--ink-soft)]">{notice.body}</p> : null}</li>)}</ul>
+                )}
+            </section>
+            <section>
+                <h2 className="text-sm font-semibold">电价提醒</h2>
+                <p className="ei-empty" data-testid="price-alert-note">{sections.priceNote}</p>
+            </section>
         </main>
     );
 }
