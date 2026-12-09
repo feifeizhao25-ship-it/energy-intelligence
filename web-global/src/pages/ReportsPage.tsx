@@ -19,22 +19,12 @@ import useApiList from '../hooks/useApiList';
 import { serviceNotice } from '../lib/service-notice';
 import { API_BASE, fetchJson } from '../lib/config';
 import { trackEvent } from '../lib/analytics';
-
-const REPORT_TYPES = [
-  { label: 'Feasibility', value: 'feasibility' },
-  { label: 'Market Outlook', value: 'market-outlook' },
-  { label: 'Portfolio Performance', value: 'portfolio-performance' },
-  { label: 'ESG Impact', value: 'esg-impact' },
-];
-
-const FORMATS = [
-  { label: 'PDF', value: 'pdf' },
-  { label: 'PPTX', value: 'pptx' },
-];
+import { REPORT_FORMATS, REPORT_NEEDS_PROJECT, REPORT_TYPES, reportGenerateBody } from '../lib/reports/generate-body';
 
 const ReportsPage: React.FC = () => {
   const { state, failure, rows, reload } = useApiList('/api/v1/reports');
   const listNotice = serviceNotice(failure ?? 'offline', 'reports');
+  const [projectId, setProjectId] = useState('');
   const [type, setType] = useState('feasibility');
   const [format, setFormat] = useState('pdf');
   const [submitting, setSubmitting] = useState(false);
@@ -44,10 +34,15 @@ const ReportsPage: React.FC = () => {
     setSubmitting(true);
     setNotice(null);
     try {
+      const body = reportGenerateBody(projectId, type, format);
+      if (!body) {
+        setNotice({ kind: 'error', text: REPORT_NEEDS_PROJECT });
+        return;
+      }
       await fetchJson(`${API_BASE}/api/v1/reports/generate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type, format }),
+        body: JSON.stringify(body),
       });
       setNotice({
         kind: 'success',
@@ -87,17 +82,26 @@ const ReportsPage: React.FC = () => {
         {/* ── Generation entry ── */}
         <Card title="Generate a report" padding="lg">
           <div className="flex flex-wrap items-end gap-6">
+            <label className="block text-[12px] font-medium text-[var(--text-secondary)]">
+              Saved project id
+              <input
+                value={projectId}
+                onChange={(event) => setProjectId(event.target.value)}
+                className="mt-1.5 block h-9 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-primary)] px-3 text-[13px] text-[var(--text-primary)]"
+                placeholder="Project id"
+              />
+            </label>
             <div>
               <div className="text-[12px] font-medium text-[var(--text-secondary)] mb-1.5">
                 Report type
               </div>
-              <SegmentedControl options={REPORT_TYPES} value={type} onChange={setType} />
+              <SegmentedControl options={[...REPORT_TYPES]} value={type} onChange={setType} />
             </div>
             <div>
               <div className="text-[12px] font-medium text-[var(--text-secondary)] mb-1.5">
                 Format
               </div>
-              <SegmentedControl options={FORMATS} value={format} onChange={setFormat} />
+              <SegmentedControl options={[...REPORT_FORMATS]} value={format} onChange={setFormat} />
             </div>
             <Button variant="primary" size="md" onClick={generate} disabled={submitting}>
               {submitting ? 'Requesting…' : 'Generate'}
