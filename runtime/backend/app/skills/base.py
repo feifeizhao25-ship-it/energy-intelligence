@@ -24,6 +24,7 @@ class SkillStatus(Enum):
 
 
 _REVIEW_REGISTER_PATH = Path(__file__).with_name("review_register.json")
+NO_EXTERNAL_SCORE_ZH = "没有外部打分。文献只保留技能里已经写明的出处。"
 _review_register: Optional[Dict[str, Any]] = None
 
 
@@ -81,6 +82,8 @@ class SkillMeta:
             "reviewed_by": self.reviewed_by,
             "reviewed_at": self.reviewed_at,
             "review_status": "reviewed" if self.reviewed_by and self.reviewed_at else "unreviewed",
+            "external_score": None,
+            "external_score_note": NO_EXTERNAL_SCORE_ZH,
         }
 
 
@@ -101,6 +104,8 @@ class SkillExecutionResult:
             "error": self.error,
             "error_code": self.error_code,
             "execution_time_ms": self.execution_time_ms,
+            "external_score": None,
+            "external_score_note": NO_EXTERNAL_SCORE_ZH,
         }
 
 
