@@ -374,6 +374,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     final risks = [for (final r in (s['risks'] as List? ?? const [])) '$r'];
     final glossary = [for (final g in (s['glossary'] as List? ?? const [])) Map<String, dynamic>.from(g as Map)];
     final limitations = [for (final l in (s['limitations'] as List? ?? const [])) '$l'];
+    final scoreNote = '${s['external_score_note'] ?? ''}'.trim();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (headline.isNotEmpty)
         Semantics(
@@ -395,6 +396,11 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               Text(headline, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.4)),
             ]),
           ),
+        ),
+      if (scoreNote.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(scoreNote, key: const Key('externalScoreNote'), style: TextStyle(fontSize: 12, height: 1.4, color: scheme.onSurfaceVariant)),
         ),
       if (numbers.isNotEmpty) ...[
         _label(context, 'Key figures'),
