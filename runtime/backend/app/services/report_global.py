@@ -19,6 +19,7 @@ from app.services.geo_hint import COUNTRY_NAMES
 
 CJK = re.compile(r"[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]")
 NOT_PROVIDED = "Not provided"
+NATIONAL_CAPACITY_NOTE = "No national installation total is stated. No statistical release is attached."
 NO_UNIQUE_IRR = "No unique value (cash flows change sign more than once)"
 
 # block kinds: ("h", level, text) ("p", text) ("bullets", [text]) ("table", header, rows, caption) ("bars", labels, values, caption)
@@ -218,6 +219,7 @@ def build_report(data: Dict[str, Any], report_type: str, template, metrics: Dict
                     f"{cur} {metrics.get('lcoe', 0):.4f}/kWh. These are calculation results, not a recommendation."),
               ("table", ["Indicator", "Result", "Definition"], kpis, "Key financial indicators")]
         S += [("h", 1, "Market Analysis"),
+              ("p", NATIONAL_CAPACITY_NOTE),
               ("p", "Only published data that is attached as a source is used; no market forecast is made. Sources attached to this project:")] + sources_block()
         S += [("h", 1, "Financial Model"), ("table", ["Parameter", "Value"], assumptions, "Model assumptions")]
         if first5:
