@@ -20,6 +20,22 @@ from app.models.user import User
 
 router = APIRouter(prefix="/library")
 
+
+@router.get("/refresh-status")
+def library_refresh_status():
+    """Counts only. Snapshots are not copied into the knowledge base."""
+    from app.config import settings
+    from app.services.refresh_status_public import public_refresh_status
+    from app.services.rag_refresh import refresh_report
+
+    english = (getattr(settings, "APP_EDITION", "") or "").lower() != "cn"
+    try:
+        report = refresh_report()
+    except (OSError, ValueError):
+        report = {}
+    return public_refresh_status(report, english=english)
+
+
 NOT_FOUND = {"zh": "资料不存在或尚未上线", "en": "This item does not exist or is not published yet"}
 BAD_TOPIC = {"zh": "未知的主题", "en": "Unknown topic"}
 
