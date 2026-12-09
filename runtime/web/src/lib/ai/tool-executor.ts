@@ -38,6 +38,7 @@ import {
 import { ragProcessor } from '../papers/rag';
 import { simpleChat } from '@/lib/ai/unified';
 import { safeErrorMessage } from '@/lib/api/safe-error';
+import { ivComparison } from '@/lib/maintenance/iv-comparison';
 import { GRID_EMISSION_FACTOR, EMISSION_FACTOR_NOTE } from '@/lib/standards/emission-factor';
 
 // 碳排放强度：原区域电网表没有来源年份，已删除；统一用 2023 年全国电力平均排放因子。
@@ -374,27 +375,37 @@ export async function executeTool(toolName: string, toolInput: Record<string, un
                     }))
                 });
 
-            case 'analyze_iv_curve':
-                const voc = toolInput.voc as number;
-                const isc = toolInput.isc as number;
-                const vmp = toolInput.vmp as number;
-                const imp = toolInput.imp as number;
-                const pmax = toolInput.pmax as number;
-                return await analyzeIVCurve({
-                    voc_meas: voc,
-                    isc_meas: isc,
-                    vmp_meas: vmp,
-                    imp_meas: imp,
-                    pmax_meas: pmax,
-                    temperature: (toolInput.temp as number) || 25,
-                    irradiance: (toolInput.irradiance as number) || 1000,
-                    // Mock nominal values for comparison if not provided
-                    voc_nom: voc / 0.95,
-                    isc_nom: isc / 0.95,
-                    vmp_nom: vmp / 0.95,
-                    imp_nom: imp / 0.95,
-                    pmax_nom: pmax / 0.9
+            case 'analyze_iv_curve': {
+                const compared = ivComparison({
+                    voc_nom: toolInput.voc_nom ?? toolInput.vocNom,
+                    isc_nom: toolInput.isc_nom ?? toolInput.iscNom,
+                    vmp_nom: toolInput.vmp_nom ?? toolInput.vmpNom,
+                    imp_nom: toolInput.imp_nom ?? toolInput.impNom,
+                    pmax_nom: toolInput.pmax_nom ?? toolInput.pmaxNom,
+                    voc_meas: toolInput.voc_meas ?? toolInput.voc,
+                    isc_meas: toolInput.isc_meas ?? toolInput.isc,
+                    vmp_meas: toolInput.vmp_meas ?? toolInput.vmp,
+                    imp_meas: toolInput.imp_meas ?? toolInput.imp,
+                    pmax_meas: toolInput.pmax_meas ?? toolInput.pmax,
+                    irradiance: toolInput.irradiance,
+                    temperature: toolInput.temperature ?? toolInput.temp,
                 });
+                if (!compared.ok) return { decided: false, reason: compared.reason };
+                return await analyzeIVCurve({
+                    voc_nom: compared.rows[0].nominal,
+                    voc_meas: compared.rows[0].measured,
+                    isc_nom: compared.rows[1].nominal,
+                    isc_meas: compared.rows[1].measured,
+                    pmax_nom: compared.rows[2].nominal,
+                    pmax_meas: compared.rows[2].measured,
+                    vmp_nom: Number(toolInput.vmp_nom ?? toolInput.vmpNom),
+                    imp_nom: Number(toolInput.imp_nom ?? toolInput.impNom),
+                    vmp_meas: Number(toolInput.vmp_meas ?? toolInput.vmp),
+                    imp_meas: Number(toolInput.imp_meas ?? toolInput.imp),
+                    temperature: compared.temperature,
+                    irradiance: compared.irradiance,
+                });
+            }
 
             case 'generate_work_permit':
                 const validTypes = ['cleaning', 'inverter', 'cable', 'general', 'emergency'];
