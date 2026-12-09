@@ -4,6 +4,7 @@ import { CalloutView } from '@/components/ai/CalloutView';
 import { ChartSpecView } from '@/components/charts/ChartSpecView';
 import AiMarkdown from '@/components/ai/AiMarkdown';
 import { FreshnessBoard } from '@/components/ops/FreshnessBoard';
+import { uncheckedFreshnessRows } from '@/lib/policy/policy-search-path';
 import { ReadingModePanel } from '@/components/calculator/ReadingModePanel';
 import { BuildStamp } from '@/components/layout/BuildStamp';
 
@@ -29,15 +30,11 @@ export default function P1PreviewPage() {
             sample
             summary="这是国内版新界面的预览：事实、数据和可复核的计算方法。"
             facts={[
-                { label: '装机', value: '10 千瓦' },
+                { label: '装机', value: '未填写' },
                 { label: '省份', value: '山东' },
-                { label: '截至', value: '2026-10-27' },
+                { label: '截至', value: '未填写' },
             ]}
-            aside={<FreshnessBoard rows={[
-                { name: '电价', status: '未达标', asOf: '2026-10-20' },
-                { name: '政策', status: '达标', asOf: '2026-10-27' },
-                { name: '因子', status: '未达标', asOf: '2025-12-31' },
-            ]} escalated={['电价']} />}
+            aside={<FreshnessBoard rows={uncheckedFreshnessRows()} />}
         >
             <div className="space-y-4">
                 <ReadingModePanel />

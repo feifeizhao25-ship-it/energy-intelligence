@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { citationFieldsReady, formatGbt7714 } from '@/lib/citation/gbt7714';
+import { policySearchPath } from '@/lib/policy/policy-search-path';
 import { successionLabel } from '@/lib/policy/succession';
 import { DataState } from '@/components/ui/design-system';
 import { policyLibraryEmptyCopy } from '@/lib/policy/empty-copy';
@@ -48,7 +49,7 @@ export function PolicyTools({
     supersededBy?: string | null;
 }) {
     const [copied, setCopied] = useState('');
-    const [asOf, setAsOf] = useState('2026-10-27');
+    const [asOf, setAsOf] = useState('');
     const [query, setQuery] = useState('');
     const [rows, setRows] = useState<PolicyRow[]>([]);
     const [note, setNote] = useState('正在读取政策。');
@@ -67,7 +68,7 @@ export function PolicyTools({
         event?.preventDefault();
         setPhase('loading');
         try {
-            const response = await fetch(`/api/policies?q=${encodeURIComponent(nextQuery)}&asOf=${encodeURIComponent(asOf)}`);
+            const response = await fetch(policySearchPath(nextQuery, asOf));
             const body = await response.json().catch(() => null);
             if (!response.ok && !body?.data) {
                 setPhase('error');
