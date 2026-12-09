@@ -200,6 +200,7 @@ from app.api.v1 import finance as v1_finance  # noqa: E402
 from app.api.v1 import asset_rating as v1_asset_rating  # noqa: E402
 from app.api.v1 import operations as v1_operations  # noqa: E402
 from app.api.v1 import alerts as v1_alerts  # noqa: E402
+from app.api.v1 import interconnection as v1_interconnection  # noqa: E402
 from app.api.v1 import research as v1_research  # noqa: E402
 from app.api.v1 import resource as v1_resource  # noqa: E402
 from app.api.v1 import users as v1_users  # noqa: E402
@@ -231,6 +232,7 @@ app.include_router(v1_operations.router, prefix="/api/v1", tags=["operations"])
 app.include_router(v1_voice.router, prefix="/api/v1", tags=["voice"])
 app.include_router(v1_team.router, prefix="/api/v1", tags=["team"])
 app.include_router(v1_alerts.router, prefix="/api/v1", tags=["alerts"])
+app.include_router(v1_interconnection.router, prefix="/api/v1", tags=["interconnection"])
 app.include_router(projects.router, prefix="/api/v1", tags=["projects"])
 app.include_router(misc.router, prefix="/api/v1", tags=["misc"])
 app.include_router(skills_executor.router, prefix="/api/v1")

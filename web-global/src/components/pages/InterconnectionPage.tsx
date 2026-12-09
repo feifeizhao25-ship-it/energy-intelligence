@@ -15,7 +15,8 @@ import { PlugZap } from 'lucide-react';
 import { Badge, Card } from '@energy-intelligence/ui-web';
 import GlobalShell from '../GlobalShell';
 import EmptyState from '../EmptyState';
-import { API_BASE, HttpStatusError, extractList, fetchJson } from '../../lib/config';
+import { API_BASE, HttpStatusError, fetchJson } from '../../lib/config';
+import { queueFromPayload } from '../../lib/interconnection/queue-payload';
 import { failureFromStatus, serviceNotice } from '../../lib/service-notice';
 
 const STAGES = [
@@ -57,19 +58,22 @@ const InterconnectionPage: React.FC = () => {
   const [state, setState] = useState<QueueState>('loading');
   const [failure, setFailure] = useState<'unauthorized' | 'missing' | 'offline' | null>(null);
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [queueNote, setQueueNote] = useState<string | null>(null);
   const notice = serviceNotice(failure ?? 'offline', 'interconnection queue');
 
   const load = useCallback(async () => {
     setState('loading');
     try {
       const payload = await fetchJson(`${API_BASE}/api/v1/interconnection/queue`);
-      const list = extractList(payload);
-      if (!list) throw new Error('unrecognized payload');
+      const view = queueFromPayload(payload);
+      if (!view) throw new Error('unrecognized payload');
       setFailure(null);
-      setRows(list);
+      setRows(view.rows);
+      setQueueNote(view.note);
       setState('ready');
     } catch (error) {
       setRows([]);
+      setQueueNote(null);
       setFailure(error instanceof HttpStatusError ? failureFromStatus(error.status) : 'offline');
       setState('unavailable');
     }
@@ -139,8 +143,8 @@ const InterconnectionPage: React.FC = () => {
             />
           ) : rows.length === 0 ? (
             <EmptyState
-              title="No projects in the queue yet"
-              description="None of your projects have an active interconnection request. File a request during a cluster window to enter the queue."
+              title={queueNote ? 'Queue not connected' : 'No projects in the queue yet'}
+              description={queueNote ?? 'None of your projects have an active interconnection request. File a request during a cluster window to enter the queue.'}
               actionLabel="Refresh"
               onAction={() => void load()}
             />
