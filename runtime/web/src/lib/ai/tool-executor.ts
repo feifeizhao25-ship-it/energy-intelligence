@@ -16,8 +16,8 @@ import { calculateSolar, normalizeSelfUseRatio } from '@/lib/calculator/solar';
 import { compareSolarAndWind } from '@/lib/calculator/solar';
 import { calculateWind } from '@/lib/calculator/wind';
 import { calculateStorage } from '@/lib/calculator/storage';
-import { getPriceConfig } from '@/lib/policy/electricity-price';
 import { resolveWindPrices, PriceInputError } from '@/lib/pricing/tariff-defaults';
+import { downtimeLoss } from '@/lib/maintenance/downtime-loss';
 import {
     analyzePR,
     recommendCleaning,
@@ -816,9 +816,6 @@ async function recommendMaintenanceWindow(input: Record<string, unknown>) {
                 break;
         }
 
-        // 估算停机损失
-        const estimatedLoss = day.clouds < 50 ? 50 : 25; // kWh/kWp
-
         return {
             date: day.date,
             weather: day.weather,
@@ -826,7 +823,7 @@ async function recommendMaintenanceWindow(input: Record<string, unknown>) {
             temperature: day.temp,
             recommended,
             reason,
-            estimatedLoss,
+            lossStatus: '未提供发电强度，不估算停机电量。',
             bestTimeSlot: day.clouds < 30 ? '6:00-8:00 或 17:00-19:00' : '全天均可'
         };
     });
@@ -974,13 +971,10 @@ function getNextInspectionDate(type: string): string {
 
 // 停机损失计算
 async function calculateDowntimeLoss(input: Record<string, unknown>) {
-    const { lat, lng, capacity, startTime, endTime, province, projectType = 'solar' } = input as {
-        lat: number;
-        lng: number;
+    const { capacity, startTime, endTime, projectType = 'solar' } = input as {
         capacity: number;
         startTime: string;
         endTime: string;
-        province: string;
         projectType: 'solar' | 'wind';
     };
 
@@ -989,35 +983,22 @@ async function calculateDowntimeLoss(input: Record<string, unknown>) {
     const end = new Date(endTime);
     const hours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
 
-    // 获取电价配置（查不到或已取消固定分时时，直接把中文提示返回给模型，不按其他省份兜底）
-    let pricing;
-    try {
-        pricing = getPriceConfig(province);
-    } catch (error) {
-        return { success: false, error: safeErrorMessage(error, '暂无该省数据') };
-    }
-    let estimatedGeneration = 0;
-
-    if (projectType === 'wind') {
-        const capacityFactor = 0.35;
-        estimatedGeneration = capacity * capacityFactor * hours;
-    } else {
-        const effectiveHours = (hours / 24) * 4.5;
-        estimatedGeneration = capacity * effectiveHours;
-    }
-
-    // 计算经济损失
-    const currentPrice = (pricing.retailPrice + pricing.feedInTariff) / 2;
-    const economicLoss = estimatedGeneration * currentPrice;
+    const loss = downtimeLoss({
+        capacityKw: capacity,
+        hours,
+        capacityFactor: input.capacityFactor ?? input.capacity_factor,
+        pricePerKwh: input.pricePerKwh ?? input.price_per_kwh,
+    });
+    if (!loss.ok) return { success: false, error: loss.reason, projectType };
 
     return {
         downtimePeriod: { start: startTime, end: endTime },
         totalHours: Math.round(hours * 10) / 10,
-        estimatedGenerationLoss: Math.round(estimatedGeneration),
+        estimatedGenerationLoss: Math.round(loss.kwh),
         unit: 'kWh',
-        economicLoss: Math.round(economicLoss * 100) / 100,
+        economicLoss: Math.round(loss.lossYuan * 100) / 100,
         currency: '元',
-        electricityPrice: currentPrice,
+        electricityPrice: Number(input.pricePerKwh ?? input.price_per_kwh),
         recommendation: hours > 24 ? '建议优化维修方案减少停机时间' : '停机时间在可接受范围内',
         projectType
     };
