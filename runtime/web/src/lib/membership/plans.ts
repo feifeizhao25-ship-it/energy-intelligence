@@ -1,4 +1,9 @@
-// 会员计划配置和权限定义
+// 会员计划配置和权限定义。价格只读权益注册表。
+
+import registry from '@/lib/entitlements/entitlements.json';
+import { registryAmount } from './plan-registry';
+
+const tiers = registry.tiers;
 
 export enum Plan {
     FREE = 'FREE',
@@ -17,18 +22,18 @@ export const PLAN_ORDER: readonly Plan[] = [Plan.FREE, Plan.PRO, Plan.FULL, Plan
 export const PLAN_DETAILS = {
     FREE: {
         name: '免费',
-        price: 0,
-        monthlyPrice: 0,
-        yearlyPrice: 0,
+        price: registryAmount(tiers.free, 'yearly_cny'),
+        monthlyPrice: registryAmount(tiers.free, 'monthly_cny'),
+        yearlyPrice: registryAmount(tiers.free, 'yearly_cny'),
         icon: '🆓',
         description: '基础体验，建立认知',
         color: 'gray',
     },
     PRO: {
         name: '标准·数据库订阅',
-        price: 1980,
-        monthlyPrice: 0, // 年付唯一在售: 月付已停用(与 entitlements.json 一致)
-        yearlyPrice: 1980,
+        price: registryAmount(tiers.pro, 'yearly_cny'),
+        monthlyPrice: registryAmount(tiers.pro, 'monthly_cny'),
+        yearlyPrice: registryAmount(tiers.pro, 'yearly_cny'),
         icon: '⭐',
         description: '资源查询+收益计算+文献检索',
         color: 'blue',
@@ -38,18 +43,18 @@ export const PLAN_DETAILS = {
     MAINTENANCE: {
         name: '运维版（已停售）',
         legacy: true,
-        price: 2980,
-        monthlyPrice: 0, // 已停售, 月付停用
-        yearlyPrice: 2980,
+        price: registryAmount(tiers.maintenance, 'yearly_cny'),
+        monthlyPrice: registryAmount(tiers.maintenance, 'monthly_cny'),
+        yearlyPrice: registryAmount(tiers.maintenance, 'yearly_cny'),
         icon: '',
         description: '专业运维诊断+检修管理',
         color: 'green',
     },
     FULL: {
         name: '专业',
-        price: 5800,
-        monthlyPrice: 0, // 年付唯一在售: 月付已停用
-        yearlyPrice: 5800,
+        price: registryAmount(tiers.full, 'yearly_cny'),
+        monthlyPrice: registryAmount(tiers.full, 'monthly_cny'),
+        yearlyPrice: registryAmount(tiers.full, 'yearly_cny'),
         icon: '',
         description: '标准档全部已实现功能，3 个席位',
         color: 'purple',
@@ -57,18 +62,18 @@ export const PLAN_DETAILS = {
     },
     TEAM: {
         name: '团队',
-        price: 16800,
-        monthlyPrice: 0,
-        yearlyPrice: 16800,
+        price: registryAmount(tiers.team, 'yearly_cny'),
+        monthlyPrice: registryAmount(tiers.team, 'monthly_cny'),
+        yearlyPrice: registryAmount(tiers.team, 'yearly_cny'),
         icon: '',
         description: '10 个席位与协作功能',
         color: 'orange',
     },
     ENTERPRISE: {
         name: '上限档',
-        price: 33000,
-        monthlyPrice: 0,
-        yearlyPrice: 33000,
+        price: registryAmount(tiers.enterprise, 'yearly_cny'),
+        monthlyPrice: registryAmount(tiers.enterprise, 'monthly_cny'),
+        yearlyPrice: registryAmount(tiers.enterprise, 'yearly_cny'),
         icon: '',
         description: '按约定范围整理已公开数据；不含测算结论',
         color: 'red',
