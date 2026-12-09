@@ -20,7 +20,7 @@ export const MAP_NOT_FOUND_TEXT = '未找到该地址';
 
 export function mapStatusCopy(reason: string): { title: string; detail: string } {
     if (reason === 'key-unset') {
-        return { title: MAP_KEY_UNSET_TEXT, detail: '未配置地图密钥。请直接填写经纬度，或在服务端配置 TENCENT_MAP_KEY。需要切回高德时设置 LOCATION_PROVIDER=amap。密钥不会写进页面。' };
+        return { title: MAP_KEY_UNSET_TEXT, detail: '未配置地图密钥。请直接填写经纬度。密钥由服务端配置，不会写进页面。' };
     }
     if (reason === 'quota') {
         return { title: MAP_QUOTA_TEXT, detail: '今日地图接口额度已用完，请稍后再试。这不是地址不存在。' };
