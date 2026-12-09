@@ -13,7 +13,7 @@ import { Bell } from 'lucide-react';
 import { Badge, Card } from '@energy-intelligence/ui-web';
 import GlobalShell from '../components/GlobalShell';
 import EmptyState from '../components/EmptyState';
-import useApiList from '../hooks/useApiList';
+import { useAlertFeed } from '../hooks/useAlertFeed';
 import { serviceNotice } from '../lib/service-notice';
 
 function severityBadge(value: unknown): {
@@ -28,7 +28,7 @@ function severityBadge(value: unknown): {
 }
 
 const AlertsPage: React.FC = () => {
-  const { state, failure, rows, reload } = useApiList('/api/v1/alerts');
+  const { state, failure, rows, priceNote, reload } = useAlertFeed();
   const notice = serviceNotice(failure ?? 'offline', 'alerts');
 
   return (
@@ -37,9 +37,14 @@ const AlertsPage: React.FC = () => {
         <div>
           <h2 className="text-[20px] font-bold text-[var(--text-primary)]">Alerts</h2>
           <p className="text-[13px] text-[var(--text-secondary)] mt-1">
-            Operational, market and regulatory alerts across your portfolio.
+            Project alarms and policy subscriptions already saved for this account. Price alerts are listed only when a price source is connected.
           </p>
         </div>
+        {state === 'ready' && priceNote ? (
+          <Card padding="md">
+            <p className="text-[13px] text-[var(--text-secondary)]">{priceNote}</p>
+          </Card>
+        ) : null}
 
         {state === 'loading' ? (
           <Card padding="lg">
