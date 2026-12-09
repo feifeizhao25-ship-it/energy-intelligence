@@ -84,6 +84,7 @@ export default function Sidebar() {
                 { name: '每日一数', href: '/daily', icon: 'history', tier: 'L1', requiresAuth: true },
                 { name: '政策提醒', href: '/alerts', icon: 'verified_user', tier: 'L3', requiresAuth: true },
                 { name: '季度简报', href: '/briefs', icon: 'description', tier: 'L4', requiresAuth: true },
+                { name: '周报对账', href: '/library/weekly', icon: 'description', tier: 'L2', requiresAuth: true },
             ]
         },
         {
