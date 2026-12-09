@@ -1349,9 +1349,8 @@ def _add_investment_content(doc, data: Dict, metrics: Dict):
     _add_heading(doc, "第二章  已发布数据", level=1)
     _add_heading(doc, "2.1 已发布装机统计", level=2)
     _add_body(doc,
-        "本章只转述已发布统计，不外推未来装机或电价。"
-        "国家能源局已发布数据：2024 年全国光伏新增装机超过 200GW，风电新增超过 70GW。"
-        "引用时须核对国家能源局当年统计公报的口径与发布日期。"
+        "本章只转述已附上的统计公报，不外推未来装机或电价。"
+        "未附国家能源局统计公报，不写全国新增装机。"
     )
     _add_heading(doc, "2.2 电价数据来源", level=2)
     _add_cn_formulas(doc)
@@ -1965,7 +1964,7 @@ def _build_pdf_content(story, data, metrics, report_type, style_h1, style_h2, st
 
         story.append(Paragraph("第二章  已发布数据", style_h1))
         story.append(Paragraph(
-            "2024年全国光伏新增装机超200GW（国家能源局已发布统计，引用须核对原文）。本报告不外推未来装机或电价。",
+            "未附国家能源局统计公报，不写全国新增装机。本报告不外推未来装机或电价。",
             style_body))
 
         story.append(Paragraph("第三章  财务测算", style_h1))
