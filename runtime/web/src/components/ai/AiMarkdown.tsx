@@ -38,7 +38,7 @@ function fence(className: string | undefined, children: ReactNode) {
     }
     if (lang === 'video') {
         try {
-            const data = JSON.parse(text) as { src?: string; alt?: string; poster?: string; captions?: string; generated?: boolean };
+            const data = JSON.parse(text) as { src?: string; alt?: string; poster?: string; captions?: string; rights?: string; generated?: boolean };
             return (
                 <MediaFrame
                     kind="video"
@@ -46,6 +46,7 @@ function fence(className: string | undefined, children: ReactNode) {
                     alt={data.alt || ''}
                     poster={data.poster}
                     captions={data.captions}
+                    rights={data.rights}
                     generated={Boolean(data.generated)}
                 />
             );
