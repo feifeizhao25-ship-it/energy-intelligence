@@ -143,3 +143,13 @@ async def opened(entry_id: str, tz: Optional[str] = Query(None), user_id: str = 
     user.usage_quota = service.record_open(usage, entry_id, today)
     await db.commit()
     return _ok({"ok": True})
+
+
+@router.get("/supplement-status")
+def library_supplement_status():
+    """Automatic supplement stays off. Counts are not written into the corpus."""
+    from app.config import settings
+    from app.services.supplement_status_public import public_supplement_status
+
+    english = (getattr(settings, "APP_EDITION", "") or "").lower() != "cn"
+    return public_supplement_status(english=english)
