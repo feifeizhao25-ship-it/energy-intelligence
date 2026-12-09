@@ -115,6 +115,14 @@ _TEXT = {
 }
 
 GENERIC_ERROR = "The skill could not run with the supplied inputs. Check the required fields with GET /skills/{skill_id}/schema."
+NO_EXTERNAL_SCORE = "No external benchmark is attached. No score is given."
+
+
+def _without_external_score(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Catalogue references stay. They are not turned into a score."""
+    payload["external_score"] = None
+    payload["external_score_note"] = NO_EXTERNAL_SCORE
+    return payload
 
 
 def has_cjk(value: Any) -> bool:
@@ -143,7 +151,7 @@ def localize_meta(meta_dict: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     out["references"] = list(entry["references"])
     if has_cjk(out.get("tags")):
         out["tags"] = []
-    return out
+    return _without_external_score(out)
 
 
 def _walk(value: Any) -> Any:
@@ -160,7 +168,7 @@ def localize_result(skill_id: str, data: Any) -> Any:
     """English labels, English references and contract for the international market."""
     if not isinstance(data, dict):
         return data
-    out = _walk(data)
+    out = _without_external_score(_walk(data))
     entry = CATALOG.get(skill_id)
     if entry:
         if "references" in out:
