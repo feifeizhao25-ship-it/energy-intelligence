@@ -12,15 +12,15 @@ class SolarFinanceScreen extends StatefulWidget {
 
 class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
   int _currentStep = 0;
-  final _capacityCtrl = TextEditingController(text: '100');
-  final _capexCtrl = TextEditingController(text: '1.2');
-  final _opexCtrl = TextEditingController(text: '15');
-  final _priceCtrl = TextEditingController(text: '80');
-  final _itcCtrl = TextEditingController(text: '30');
-  final _pricingCtrl = TextEditingController(text: 'Fixed');
-  final _debtCtrl = TextEditingController(text: '60');
-  final _interestCtrl = TextEditingController(text: '5');
-  final _taxCtrl = TextEditingController(text: '25');
+  final _capacityCtrl = TextEditingController();
+  final _capexCtrl = TextEditingController();
+  final _opexCtrl = TextEditingController();
+  final _priceCtrl = TextEditingController();
+  final _itcCtrl = TextEditingController();
+  final _pricingCtrl = TextEditingController();
+  final _debtCtrl = TextEditingController();
+  final _interestCtrl = TextEditingController();
+  final _taxCtrl = TextEditingController();
 
   late Map<String, dynamic> _results;
   bool _calculated = false;
