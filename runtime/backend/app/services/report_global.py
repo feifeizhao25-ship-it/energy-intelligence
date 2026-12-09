@@ -15,6 +15,7 @@ import re
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
+from app.services.avoided_emissions import avoided_emissions_paragraph
 from app.services.geo_hint import COUNTRY_NAMES
 
 CJK = re.compile(r"[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]")
@@ -166,11 +167,7 @@ def build_report(data: Dict[str, Any], report_type: str, template, metrics: Dict
     factor = fin.get("grid_emission_factor_tco2_per_mwh") or data.get("grid_emission_factor_tco2_per_mwh")
 
     def emissions() -> List[Block]:
-        if isinstance(factor, (int, float)) and isinstance(gen, (int, float)):
-            t = gen * factor
-            return [("p", f"Avoided emissions are computed as annual generation x grid emission factor: {gen:,.0f} MWh x {factor} tCO2/MWh = {t:,.0f} tCO2 per year "
-                          f"({t * (life or 0):,.0f} tCO2 over {life or '?'} years, before degradation). The result is a calculation under the stated factor, not a certification.")]
-        return [("p", "No grid emission factor was supplied, so no avoided-emissions figure is stated. Provide the factor and its source (for example the national or regional grid operator's published value) to compute it.")]
+        return [("p", avoided_emissions_paragraph(gen, factor, life))]
 
     def sources_block() -> List[Block]:
         if not sources:
