@@ -6,6 +6,7 @@ import stripe
 from typing import Optional
 
 from app.config import settings
+from app.services.stripe_checkout_gate import stripe_checkout_block
 
 stripe.api_key = settings.STRIPE_SECRET_KEY
 
@@ -20,10 +21,14 @@ class StripeService:
         if plan not in prices:
             raise ValueError("Unsupported subscription plan")
         price_id = prices[plan]
-        if not price_id:
-            raise RuntimeError(f"Stripe price is not configured for plan: {plan}")
-        if not settings.STRIPE_SUCCESS_URL or not settings.STRIPE_CANCEL_URL:
-            raise RuntimeError("Stripe checkout return URLs are not configured")
+        blocked = stripe_checkout_block(
+            settings.STRIPE_SECRET_KEY,
+            price_id,
+            settings.STRIPE_SUCCESS_URL,
+            settings.STRIPE_CANCEL_URL,
+        )
+        if blocked:
+            raise RuntimeError(blocked)
         # The international currency is USD (owner decision 2026-11-01): refuse to sell a Price in another currency.
         real = StripeService.get_price(plan)
         if real and str(real.get("currency") or "").upper() != "USD":
