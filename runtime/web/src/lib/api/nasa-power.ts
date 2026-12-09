@@ -69,14 +69,14 @@ export function parseWindPowerPayload(data: { properties: { parameter: { WS10M: 
     const airDensity = 1.225;
     const powerDensity = windPowerDensityFromMonthlyMeans(monthly.map(m => m.speed100m), airDensity);
     const powerDensity50m = windPowerDensityFromMonthlyMeans(monthly.map(m => m.speed50m), airDensity);
-    const gb = gbt18710Grade(powerDensity50m);
+    const gb = powerDensity50m == null ? null : gbt18710Grade(powerDensity50m);
 
     // 估算等效满发小时数（简化模型）
     // 假设容量因子与风速的立方成正比
     const equivalentHours = Math.min(8760, Math.max(0, (avgSpeed100m / 10) * 2000));
 
     // 等级：GB/T 18710-2002 表 4（50 m）七级，7 级最好。resourceClass 保留老的罗马数字写法（I 最好），I = 7 级。
-    const resourceClass = (['VII', 'VI', 'V', 'IV', 'III', 'II', 'I'] as const)[gb.grade - 1];
+    const resourceClass = gb ? (['VII', 'VI', 'V', 'IV', 'III', 'II', 'I'] as const)[gb.grade - 1] : null;
 
     return {
       monthly,
@@ -84,8 +84,8 @@ export function parseWindPowerPayload(data: { properties: { parameter: { WS10M: 
         avgSpeed: avgSpeed100m,
         powerDensity,
         powerDensity50m,
-        gbGrade: gb.grade,
-        gbGradeLabel: gb.label,
+        gbGrade: gb?.grade ?? null,
+        gbGradeLabel: gb?.label ?? null,
         equivalentHours,
         resourceClass
       }
