@@ -196,6 +196,11 @@ class ApiService {
     return await _post('/api/v1/resource/wind', body: {'lat': lat, 'lng': lng});
   }
 
+  /// 底图是否开启。响应里没有密钥。审图号由服务端 MAP_APPROVAL_NO 给出，空则不显示号码。
+  static Future<Map<String, dynamic>> getMapTiles() async {
+    return await _get('/api/v1/resource/map-tiles');
+  }
+
   // ── Finance ───────────────────────────────────────────────────────────────
 
   /// Solar finance — accepts legacy screen-style map call and returns FinancialModel

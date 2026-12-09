@@ -12,10 +12,13 @@ import '../ai_assistant/ai_assistant_screen.dart';
 import '../projects/projects_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key, this.embedded = false});
+  const DashboardScreen({super.key, this.embedded = false, this.projectsLoader});
 
   /// True when MainNavigation already provides the side rail, so this screen must not add a second one.
   final bool embedded;
+
+  /// 测试注入项目列表。正式界面走接口。
+  final Future<List<Map<String, dynamic>>> Function()? projectsLoader;
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
@@ -38,7 +41,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _error = null;
     });
     try {
-      final projects = await ApiService.getProjects();
+      final projects = await (widget.projectsLoader ?? ApiService.getProjects)();
       if (mounted) setState(() => _projects = projects);
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -141,6 +144,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             IconButton(
+              key: const Key('openSettings'),
               tooltip: '设置',
               icon: const Icon(Icons.account_circle_outlined),
               onPressed: () => Navigator.of(context).pushNamed('/settings'),
