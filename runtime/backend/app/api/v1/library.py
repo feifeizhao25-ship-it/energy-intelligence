@@ -143,3 +143,13 @@ async def opened(entry_id: str, tz: Optional[str] = Query(None), user_id: str = 
     user.usage_quota = service.record_open(usage, entry_id, today)
     await db.commit()
     return _ok({"ok": True})
+
+
+@router.get("/weekly-status")
+def library_weekly_status():
+    """Counts only. Conflicts stay unresolved and nothing is written into the corpus."""
+    from app.config import settings
+    from app.services.weekly_status_public import load_weekly_manifest, public_weekly_status
+
+    english = (getattr(settings, "APP_EDITION", "") or "").lower() != "cn"
+    return public_weekly_status(load_weekly_manifest(), english=english)
