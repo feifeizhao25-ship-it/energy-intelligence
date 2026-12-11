@@ -5,6 +5,20 @@ name: Knowledge improvement audit
 on:
   workflow_dispatch:
   push:
+    branches: [main]
+    paths:
+      - ".github/workflows/knowledge-improvement.yml"
+      - "runtime/backend/app/services/continuous_improvement.py"
+      - "runtime/backend/app/services/rag_refresh.py"
+      - "runtime/backend/data/improvement/watchlist.yaml"
+      - "runtime/backend/scripts/knowledge_improvement_audit.py"
+      - "runtime/backend/tests/test_continuous_improvement.py"
+      - "runtime/backend/tests/test_rag_sources.py"
+      - "runtime/backend/tests/test_knowledge_improvement_paths.py"
+      - "automation/domestic_research/cycle.py"
+      - ".agents/skills/cn-energy-evidence/SKILL.md"
+  pull_request:
+    branches: [main]
     paths:
       - ".github/workflows/knowledge-improvement.yml"
       - "runtime/backend/app/services/continuous_improvement.py"
@@ -21,6 +35,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: knowledge-improvement-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   audit:

@@ -3,9 +3,13 @@ name: 新能源智库 CI
 permissions:
   contents: read
 
+# 主 CI（唯一的测试入口）。
+# 2026-12 由 Test Gate / Tests / Full Test Suite / Quality Gate(coverage) 合并而来，
+# 各旧检查与本文件 job 的对应关系见 docs/ci-consolidation-20261205.md。
+# 触发：仅 PR→main 与 push→main（仓库不存在 develop 分支，旧触发里的 develop 为无效项）。
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
   pull_request:
     branches: [main]
 
@@ -15,11 +19,46 @@ concurrency:
 
 jobs:
   # ──────────────────────────────────────────
-  # 1. Backend Tests
+  # 1. Backend Tests（全量 pytest 只跑这一次）
   # ──────────────────────────────────────────
+  # 合并自：Test Gate/python-unit + Tests/unit-tests + Full Test Suite/backend-tests
+  #        + 旧 CI/backend-test + Quality Gate/coverage-gate（app 单独 ≥55%）
+  #        + Test Gate/data-isolation + 两处 contract-test + Tests/integration-tests
+  #        （这些文件全部包含在 tests/ 全量里，不再重复跑）。
+  # 环境取三者并集：PostGIS 16 + Redis 7，Python 3.12，包含 slow 用例。
   backend-test:
     name: Backend Test (Python 3.12)
     runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: energy_intelligence_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/energy_intelligence_test
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/energy_intelligence_test
+      SUPERUSER_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/energy_intelligence_test
+      REDIS_URL: redis://localhost:6379
+      PYTHONPATH: ${{ github.workspace }}/runtime/backend
     defaults:
       run:
         working-directory: runtime/backend
@@ -39,22 +78,38 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: uv pip install --system -r requirements.txt pytest-cov
+        run: uv pip install --system -r requirements.txt pytest pytest-asyncio pytest-cov httpx
 
       - name: Syntax check all .py files
         run: |
           find . -name "*.py" -exec python -m py_compile {} +
           echo "✅ All Python files passed syntax check"
 
-      - name: Run pytest (exclude slow tests)
+      # 迁移校验（原 Test Gate/python-unit 的步骤）。用独立的库，
+      # 避免迁移建出的表影响 pytest 的建表/清理。
+      - name: Alembic migrations (upgrade head on a clean DB)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -c "CREATE DATABASE energy_migration_check"
+          DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/energy_migration_check \
+            alembic upgrade head
+
+      # --cov-fail-under=55 为 app+skills 合并覆盖率（原 Test Gate/coverage-gate）
+      - name: Run pytest (full suite)
         run: |
           python -m pytest tests/ \
-            -m "not slow" \
             --junitxml=test-results.xml \
             --cov=app \
+            --cov=skills \
             --cov-report=xml:coverage.xml \
             --cov-report=term-missing \
+            --cov-fail-under=55 \
             -v
+
+      # 原 Quality Gate/coverage-gate 的口径：仅 app 目录 ≥55%
+      - name: Coverage gate (app only, >=55%)
+        run: coverage report --include="*/runtime/backend/app/*" --fail-under=55
 
       - name: Upload test results
         if: always()
@@ -66,12 +121,109 @@ jobs:
             runtime/backend/coverage.xml
           retention-days: 14
 
+      - name: Upload coverage to Codecov
+        if: always()
+        uses: codecov/codecov-action@v4
+        with:
+          files: runtime/backend/coverage.xml
+          flags: backend
+          fail_ci_if_error: false
+
+  # ──────────────────────────────────────────
+  # 1b. Node.js 单测（原 Test Gate/node-unit）
+  # ──────────────────────────────────────────
+  node-unit:
+    name: Node.js Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 9
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run unit tests with coverage
+        run: pnpm test:unit:coverage
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: node-coverage
+          path: coverage/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # ──────────────────────────────────────────
+  # 1c. E2E（Playwright，仅 chromium —— playwright.config.ts 只定义了 chromium 项目）
+  #     合并自：Test Gate/e2e + Tests/e2e-tests + Full Test Suite/e2e-tests
+  # ──────────────────────────────────────────
+  e2e:
+    name: E2E Tests (Playwright)
+    runs-on: ubuntu-latest
+    needs: [backend-test, node-unit]
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 9
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # playwright.config.ts 的 webServer 会在 runtime/web 里执行 `npm run dev`，需要先装它自己的依赖
+      - name: Install CN web dependencies
+        working-directory: runtime/web
+        run: npm ci
+
+      - name: Install Playwright browsers (chromium)
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Playwright tests
+        run: pnpm exec playwright test
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
   # ──────────────────────────────────────────
   # 2. Frontend CN Build
   # ──────────────────────────────────────────
   frontend-cn-build:
     name: Frontend CN Build (Next.js)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: backend-test
     # 构建目标改为 runtime/web。
     #
@@ -124,6 +276,7 @@ jobs:
   frontend-global-build:
     name: Frontend Global Build (Next.js)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: backend-test
     defaults:
       run:
@@ -157,25 +310,8 @@ jobs:
           path: web-global/.next/
           retention-days: 7
 
-  # ──────────────────────────────────────────
-  # 4. Translation Check
-  # ──────────────────────────────────────────
-  translation-check:
-    name: Translation Coverage Check (95%)
-    runs-on: ubuntu-latest
-    needs: backend-test
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Run translation key checker
-        run: python scripts/verify_language_isolation.py
+  # （原 4. Translation Check 已删除：它运行的 scripts/verify_language_isolation.py
+  #  与下方 verification-scripts 的 "Language isolation" 步骤完全相同。）
 
   # ──────────────────────────────────────────
   # 5. Lint
@@ -183,6 +319,7 @@ jobs:
   lint:
     name: Lint (flake8 + eslint)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: backend-test
 
     steps:
@@ -279,3 +416,77 @@ jobs:
       # 生产代码里不得残留 mock / TODO 占位实现
       - name: Production code guard
         run: python3 scripts/verify_production_code.py
+
+  # ─────────────────────────────────────────────────────────────
+  # 7. Runtime 校验（原 runtime-production.yml/verify 中 CI 里没有的部分）
+  #    国际版 web-int 构建、公开构建配置守卫、国内 compose 渲染一致性。
+  #    （后端 pytest / 国内 web 构建 / compose 契约在上面的 job 里已覆盖。）
+  # ─────────────────────────────────────────────────────────────
+  runtime-verify:
+    name: Runtime Verify (web-int build + compose render)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: runtime/web-int/package-lock.json
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test public build configuration guard
+        run: node runtime/web/scripts/test-public-build-config.mjs
+
+      - name: Build international web (runtime/web-int)
+        working-directory: runtime/web-int
+        run: |
+          npm ci
+          npm run build
+
+      - name: Domestic compose render check
+        run: |
+          pip install pyyaml
+          python scripts/render_cn_compose.py --check
+          python scripts/test_cn_compose.py
+
+  # ─────────────────────────────────────────────────────────────
+  # 8. 汇总门（分支保护只需要要求这一个检查：CI Gate）
+  # ─────────────────────────────────────────────────────────────
+  ci-gate:
+    name: CI Gate
+    if: always()
+    needs:
+      - backend-test
+      - node-unit
+      - e2e
+      - frontend-cn-build
+      - frontend-global-build
+      - lint
+      - verification-scripts
+      - runtime-verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every CI job to succeed
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          needs = json.loads(os.environ["NEEDS_JSON"])
+          bad = {k: v["result"] for k, v in needs.items() if v["result"] != "success"}
+          for k, v in needs.items():
+              print(f"{k}: {v['result']}")
+          if bad:
+              print(f"CI Gate FAILED: {bad}")
+              sys.exit(1)
+          print("CI Gate passed")
+          PY
