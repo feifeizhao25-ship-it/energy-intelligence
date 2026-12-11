@@ -289,6 +289,11 @@ class Settings(BaseSettings):
     OPENROUTER_MODEL_QUALITY: str = "deepseek/deepseek-v3.2"
     OPENROUTER_CIRCUIT_FAILURES: int = 3
     OPENROUTER_CIRCUIT_COOLDOWN_SECONDS: int = 60
+    # 模型网关（ai_service）：单次调用超时、重试次数（不含首次，最少 2）、指数退避底数与上限
+    AI_TIMEOUT_SECONDS: float = 30.0
+    AI_MAX_RETRIES: int = 3
+    AI_RETRY_BACKOFF_SECONDS: float = 0.5
+    AI_RETRY_BACKOFF_MAX_SECONDS: float = 8.0
     
     # 嵌入模型
     EMBEDDING_PROVIDER: str = "auto"

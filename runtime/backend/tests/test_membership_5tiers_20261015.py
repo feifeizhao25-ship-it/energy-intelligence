@@ -90,9 +90,12 @@ async def test_stream_chat_empty_output_not_charged(client, db_session, monkeypa
             yield ""
 
     monkeypatch.setattr(ai_assistant, "stream_openai", empty_stream)
+    # 模型没给出任何正文：回 503 + MODEL_UNAVAILABLE（原来是 200 + 空流），且不扣次数——
+    # 免费档每日次数用完会变成 429，连续 7 次都还是 503 说明一次都没扣。
     for _ in range(7):
         r = await client.post("/api/v1/ai/chat", params={"message": "x"}, headers=headers)
-        assert r.status_code == 200
+        assert r.status_code == 503
+        assert r.json()["detail"]["error"] == "MODEL_UNAVAILABLE"
 
 
 def test_legacy_maintenance_not_purchasable():

@@ -1,7 +1,9 @@
 """产品级和用户级的模型日费用上限。
 
-金额只从环境变量读。没配置上限时不编造预算，也不拦截。
+金额只从环境变量读。没配置上限时不编造预算，也不拦截（默认关闭）。
 配置了上限但没配置单次费用时，拒绝调用。国内按北京时间换日，国际版按 UTC。
+错误体统一为 {"error": 错误码, "message": 用户文案}：
+  DAILY_COST_CAP_REACHED（429）、COST_NOT_CONFIGURED（429）、INVALID_COST_CONFIG（500）。
 """
 
 from __future__ import annotations
@@ -26,10 +28,14 @@ def _money(name: str) -> float | None:
     try:
         value = float(raw)
     except ValueError as exc:
-        raise HTTPException(status_code=500, detail="模型费用上限配置无效。") from exc
+        raise HTTPException(status_code=500, detail=_invalid()) from exc
     if value < 0:
-        raise HTTPException(status_code=500, detail="模型费用上限配置无效。")
+        raise HTTPException(status_code=500, detail=_invalid())
     return value
+
+
+def _invalid() -> dict:
+    return {"error": "INVALID_COST_CONFIG", "message": "模型费用上限配置无效。"}
 
 
 def _keys(market: str) -> tuple[str, str, str, str]:
@@ -48,14 +54,18 @@ def _keys(market: str) -> tuple[str, str, str, str]:
     )
 
 
-def _detail(market: str, kind: str) -> str:
+def _detail(market: str, kind: str) -> dict:
+    code = "COST_NOT_CONFIGURED" if kind == "config" else "DAILY_COST_CAP_REACHED"
     if market == "global":
         if kind == "config":
-            return "A per-call model cost is not configured, so the call was stopped."
-        return "The daily model cost limit has been reached."
-    if kind == "config":
-        return "模型单次费用未配置，已停止调用。"
-    return "今日模型费用已达上限，请明天再试。"
+            message = "A per-call model cost is not configured, so the call was stopped."
+        else:
+            message = "The daily model cost limit has been reached."
+    elif kind == "config":
+        message = "模型单次费用未配置，已停止调用。"
+    else:
+        message = "今日模型费用已达上限，请明天再试。"
+    return {"error": code, "message": message}
 
 
 def reserve_model_call(market: str, user_id: str | None = None) -> float | None:
