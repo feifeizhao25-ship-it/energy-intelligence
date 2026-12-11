@@ -279,3 +279,5 @@ jobs:
       # 生产代码里不得残留 mock / TODO 占位实现
       - name: Production code guard
         run: python3 scripts/verify_production_code.py
+      - name: Mobile release gate (INTERNET, no local/tunnel or baked-in API address)
+        run: python3 scripts/verify_release_gate.py
