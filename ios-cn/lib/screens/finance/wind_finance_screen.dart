@@ -315,7 +315,7 @@ class _WindFinanceScreenState extends State<WindFinanceScreen> {
   Widget _buildResultGrid() {
     final items = [
       {
-        'label': '内部收益率',
+        'label': '预览现金流收益率',
         'value': '${_result!['irr'].toStringAsFixed(2)}%',
         'color': Color(0xFF059669),
       },

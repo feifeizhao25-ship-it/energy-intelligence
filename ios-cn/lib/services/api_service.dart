@@ -259,10 +259,12 @@ class ApiService {
             : opexAnnual,
         'electricityPrice': resp['electricity_price'] ?? elecPrice,
         'irrEquity': (resp['irr'] ?? resp['irr_equity'] ?? 0.0).toDouble(),
+        'projectIrrPretax': resp['project_irr_pretax'],
+        'projectIrrAftertax': resp['project_irr_aftertax'] ?? resp['irr'],
+        'equityIrr': resp['equity_irr'],
         'npv': (resp['npv'] ?? 0.0).toDouble(),
         'lcoe': (resp['lcoe'] ?? 0.0).toDouble(),
-        'paybackStatic': (resp['payback_years'] ?? resp['payback'] ?? 0.0)
-            .toDouble(),
+        'paybackStatic': resp['payback_years'] ?? resp['payback'],
         'annualCashflow': _toDoubleList(
           resp['cashflows'] ?? resp['annual_cashflows'] ?? [],
         ),

@@ -191,13 +191,13 @@ export async function calculateWind(input: WindCalculationInput) {
   };
 }
 
-function calculatePaybackPeriod(initialInvestment: number, annualCashFlows: number[]): number {
+function calculatePaybackPeriod(initialInvestment: number, annualCashFlows: number[]): number | null {
   let remaining = initialInvestment;
   for (let year = 0; year < annualCashFlows.length; year++) {
     remaining -= annualCashFlows[year];
     if (remaining <= 0) return year + 1 + remaining / annualCashFlows[year];
   }
-  return 20;
+  return null;
 }
 
 /** 唯一 IRR（%）；无解/多解返回 null，不伪造数值 */

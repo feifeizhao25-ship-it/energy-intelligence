@@ -83,8 +83,8 @@ export default function SolarCalculatorPage() {
                 {[
                     ['初始投资', `${number(result.result.initialInvestment)} 元`],
                     ['首年估算发电量', `${number(result.result.annualGeneration)} 度`],
-                    ['静态回收期', result.result.paybackPeriod === null ? '估算期内未回本' : `${number(result.result.paybackPeriod)} 年`],
-                    ['内部收益率', result.result.irr === null ? '无法确认唯一值' : `${number(result.result.irr)}%`],
+                    ['静态回收期', result.result.paybackPeriod === null ? '寿命期内无法回收' : `${number(result.result.paybackPeriod)} 年`],
+                    ['预览现金流收益率', result.result.irr === null ? '无法确认唯一值' : `${number(result.result.irr)}%`],
                     ['净现值', `${number(result.result.npv)} 元`],
                     ['平准化度电成本', `${number(result.result.lcoe, 3)} 元／度`],
                 ].map(([label, value]) => <div key={label} className="rounded-xl bg-slate-50 p-4"><div className="text-xs text-slate-500">{label}</div><div className="mt-2 break-words font-semibold">{value}</div></div>)}
@@ -93,7 +93,7 @@ export default function SolarCalculatorPage() {
                 <h3 className="mb-3 text-sm font-semibold">首年月度发电量</h3>
                 <MonthlyGenerationBarChart data={result.result.monthlyGeneration} />
             </div>}
-            <p className="text-sm leading-7 text-slate-600">内部收益率用于比较这组现金流的收益水平；净现值为按假设折现率折算后的净收益，可能为负。度电成本为折现后的成本与发电量之比。</p>
+            <p className="text-sm leading-7 text-slate-600">这里的预览现金流收益率不是项目财务的三套收益率。全投资税前、全投资税后和资本金收益率由项目财务接口分开返回，折现率、税率和折旧写在假设里。回收期在寿命期内收不回时显示「寿命期内无法回收」，不写成一个固定年数。</p>
             <div className="rounded-xl bg-blue-50 p-4 text-sm leading-7 text-slate-700">
                 <h3 className="font-semibold">数据与输入依据</h3>
                 <p>{result.source.label && result.source.label !== 'NASA POWER' ? result.source.label : '美国航空航天局能源气象数据库'}：{date(result.source.start)} 至 {date(result.source.end)}；获取日期：{date(result.source.fetchedAt)}。</p>
