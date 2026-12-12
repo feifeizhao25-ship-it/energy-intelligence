@@ -16,11 +16,17 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from app.services.policy_term import valid_until
+from app.core.clock import fake_today
 from typing import Dict, List, Optional
 
 from app.services.citation_record import is_blocked_from_retrieval
 from app.services.policy_aliases import ALIAS_GROUPS, STOPWORDS, alias_score
 from app.services.rag_sources import SourceRegistry, verification_status
+
+
+def _today() -> date:
+    """测试时钟打开时用它（P1-13c），否则真实日期。"""
+    return fake_today() or date.today()
 
 
 class StalePolicyError(Exception):
@@ -508,7 +514,7 @@ class RAGService:
         query_tokens = tokenize(query) - STOPWORDS
         if not query_tokens:
             return RAGResult(hits=[])
-        today = date.today()
+        today = _today()
         retrieved_at = today.isoformat()
 
         coverage_floor = min_coverage(query) if len(self._corpus) >= MIN_DOCS_FOR_COVERAGE and min_relevance() > 0 else 0.0
@@ -614,7 +620,7 @@ class RAGService:
         """点名已失效文号时返回醒目说明和衔接文件。普通检索仍不把失效文当作现行依据。"""
         if market != "cn" or not (query or "").strip():
             return []
-        today = date.today()
+        today = _today()
         owners = _serial_owners(self._corpus)
         by_id = {doc["source_id"]: doc for doc in self._corpus}
         notices: List[dict] = []
@@ -669,7 +675,7 @@ class RAGService:
         lang = "cn" if market == "cn" else "en"
         allow_overseas = market != "cn" or query_allows_overseas(query)
         countries = _detect_countries(query, market)
-        today = date.today()
+        today = _today()
         owners = _serial_owners(self._corpus)
         found: List[tuple] = []
         seen = set()
