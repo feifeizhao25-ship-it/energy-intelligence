@@ -40,6 +40,38 @@ PLAN_QUOTAS = {
 }
 
 
+def quotas_for_market(market: str) -> dict:
+    """Domestic quotas stay on data/entitlements.json.
+
+    EnergyIQ uses data/entitlements_intl.json only after INTL_ENTITLEMENTS_ENABLED=1
+    and that file's enabled flag is true, and only when every quota is a number.
+    The default is off, so international accounts keep the current counters and
+    no USD price or tier name is invented here.
+    """
+    if market != "global":
+        return PLAN_QUOTAS
+    from app.services.entitlements_registry import (
+        EntitlementsRegistryError,
+        intl_registry_is_live,
+        load_intl_registry,
+    )
+
+    if not intl_registry_is_live():
+        return PLAN_QUOTAS
+    registry = load_intl_registry()
+    quotas = {}
+    for plan_id, tier in (registry.get("tiers") or {}).items():
+        raw = dict((tier or {}).get("quotas") or {})
+        if any(value is None or not isinstance(value, int) for value in raw.values()):
+            raise EntitlementsRegistryError(
+                "international quotas are not set; refusing to invent numbers"
+            )
+        quotas[plan_id] = raw
+    if "free" not in quotas:
+        raise EntitlementsRegistryError("international registry has no free tier quotas")
+    return quotas
+
+
 # 会员权益单一事实源：data/entitlements.json（前端 web/src/lib/entitlements/entitlements.json 为同内容副本）。
 # 数值型权益中 -1 一律表示无限。原来这里另写了一份 _PLAN_DETAILS（全能/团队含 xlsx、席位 5/20），
 # 与注册表、定价页互相矛盾；现在全部从注册表派生，不再手写。
@@ -213,7 +245,9 @@ async def assert_ai_quota(user_id: str, db: AsyncSession) -> User:
     """校验用户当日 AI 额度，不在模型调用前预扣，避免失败请求消耗会员权益。"""
     user = await _get_user(user_id, db)
     plan = user.plan
-    limit = PLAN_QUOTAS.get(plan, PLAN_QUOTAS["free"])["ai_queries_per_day"]
+    market = "global" if (getattr(user, "market", None) or "cn") == "global" else "cn"
+    table = quotas_for_market(market)
+    limit = table.get(plan, table["free"])["ai_queries_per_day"]
     day_key = f"daily_{datetime.now(timezone.utc).strftime('%Y-%m-%d')}"
     await _check_quota(user, "ai_calls", "ai_queries_per_day", day_key, limit)
     return user
@@ -222,7 +256,9 @@ async def assert_ai_quota(user_id: str, db: AsyncSession) -> User:
 async def consume_ai_quota(user: User, db: AsyncSession) -> None:
     """仅在模型成功返回后记录一次 AI 使用。"""
     plan = user.plan
-    limit = PLAN_QUOTAS.get(plan, PLAN_QUOTAS["free"])["ai_queries_per_day"]
+    market = "global" if (getattr(user, "market", None) or "cn") == "global" else "cn"
+    table = quotas_for_market(market)
+    limit = table.get(plan, table["free"])["ai_queries_per_day"]
     if limit == -1:
         return
     usage = dict(user.usage_quota or {})

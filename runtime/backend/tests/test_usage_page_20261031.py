@@ -1,4 +1,5 @@
 """GET /billing/usage feeds the quota page: plan, real usage, project count, reset dates, in the account's language."""
+import json
 import re
 
 import pytest
@@ -47,8 +48,10 @@ async def test_usage_page_is_english_for_the_international_edition(client, db_se
     d = (await client.get("/api/v1/billing/usage", headers=gh)).json()
     assert d["plan_name"] == "Evaluation"
     assert d["resets"]["timezone"] == "UTC"
-    assert d["plan_features"] and not any(re.search(r"[\u4e00-\u9fff]", f) for f in d["plan_features"])
-    assert not re.search(r"[\u4e00-\u9fff]", d["plan_name"])
+    assert d["international_registry_enabled"] is False
+    assert d["plan_features"] == []
+    assert "not published" in (d.get("international_registry_note") or "").lower()
+    assert not re.search(r"[\u4e00-\u9fff]", json.dumps(d, ensure_ascii=False))
 
 
 @pytest.mark.asyncio

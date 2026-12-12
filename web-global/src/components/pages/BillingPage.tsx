@@ -34,57 +34,39 @@ interface PlanTier {
 const TIERS: PlanTier[] = [
   {
     id: 'free',
-    name: 'Free',
-    tagline: 'Get started with essential tools',
+    name: 'Not published',
+    tagline: 'Tier name, price, and quotas are not published.',
     features: [
-      '5 AI interactions per day',
-      '3 resource queries and calculations per day',
-      '1 active project',
-      '3 watermarked PDF exports per month',
-      '7-day data retention',
+      'Quotas are not published.',
     ],
     cta: 'Current Plan',
   },
   {
     id: 'pro',
-    name: 'Pro',
-    tagline: 'For independent analysts and consultants',
+    name: 'Not published',
+    tagline: 'Tier name, price, and quotas are not published.',
     features: [
-      'Unlimited projects',
-      '100 assessments / month',
-      '15,000 AI queries / month',
-      'Monte Carlo simulation',
-      'ERCOT & CAISO LMP data',
-      'Email support',
+      'Quotas are not published.',
     ],
-    highlight: true,
-    cta: 'Upgrade to Pro',
+    cta: 'Pricing coming soon',
   },
   {
     id: 'team',
-    name: 'Team',
-    tagline: 'For teams that collaborate',
+    name: 'Not published',
+    tagline: 'Tier name, price, and quotas are not published.',
     features: [
-      'Everything in Pro',
-      'Collaboration & sharing',
-      'Role-based access (min 3 seats)',
-      'Shared project workspace',
-      'Advanced analytics dashboard',
-      'Priority support',
+      'Quotas are not published.',
     ],
-    cta: 'Upgrade to Team',
+    cta: 'Pricing coming soon',
   },
   {
     id: 'enterprise',
-    name: 'Enterprise',
-    tagline: 'For organizations at scale',
+    name: 'Not published',
+    tagline: 'Tier name, price, and quotas are not published.',
     features: [
-      'Everything in Team',
-      'REST API access',
-      'Dedicated account manager',
-      'Custom integrations',
+      'Quotas are not published.',
     ],
-    cta: 'Contact Sales',
+    cta: 'Pricing coming soon',
   },
 ];
 
@@ -125,10 +107,10 @@ const BillingPage: React.FC<{ prices?: Record<string, string> }> = ({ prices }) 
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-[14px] font-semibold text-[var(--text-primary)]">Current Plan</span>
-                <Badge color="brand">Free</Badge>
+                <Badge color="brand">Not published</Badge>
               </div>
               <p className="text-[13px] text-[var(--text-secondary)]">
-                You are on the Free plan. Upgrade to unlock more features.
+                Plan names, prices, and quotas are not published. Checkout stays off.
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -142,7 +124,7 @@ const BillingPage: React.FC<{ prices?: Record<string, string> }> = ({ prices }) 
             <div>
               <div className="flex items-baseline justify-between mb-1">
                 <span className="text-[12px] text-[var(--text-secondary)]">Projects</span>
-                <span className="text-[13px] font-mono text-[var(--text-primary)]">0 / 1</span>
+                <span className="text-[13px] font-mono text-[var(--text-primary)]">Not published</span>
               </div>
               <div className="h-1.5 rounded-full bg-[var(--bg-secondary)] overflow-hidden">
                 <div className="h-full rounded-full bg-[var(--color-brand-500)]" style={{ width: '0%' }} />
@@ -151,7 +133,7 @@ const BillingPage: React.FC<{ prices?: Record<string, string> }> = ({ prices }) 
             <div>
               <div className="flex items-baseline justify-between mb-1">
                 <span className="text-[12px] text-[var(--text-secondary)]">Calculations today</span>
-                <span className="text-[13px] font-mono text-[var(--text-primary)]">0 / 3</span>
+                <span className="text-[13px] font-mono text-[var(--text-primary)]">Not published</span>
               </div>
               <div className="h-1.5 rounded-full bg-[var(--bg-secondary)] overflow-hidden">
                 <div className="h-full rounded-full bg-[var(--color-warning)]" style={{ width: '0%' }} />
@@ -160,7 +142,7 @@ const BillingPage: React.FC<{ prices?: Record<string, string> }> = ({ prices }) 
             <div>
               <div className="flex items-baseline justify-between mb-1">
                 <span className="text-[12px] text-[var(--text-secondary)]">AI interactions today</span>
-                <span className="text-[13px] font-mono text-[var(--text-primary)]">0 / 5</span>
+                <span className="text-[13px] font-mono text-[var(--text-primary)]">Not published</span>
               </div>
               <div className="h-1.5 rounded-full bg-[var(--bg-secondary)] overflow-hidden">
                 <div className="h-full rounded-full bg-[var(--color-success)]" style={{ width: '0%' }} />

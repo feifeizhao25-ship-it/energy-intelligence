@@ -127,8 +127,13 @@ async def get_usage(
         raise HTTPException(status_code=404, detail="用户不存在")
     now = datetime.now(timezone.utc)
     usage = dict(user.usage_quota or {})
-    limits = PLAN_QUOTAS.get(user.plan, PLAN_QUOTAS["free"])
+    from app.core.subscription import quotas_for_market
+    from app.services.entitlements_registry import intl_registry_is_live
+
     en = (user.market or "cn") == "global"
+    market = "global" if en else "cn"
+    quota_table = quotas_for_market(market)
+    limits = quota_table.get(user.plan, quota_table["free"])
     # 国内额度按北京时间零点换日。国际版仍用 UTC，避免把中国时区写进国际账号。
     from zoneinfo import ZoneInfo
     clock = now if en else now.astimezone(ZoneInfo("Asia/Shanghai"))
@@ -153,7 +158,12 @@ async def get_usage(
     return {
         "plan": user.plan,
         "plan_name": (tier.get("name_en") if en else tier.get("name")) or user.plan,
-        "plan_features": list(tier.get("features_en" if en else "features_zh") or []),
+        "plan_features": [] if en and not intl_registry_is_live() else list(tier.get("features_en" if en else "features_zh") or []),
+        "international_registry_enabled": intl_registry_is_live() if en else None,
+        "international_registry_note": (
+            "EnergyIQ tier names, prices, and quotas are not published. Checkout stays off."
+            if en and not intl_registry_is_live() else None
+        ),
         "items": [
             usage_item("ai_queries", int(dict(usage.get("ai_calls", {})).get(day_key, 0) or 0), limits["ai_queries_per_day"], "day"),
             usage_item("report_exports", int(dict(usage.get("report_exports", {})).get(month_key, 0) or 0), limits["report_exports_per_month"], "month"),

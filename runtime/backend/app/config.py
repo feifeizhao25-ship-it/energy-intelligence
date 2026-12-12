@@ -279,6 +279,8 @@ class Settings(BaseSettings):
     NENGJIAN_OVERSEAS_LIVE: str = "disabled"
     NENGJIAN_NASA_BATCH_IMPORT: str = "0"
     NENGJIAN_KILL_SWITCH: str = "0"
+    # EnergyIQ entitlements live in data/entitlements_intl.json. Off until the owner sets names, USD prices, and quotas.
+    INTL_ENTITLEMENTS_ENABLED: str = "0"
     
     # 国际版
     ANTHROPIC_API_KEY: Optional[str] = None
