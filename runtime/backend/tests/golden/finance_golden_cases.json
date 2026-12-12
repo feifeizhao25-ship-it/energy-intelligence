@@ -1,0 +1,38 @@
+{
+  "_readme": "诊断报告 T-5.2b 金标准回归算例。inputs 固定；expected 全部留空（null），由主人指定的财务审核人用独立工具算出后填写，同时填 reviewer 和 reviewed_at。expected 为空时只跑一致性断言（接口 = 保存的模型 = 报告），不跑数值比对。",
+  "cases": [
+    {
+      "id": "solar_100mw_usd",
+      "kind": "solar",
+      "inputs": {"capacity_mw": 100, "capex_per_w": 1.1, "opex_per_kw_yr": 17, "electricity_price": 45,
+                 "capacity_factor": 0.25, "currency": "USD"},
+      "expected": {"npv": null, "irr": null, "lcoe": null, "payback_years": null},
+      "tolerance": {"npv_rel": 0.005, "irr_abs": 0.05, "lcoe_rel": 0.005, "payback_abs": 0.5},
+      "reviewer": "",
+      "reviewed_at": "",
+      "status": "待审核"
+    },
+    {
+      "id": "solar_50mw_no_itc_low_cf",
+      "kind": "solar",
+      "inputs": {"capacity_mw": 50, "capex_per_w": 0.9, "opex_per_kw_yr": 15, "electricity_price": 60,
+                 "capacity_factor": 0.18, "itc_rate": 0, "debt_ratio": 0.5, "project_life": 30, "currency": "USD"},
+      "expected": {"npv": null, "irr": null, "lcoe": null, "payback_years": null},
+      "tolerance": {"npv_rel": 0.005, "irr_abs": 0.05, "lcoe_rel": 0.005, "payback_abs": 0.5},
+      "reviewer": "",
+      "reviewed_at": "",
+      "status": "待审核"
+    },
+    {
+      "id": "wind_200mw_usd",
+      "kind": "wind",
+      "inputs": {"capacity_mw": 200, "capex_per_kw": 1300, "opex_per_kw_yr": 40, "electricity_price": 50,
+                 "wind_capacity_factor": 0.35, "currency": "USD"},
+      "expected": {"npv": null, "irr": null, "lcoe": null, "payback_years": null},
+      "tolerance": {"npv_rel": 0.005, "irr_abs": 0.05, "lcoe_rel": 0.005, "payback_abs": 0.5},
+      "reviewer": "",
+      "reviewed_at": "",
+      "status": "待审核"
+    }
+  ]
+}
