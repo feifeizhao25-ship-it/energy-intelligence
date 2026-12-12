@@ -492,6 +492,9 @@ def _demo_data() -> Dict[str, Any]:
             "discount_rate": 0.08,
             "annual_generation_mwh": 165_000,        # 165GWh
             "electricity_price": 0.32,               # 元/kWh
+            "capacity_mw": 100.0,
+            "capacity_factor": 1650 / 8760,
+            "currency": "CNY",
             "price_escalation_rate": 0.02,
             "opex_annual": 7_200_000,                # 720万/年
             "opex_escalation_rate": 0.025,
@@ -506,12 +509,98 @@ def _demo_data() -> Dict[str, Any]:
 # 5. 财务指标计算
 # ═══════════════════════════════════════════════════════════════
 
-def calc_financial_metrics(fin: Dict[str, Any]) -> Dict[str, Any]:
+def _metrics_from_finance_engine(fin: Dict[str, Any], market: str, capacity_mw: Optional[float]) -> Optional[Dict[str, Any]]:
+    """No saved snapshot: still call evaluate_power_project, the same function as /finance/solar and /finance/wind.
+
+    Capacity and the capacity factor are taken from the project when present. If only annual generation
+    is known, capacity is the figure that reproduces that generation at the stated factor, or at the
+    engine's solar default 0.22 when the project did not state one. Prices are the ones already on the
+    model; nothing new is filled in.
+    """
+    from app.utils.financial_utils import evaluate_power_project
+
+    en = _is_global(market)
+    currency = str(fin.get("currency") or ("USD" if en else "CNY")).upper()
+    years = int(fin.get("project_life_years") or 25)
+    try:
+        inv = float(fin.get("initial_investment") or 0)
+        gen_mwh = float(fin.get("annual_generation_mwh") or 0)
+        tariff = float(fin.get("electricity_price") or 0)
+        opex = float(fin.get("opex_annual") or 0)
+    except (TypeError, ValueError):
+        return None
+    if min(inv, gen_mwh, tariff) <= 0 or opex < 0:
+        return None
+    cap = float(capacity_mw or fin.get("capacity_mw") or 0)
+    try:
+        stated_cf = float(fin.get("capacity_factor") or 0)
+    except (TypeError, ValueError):
+        stated_cf = 0.0
+    kind = "wind" if "wind" in str(fin.get("technology") or fin.get("model_type") or "").lower() else "solar"
+    if cap <= 0:
+        stated_cf = stated_cf or (0.35 if kind == "wind" else 0.22)
+        cap = gen_mwh / (8.760 * stated_cf)
+    cf = stated_cf or (gen_mwh / (cap * 8.760))
+    cf = min(max(cf, 0.05), 0.80)
+    if cap <= 0 or cf <= 0:
+        return None
+    price_mwh = tariff * 1000.0 if tariff < 5 else tariff
+    itc = 0.0 if currency == "CNY" else float(fin.get("itc_rate") or 0.0)
+    debt = fin.get("loan_ratio", fin.get("debt_ratio"))
+    interest = fin.get("loan_interest_rate", fin.get("interest_rate"))
+    tax = fin.get("tax_rate")
+    evaluated = evaluate_power_project(
+        capacity_mw=cap,
+        capex_per_w=inv / (cap * 1_000_000),
+        opex_per_kw_yr=opex / (cap * 1000) if cap else 0.0,
+        electricity_price=price_mwh,
+        itc_rate=itc,
+        capacity_factor=cf,
+        degradation_rate=float(fin.get("degradation_rate") or 0.005),
+        debt_ratio=float(0.0 if debt is None else debt),
+        interest_rate=float(0.0 if interest is None else interest),
+        tax_rate=float((0.25 if currency == "CNY" else 0.21) if tax is None else tax),
+        project_life=years,
+        currency=currency,
+        discount_rate=float(fin.get("discount_rate") or 0.08),
+        depreciation_method=fin.get("depreciation_method"),
+        depreciation_years=int(fin.get("depreciation_years") or 20),
+        residual_rate=float(fin.get("residual_rate") or 0.05),
+        itc_basis_reduction=fin.get("itc_basis_reduction"),
+        ptc_per_mwh=float(fin.get("ptc_per_mwh") or 0.0),
+        en=en,
+        kind=kind,
+        discount_rate_defaulted="discount_rate" not in fin,
+    )
+    series = [float(item) for item in evaluated["equity_cashflows_with_investment"]]
+    irr_percent = evaluated["irr"]
+    total_net = sum(series[1:])
+    return {
+        "npv": evaluated["npv"],
+        "irr": None if irr_percent is None else float(irr_percent) / 100.0,
+        "payback_years": evaluated["payback_years"],
+        "lcoe": evaluated["lcoe"],
+        "roi": total_net / inv if inv > 0 else 0,
+        "initial_investment": inv,
+        "annual_revenue_year1": gen_mwh * 1000 * (tariff if tariff < 5 else tariff / 1000.0),
+        "annual_opex_year1": opex,
+        "project_life": years,
+        "cashflows": series,
+        "metrics_source": "finance_engine",
+        "equity_irr": evaluated["equity_irr"],
+        "project_irr_pretax": evaluated["project_irr_pretax"],
+        "project_irr_aftertax": evaluated["project_irr_aftertax"],
+        "assumptions": evaluated["assumptions"],
+    }
+
+
+def calc_financial_metrics(fin: Dict[str, Any], market: str = "cn", capacity_mw: Optional[float] = None) -> Dict[str, Any]:
     """NPV / IRR / payback / LCOE.
 
     A saved finance-engine result is reused for the headline numbers so the report matches
-    /api/v1/finance. A price what-if drops that snapshot and recalculates. LCOE discounts
-    both cost and generation. Payback is null when the project does not recover its cost.
+    /api/v1/finance. Without that snapshot, the same evaluate_power_project function is called
+    on the inputs already stored with the project. LCOE discounts both cost and generation.
+    Payback is null when the project does not recover its cost.
     """
     inv = fin.get("initial_investment", 360_000_000)
     years = fin.get("project_life_years", 25)
@@ -529,6 +618,11 @@ def calc_financial_metrics(fin: Dict[str, Any]) -> Dict[str, Any]:
     use_engine = bool(engine and engine.get("irr_unit") == "percent" and engine.get("source") == "finance_engine" and price_matches)
 
     saved = fin.get("yearly_cashflows")
+    if not (use_engine and isinstance(saved, list) and saved):
+        engineered = _metrics_from_finance_engine(fin, market, capacity_mw)
+        if engineered is not None:
+            return engineered
+
     if use_engine and isinstance(saved, list) and saved:
         cashflows = [float(item) for item in saved]
         payback_year = engine.get("payback_years")
@@ -2178,7 +2272,11 @@ async def _generate_report_task(
 ):
     """后台任务: 实际生成报告文件"""
     template_info = TEMPLATES[report_type]
-    metrics = calc_financial_metrics(data.get("financial", {}))
+    metrics = calc_financial_metrics(
+        data.get("financial", {}),
+        market=market,
+        capacity_mw=data.get("capacity_mw"),
+    )
     # 仅测试常驻服务时用来拉长“生成中”，默认不设置，不影响正式生成。
     pause = os.environ.get("REPORT_TASK_DELAY_SECONDS", "").strip()
     if pause:
@@ -2502,7 +2600,7 @@ def _build_report_evidence(title: str, data: Dict[str, Any], en: bool = False) -
 
     trace: List[Dict[str, Any]] = []
     if REQUIRED_FINANCIAL_INPUTS <= set(financial):
-        metrics = calc_financial_metrics(financial)
+        metrics = calc_financial_metrics(financial, market="global" if en else "cn", capacity_mw=data.get("capacity_mw"))
         inputs = {key: financial.get(key) for key in sorted(REQUIRED_FINANCIAL_INPUTS)}
         engine = financial.get("finance_engine") if isinstance(financial.get("finance_engine"), dict) else None
         if engine and engine.get("source") == "finance_engine":
