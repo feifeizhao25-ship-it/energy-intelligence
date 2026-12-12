@@ -2,7 +2,9 @@
 
 import os
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
+
+from app.core.market import request_market
 
 from app.config import settings
 from app.services.language_guard import snapshot as language_guard_snapshot
@@ -13,7 +15,7 @@ router = APIRouter()
 
 
 @router.get("/status")
-async def public_status():
+async def public_status(request: Request):
     try:
         wechat = read_config() is not None
     except WechatPayError:
@@ -25,6 +27,12 @@ async def public_status():
         "escalate": "心跳超过两日未确认，应升级通知。",
         "missing": "还没有心跳记录。",
     }
+    if request_market(request) == "global":  # G-I1: no Chinese text for the international app
+        notes = {
+            "ok": "Heartbeat confirmed within the two-day window.",
+            "escalate": "Heartbeat not confirmed for over two days; escalate.",
+            "missing": "No heartbeat recorded yet.",
+        }
     return {
         "api": "ok",
         "payments": {
