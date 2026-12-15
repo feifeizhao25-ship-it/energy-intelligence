@@ -1,0 +1,20 @@
+# Energy IQ
+
+> Energy IQ is a renewable energy intelligence platform for solar, wind, and battery storage project evaluation, ROI analysis, and investment decision support.
+
+## Key pages
+
+- [Home](https://energy-iq.app/): Platform overview and product entry points.
+- [ROI Calculator](https://energy-iq.app/roi-calculator): Estimate renewable energy project returns.
+- [Support](https://energy-iq.app/support): Account, billing, and product help.
+- [Delete account](https://energy-iq.app/delete-account): How to request account and data deletion.
+
+## Policies
+
+- [Privacy Policy](https://energy-iq.app/privacy)
+- [Terms of Service](https://energy-iq.app/terms)
+- [Refund Policy](https://energy-iq.app/refund)
+
+## Contact
+
+- Support: support@energy-iq.app
