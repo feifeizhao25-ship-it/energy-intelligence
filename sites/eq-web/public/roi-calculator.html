@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Energy Savings ROI Calculator — EnergyIQ | What Could You Save?</title>
+<meta name="description" content="Estimate your energy savings and payback period with EnergyIQ in 30 seconds. Enter your monthly bill and see annual savings, net benefit, and ROI.">
+<link rel="canonical" href="https://energy-iq.app/roi-calculator.html">
+<meta property="og:title" content="Energy Savings ROI Calculator — EnergyIQ"><meta property="og:description" content="30-second estimate: annual savings, payback, and ROI."><meta property="og:type" content="website"><meta property="og:url" content="https://energy-iq.app/roi-calculator.html">
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#10201f;background:#f4f7f6;line-height:1.55}
+header{background:#0e2a2b;color:#fff;padding:18px 20px}header a{color:#fff;text-decoration:none;font-weight:700}.wrap{max-width:920px;margin:auto;padding:28px 20px 56px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.12;color:#0e2a2b}.sub{font-size:18px;color:#3d5553}.card{background:#fff;border:1px solid #dce6e3;border-radius:16px;padding:24px;margin:22px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}label{display:block;font-weight:600;margin:12px 0 6px}
+input,select{width:100%;padding:12px;border:1px solid #bcc9c6;border-radius:9px;font-size:16px}button{background:#1b4f72;color:#fff;border:0;padding:14px 26px;border-radius:10px;font-weight:700;cursor:pointer;margin-top:18px;font-size:16px}
+.cta{display:inline-block;background:#c77d2e;color:#fff;padding:14px 26px;border-radius:10px;text-decoration:none;font-weight:700;margin:14px 0}
+.big{font-size:36px;font-weight:800;color:#0e2a2b}.muted{color:#5c716e;font-size:14px}.bar{height:18px;background:#e6eeec;border-radius:9px;overflow:hidden;margin:8px 0 16px}.bar i{display:block;height:100%;background:#1b4f72}
+footer{color:#5c716e;font-size:14px;padding:24px;text-align:center}</style></head><body>
+<header><a href="/">EnergyIQ</a></header><main class="wrap">
+<p class="muted">FREE CALCULATOR · NO ACCOUNT NEEDED</p>
+<h1>What is wasted energy costing you?</h1>
+<p class="sub">Most buildings pay for energy nobody uses — overnight loads, idle equipment, and billing errors. Estimate your upside in 30 seconds.</p>
+<section class="card"><div class="grid">
+<div><label for="bill">Monthly energy bill (USD)</label><input id="bill" type="number" min="0" value="2500"></div>
+<div><label for="sites">Number of sites</label><input id="sites" type="number" min="1" value="1"></div>
+<div><label for="waste">Estimated waste (%)</label><input id="waste" type="range" min="3" max="30" value="12"><span id="wastev">12%</span></div>
+<div><label for="plan">EnergyIQ plan</label><select id="plan"><option value="149">Professional — $149/mo</option><option value="399">Team — $399/mo</option></select></div>
+</div><button id="go" type="button">Calculate my ROI</button><div id="out" aria-live="polite"></div></section>
+<section class="card"><h2>How the estimate works</h2>
+<p>Annual spend = monthly bill × 12 × sites. Estimated savings = annual spend × your waste percentage. Net benefit subtracts the EnergyIQ plan cost; payback shows how fast savings cover the subscription.</p>
+<p class="muted">This is an estimate based on your inputs, not a guarantee of savings. Actual results depend on your building, tariffs, and the actions you take.</p>
+<a class="cta" href="/pricing/">See EnergyIQ plans</a></section>
+</main><footer>EnergyIQ · <a href="/pricing/">Pricing</a> · <a href="/login">Log in</a> · <a href="/privacy">Privacy</a></footer>
+<script>
+function money(n){return '$'+Math.round(n).toLocaleString('en-US')}
+var waste=document.getElementById('waste');
+waste.addEventListener('input',function(){document.getElementById('wastev').textContent=waste.value+'%'});
+document.getElementById('go').addEventListener('click',function(){
+ var bill=+document.getElementById('bill').value||0,sites=Math.max(1,+document.getElementById('sites').value||1),
+ w=+waste.value/100,plan=+document.getElementById('plan').value;
+ var spend=bill*12*sites,save=spend*w,cost=plan*12,net=save-cost,roi=cost?net/cost*100:0;
+ var payback=save>0?(cost/(save/12)):0,pct=spend?Math.min(100,save/spend*100):0;
+ document.getElementById('out').innerHTML='<hr><div class="grid"><div><p class="muted">Estimated annual savings</p><p class="big">'+money(save)+'</p></div>'+
+ '<div><p class="muted">Net benefit after EnergyIQ</p><p class="big">'+money(net)+'</p></div>'+
+ '<div><p class="muted">ROI</p><p class="big">'+Math.round(roi)+'%</p></div>'+
+ '<div><p class="muted">Payback period</p><p class="big">'+(payback?payback.toFixed(1)+' mo':'—')+'</p></div></div>'+
+ '<p class="muted">Savings as share of annual spend ('+money(spend)+')</p><div class="bar"><i style="width:'+pct+'%"></i></div>'+
+ (net>0?'<p>At these inputs, EnergyIQ pays for itself and leaves <strong>'+money(net)+'</strong> a year on the table to capture.</p><a class="cta" href="/pricing/">Start capturing it</a>'
+       :'<p>At these inputs the plan does not pay back yet — try a lower plan or re-check your waste estimate with a bill review.</p><a class="cta" href="/pricing/">Compare plans</a>');});
+document.getElementById('go').click();
+</script></body></html>
