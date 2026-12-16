@@ -21,11 +21,11 @@ footer{color:#5c716e;font-size:14px;padding:24px;text-align:center}</style></hea
 <div><label for="sites">Number of sites</label><input id="sites" type="number" min="1" value="1"></div>
 <div><label for="waste">Estimated waste (%)</label><input id="waste" type="range" min="3" max="30" value="12"><span id="wastev">12%</span></div>
 <div><label for="plan">EnergyIQ plan</label><select id="plan"><option value="149">Professional — $149/mo</option><option value="399">Team — $399/mo</option></select></div>
-</div><button id="go" type="button">Calculate my ROI</button><div id="out" aria-live="polite"></div></section>
+</div><button id="go" type="button" data-cta="eq_roi_calculate">Calculate my ROI</button><div id="out" aria-live="polite"></div></section>
 <section class="card"><h2>How the estimate works</h2>
 <p>Annual spend = monthly bill × 12 × sites. Estimated savings = annual spend × your waste percentage. Net benefit subtracts the EnergyIQ plan cost; payback shows how fast savings cover the subscription.</p>
 <p class="muted">This is an estimate based on your inputs, not a guarantee of savings. Actual results depend on your building, tariffs, and the actions you take.</p>
-<a class="cta" data-cta="primary" href="/pricing/">See EnergyIQ plans — Professional $149/mo · Team $399/mo</a></section>
+<a class="cta" data-cta="eq_roi_plans_149_399" href="/pricing/">See EnergyIQ plans — Professional $149/mo · Team $399/mo</a></section>
 </main><footer>EnergyIQ · <a href="/pricing/">Pricing</a> · <a href="/login">Log in</a> · <a href="/privacy">Privacy</a></footer>
 <script>
 function money(n){return '$'+Math.round(n).toLocaleString('en-US')}
@@ -41,7 +41,7 @@ document.getElementById('go').addEventListener('click',function(){
  '<div><p class="muted">ROI</p><p class="big">'+Math.round(roi)+'%</p></div>'+
  '<div><p class="muted">Payback period</p><p class="big">'+(payback?payback.toFixed(1)+' mo':'—')+'</p></div></div>'+
  '<p class="muted">Savings as share of annual spend ('+money(spend)+')</p><div class="bar"><i style="width:'+pct+'%"></i></div>'+
- (net>0?'<p>At these inputs, EnergyIQ pays for itself and leaves <strong>'+money(net)+'</strong> a year on the table to capture.</p><a class="cta" data-cta="primary" href="/pricing/" data-cta="result">See plans and start capturing it</a>'
-       :'<p>At these inputs the plan does not pay back yet — try a lower plan or re-check your waste estimate with a bill review.</p><a class="cta" data-cta="primary" href="/pricing/">Compare plans</a>');});
+ (net>0?'<p>At these inputs, EnergyIQ pays for itself and leaves <strong>'+money(net)+'</strong> a year on the table to capture.</p><a class="cta" data-cta="eq_roi_result_cta" href="/pricing/" data-cta="result">See plans and start capturing it</a>'
+       :'<p>At these inputs the plan does not pay back yet — try a lower plan or re-check your waste estimate with a bill review.</p><a class="cta" data-cta="eq_roi_result_cta" href="/pricing/">Compare plans</a>');});
 document.getElementById('go').click();
 </script></body></html>
