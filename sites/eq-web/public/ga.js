@@ -9,10 +9,10 @@
   document.addEventListener('click',function(e){
     var el=e.target.closest?e.target.closest('a,button,[role="button"]'):null;if(!el)return;
     var text=(el.innerText||el.textContent||'').trim().slice(0,120);
-    var href=el.href||'';
-    gtag('event','cta_click',{link_text:text,link_url:href,page_location:location.href});
+    var href=el.href||'';var cta=el.getAttribute('data-cta')||'';
+    gtag('event','cta_click',{cta_id:cta,link_text:text,link_url:href,page_location:location.href});
     if(/checkout|buy|subscribe|upgrade|payment|stripe|pricing|plan/i.test(href+' '+text)){
-      gtag('event','checkout_start',{link_text:text,link_url:href,page_location:location.href});
+      gtag('event','checkout_start',{cta_id:cta,link_text:text,link_url:href,page_location:location.href});
     }
   },true);
 })();
