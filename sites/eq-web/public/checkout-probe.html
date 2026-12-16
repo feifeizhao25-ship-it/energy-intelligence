@@ -1,0 +1,5 @@
+<!doctype html><title>checkout probe</title><pre id="out">probing</pre><script>
+fetch('/v1/checkout/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan:'pro',cycle:'monthly'})})
+.then(async r=>{document.getElementById('out').textContent='POST /v1/checkout/session status='+r.status+' body='+(await r.text())})
+.catch(e=>{document.getElementById('out').textContent='error '+e});
+</script>
