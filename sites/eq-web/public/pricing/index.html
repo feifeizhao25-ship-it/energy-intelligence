@@ -89,9 +89,10 @@ document.getElementById('a2').textContent=m?'or $3,990/year (2 months free)':'or
 function go(plan){var b=event.target;b.disabled=true;b.textContent='Redirecting…';
 var p=new URLSearchParams(location.search);
 var body={plan:plan,cycle:cycle};
+if(!localStorage.getItem('auth_token')){var q=new URLSearchParams({plan:plan,cycle:cycle});['utm_source','utm_medium','utm_campaign'].forEach(function(k){if(p.get(k))q.set(k,p.get(k));});location.href='/register?'+q.toString();return;}
 if(p.get('utm_source')){body.utm_source=p.get('utm_source');body.utm_medium=p.get('utm_medium')||'';body.utm_campaign=p.get('utm_campaign')||'';}
-fetch('/v1/checkout/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
-.then(function(r){if(r.status===422&&body.utm_source){delete body.utm_source;delete body.utm_medium;delete body.utm_campaign;return fetch('/v1/checkout/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}return r;})
+fetch('/v1/checkout/session',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('auth_token')},body:JSON.stringify(body)})
+.then(function(r){if(r.status===422&&body.utm_source){delete body.utm_source;delete body.utm_medium;delete body.utm_campaign;return fetch('/v1/checkout/session',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('auth_token')},body:JSON.stringify(body)});}return r;})
 .then(function(r){return r.json()})
 .then(function(d){if(d.checkout_url){location.href=d.checkout_url;}else{b.disabled=false;b.textContent='Error — retry';alert(d.detail||'Checkout failed');}})
 .catch(function(){b.disabled=false;b.textContent='Error — retry';});}
