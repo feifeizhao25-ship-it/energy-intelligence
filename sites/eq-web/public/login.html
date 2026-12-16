@@ -16,9 +16,9 @@ document.getElementById('login').addEventListener('submit',async function(e){
     if(!r.ok)throw new Error(typeof d.detail==='string'?d.detail:(d.message||'Login failed'));
     var token=(d.data&&d.data.access_token)||d.access_token||d.token||'';
     localStorage.setItem('auth_token',token);
-    if(['starter','professional','team'].indexOf(plan)>=0){
+    if(['starter','professional','pro','team','enterprise'].indexOf(plan)>=0){
       m.textContent='Signed in. Redirecting to checkout…';
-      var body={plan:plan,cycle:q.get('cycle')==='year'?'year':'month',email:email};
+      var body={plan:({professional:'pro',team:'enterprise'}[plan]||plan),cycle:(q.get('cycle')==='annual'||q.get('cycle')==='year')?'annual':'monthly',email:email};
       ['utm_source','utm_medium','utm_campaign'].forEach(function(k){if(q.get(k))body[k]=q.get(k);});
       var cr=await fetch('/v1/checkout/session',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(body)});
       var cd=await cr.json().catch(function(){return {};});
