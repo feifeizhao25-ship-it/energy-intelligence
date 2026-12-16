@@ -4,6 +4,17 @@
     handle /api/* {
         reverse_proxy energy-intelligence.railway.internal:8000
     }
+    # Pricing checkout calls POST /v1/checkout/session. The EQ backend is the
+    # Railway service "energy-intelligence" (no "eq-api" service exists), and it
+    # serves checkout as POST /api/v1/billing/checkout.
+    handle /v1/checkout/session {
+        rewrite * /api/v1/billing/checkout
+        reverse_proxy energy-intelligence.railway.internal:8000
+    }
+    handle /v1/* {
+        rewrite * /api{http.request.uri.path}
+        reverse_proxy energy-intelligence.railway.internal:8000
+    }
     handle /ws/* {
         reverse_proxy energy-intelligence.railway.internal:8000
     }
