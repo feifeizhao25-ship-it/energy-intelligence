@@ -4,17 +4,17 @@
 <script>
 var q=new URLSearchParams(location.search);
 var plan=q.get('plan');
-var cycle=q.get('cycle')==='year'?'year':'month';
-var plans={starter:'Starter',professional:'Professional',team:'Team'};
+var cycle=(q.get('cycle')==='annual'||q.get('cycle')==='year')?'annual':'monthly';
+var plans={starter:'Starter',professional:'Professional',pro:'Professional',team:'Team',enterprise:'Team'};
 var msg=document.getElementById('msg');
 var submitBtn=document.getElementById('submit');
-if(plans[plan]){var note=document.getElementById('planNote');note.hidden=false;note.textContent='You selected the '+plans[plan]+' plan ('+(cycle==='year'?'annual':'monthly')+'). Create your account to continue to checkout.';document.getElementById('loginLink').href='/login?'+q.toString();}
+if(plans[plan]){var note=document.getElementById('planNote');note.hidden=false;note.textContent='You selected the '+plans[plan]+' plan ('+cycle+'). Create your account to continue to checkout.';document.getElementById('loginLink').href='/login?'+q.toString();}
 function tokenOf(d){return (d&&d.data&&d.data.access_token)||(d&&d.access_token)||(d&&d.token)||'';}
 function errorOf(d,fallback){if(d&&typeof d.detail==='string')return d.detail;if(d&&Array.isArray(d.detail))return d.detail.map(function(x){return x.msg||JSON.stringify(x);}).join('; ');return (d&&(d.message||d.error))||fallback;}
 async function postJson(url,body,headers){var r=await fetch(url,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},headers||{}),body:JSON.stringify(body)});var d=await r.json().catch(function(){return {};});return {r:r,d:d};}
 async function startCheckout(token,email){
   msg.textContent='Account created. Redirecting to checkout…';
-  var body={plan:plan,cycle:cycle,email:email};
+  var body={plan:({professional:'pro',team:'enterprise'}[plan]||plan),cycle:cycle,email:email};
   ['utm_source','utm_medium','utm_campaign'].forEach(function(k){if(q.get(k))body[k]=q.get(k);});
   try{
     var res=await postJson('/v1/checkout/session',body,token?{'Authorization':'Bearer '+token}:{});
