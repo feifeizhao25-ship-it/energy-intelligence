@@ -1,5 +1,35 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Log in — EnergyIQ</title>
-<style>body{font-family:Georgia,serif;background:#faf6ef;color:#2b2620;margin:0}main{max-width:420px;margin:0 auto;padding:64px 20px}label{display:block;margin:16px 0 6px}input{width:100%;padding:12px;border-radius:10px;border:1px solid #cbb}button{margin-top:20px;width:100%;padding:13px;border:0;border-radius:999px;background:#146c43;color:#fff;font-size:16px;cursor:pointer}a{color:#146c43}</style></head>
-<body><main><p><a href="/">EnergyIQ</a></p><h1>Log in</h1><form id="login"><label for="email">Email</label><input id="email" type="email" required autocomplete="email"><label for="password">Password</label><input id="password" type="password" required autocomplete="current-password"><button type="submit">Log in</button><p id="msg" role="status"></p></form><p><a href="https://energy-iq.app/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/pricing">Pricing</a></p></main>
-<script>document.getElementById('login').addEventListener('submit',async(e)=>{e.preventDefault();const m=document.getElementById('msg');m.textContent='Signing in…';try{const r=await fetch('/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:document.getElementById('email').value,password:document.getElementById('password').value})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||d.message||'Login failed');localStorage.setItem('auth_token',(d.data&&d.data.access_token)||d.access_token||d.token||'');m.textContent='Signed in. Redirecting…';location.href='/';}catch(err){m.textContent=err.message;}});</script></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Log in — EnergyIQ</title><style>body{font-family:Georgia,serif;background:#faf6ef;color:#2b2620;margin:0}main{max-width:420px;margin:0 auto;padding:64px 20px}label{display:block;margin:16px 0 6px}input{width:100%;padding:12px;border-radius:10px;border:1px solid #cbb;box-sizing:border-box}button{margin-top:20px;width:100%;padding:13px;border:0;border-radius:999px;background:#146c43;color:#fff;font-size:16px;cursor:pointer}a{color:#146c43}</style></head>
+<body><main><p><a href="/">EnergyIQ</a></p><h1>Log in</h1><form id="login"><label for="email">Email</label><input id="email" type="email" required autocomplete="email"><label for="password">Password</label><input id="password" type="password" required autocomplete="current-password"><button type="submit">Log in</button><p id="msg" role="status"></p></form><p>New to EnergyIQ? <a id="createLink" href="/register">Create account</a></p><p><a href="https://energy-iq.app/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/pricing">Pricing</a></p></main>
+<script>
+var q=new URLSearchParams(location.search);
+var plan=q.get('plan');
+if(q.toString())document.getElementById('createLink').href='/register?'+q.toString();
+document.getElementById('login').addEventListener('submit',async function(e){
+  e.preventDefault();
+  var m=document.getElementById('msg');
+  var email=document.getElementById('email').value;
+  m.textContent='Signing in…';
+  try{
+    var r=await fetch('/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email,password:document.getElementById('password').value})});
+    var d=await r.json().catch(function(){return {};});
+    if(!r.ok)throw new Error(typeof d.detail==='string'?d.detail:(d.message||'Login failed'));
+    var token=(d.data&&d.data.access_token)||d.access_token||d.token||'';
+    localStorage.setItem('auth_token',token);
+    if(['starter','professional','team'].indexOf(plan)>=0){
+      m.textContent='Signed in. Redirecting to checkout…';
+      var body={plan:plan,cycle:q.get('cycle')==='year'?'year':'month',email:email};
+      ['utm_source','utm_medium','utm_campaign'].forEach(function(k){if(q.get(k))body[k]=q.get(k);});
+      var cr=await fetch('/v1/checkout/session',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(body)});
+      var cd=await cr.json().catch(function(){return {};});
+      var url=cd.checkout_url||cd.url||(cd.data&&(cd.data.checkout_url||cd.data.url));
+      if(cr.ok&&url){location.href=url;return;}
+      m.textContent='Signed in, but checkout could not be started. ';
+      var a=document.createElement('a');a.href='/pricing';a.textContent='Continue from Pricing';m.appendChild(a);
+      return;
+    }
+    m.textContent='Signed in. Redirecting…';
+    location.href='/';
+  }catch(err){m.textContent=err.message;}
+});
+</script></body></html>
