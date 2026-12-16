@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Create account — EnergyIQ</title><style>body{font-family:Georgia,serif;background:#faf6ef;color:#2b2620;margin:0}main{max-width:420px;margin:0 auto;padding:64px 20px}label{display:block;margin:16px 0 6px}input[type=text],input[type=email],input[type=password]{width:100%;padding:12px;border-radius:10px;border:1px solid #cbb;box-sizing:border-box}button{margin-top:20px;width:100%;padding:13px;border:0;border-radius:999px;background:#146c43;color:#fff;font-size:16px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}a{color:#146c43}.plan{background:#fff;border:1px solid #e3d5c0;border-radius:12px;padding:12px 16px}.consent{font-size:14px;line-height:1.5}</style></head>
+<body><main><p><a href="/">EnergyIQ</a></p><h1>Create account</h1><p id="planNote" class="plan" hidden></p><form id="register"><label for="name">Name</label><input id="name" type="text" required autocomplete="name"><label for="email">Email</label><input id="email" type="email" required autocomplete="email"><label for="password">Password</label><input id="password" type="password" required minlength="8" autocomplete="new-password"><label class="consent"><input id="consent" type="checkbox" required> I agree to the <a href="/terms">Terms</a> and <a href="https://energy-iq.app/privacy">Privacy Policy</a>, and consent to the transfer of my data as described there.</label><button id="submit" type="submit">Create account</button><p id="msg" role="status"></p></form><p>Already have an account? <a id="loginLink" href="/login">Log in</a></p><p><a href="https://energy-iq.app/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/pricing">Pricing</a></p></main>
+<script>
+var q=new URLSearchParams(location.search);
+var plan=q.get('plan');
+var cycle=q.get('cycle')==='year'?'year':'month';
+var plans={starter:'Starter',professional:'Professional',team:'Team'};
+var msg=document.getElementById('msg');
+var submitBtn=document.getElementById('submit');
+if(plans[plan]){var note=document.getElementById('planNote');note.hidden=false;note.textContent='You selected the '+plans[plan]+' plan ('+(cycle==='year'?'annual':'monthly')+'). Create your account to continue to checkout.';document.getElementById('loginLink').href='/login?'+q.toString();}
+function tokenOf(d){return (d&&d.data&&d.data.access_token)||(d&&d.access_token)||(d&&d.token)||'';}
+function errorOf(d,fallback){if(d&&typeof d.detail==='string')return d.detail;if(d&&Array.isArray(d.detail))return d.detail.map(function(x){return x.msg||JSON.stringify(x);}).join('; ');return (d&&(d.message||d.error))||fallback;}
+async function postJson(url,body,headers){var r=await fetch(url,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},headers||{}),body:JSON.stringify(body)});var d=await r.json().catch(function(){return {};});return {r:r,d:d};}
+async function startCheckout(token,email){
+  msg.textContent='Account created. Redirecting to checkout…';
+  var body={plan:plan,cycle:cycle,email:email};
+  ['utm_source','utm_medium','utm_campaign'].forEach(function(k){if(q.get(k))body[k]=q.get(k);});
+  try{
+    var res=await postJson('/v1/checkout/session',body,token?{'Authorization':'Bearer '+token}:{});
+    var url=res.d.checkout_url||res.d.url||(res.d.data&&(res.d.data.checkout_url||res.d.data.url));
+    if(res.r.ok&&url){location.href=url;return;}
+    throw new Error(errorOf(res.d,'Checkout could not be started'));
+  }catch(err){
+    submitBtn.disabled=false;
+    msg.textContent='Account created, but checkout could not be started ('+err.message+'). ';
+    var a=document.createElement('a');a.href='/pricing';a.textContent='Continue from Pricing';msg.appendChild(a);
+  }
+}
+document.getElementById('register').addEventListener('submit',async function(e){
+  e.preventDefault();
+  submitBtn.disabled=true;
+  msg.textContent='Creating your account…';
+  var name=document.getElementById('name').value.trim();
+  var email=document.getElementById('email').value.trim();
+  var password=document.getElementById('password').value;
+  try{
+    var res=await postJson('/api/v1/auth/register',{name:name,email:email,password:password,market:'global',data_transfer_consent:true},{'X-App-Market':'global'});
+    if(!res.r.ok)throw new Error(errorOf(res.d,'Registration failed'));
+    var token=tokenOf(res.d);
+    if(!token){var login=await postJson('/api/v1/auth/login',{email:email,password:password},{'X-App-Market':'global'});token=tokenOf(login.d);}
+    if(token)localStorage.setItem('auth_token',token);
+    if(plans[plan]){await startCheckout(token,email);return;}
+    msg.textContent='Account created. Redirecting…';
+    location.href=token?'/':'/login';
+  }catch(err){submitBtn.disabled=false;msg.textContent=err.message;}
+});
+</script></body></html>
