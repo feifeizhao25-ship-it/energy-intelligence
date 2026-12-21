@@ -5,7 +5,9 @@
 from typing import Dict, List, Optional, Type, Union
 """Auth API — real implementation with SQLAlchemy."""
 import uuid
+import secrets
 import time
+import hashlib
 import json
 import logging
 
@@ -62,7 +64,7 @@ from app.core.database import get_db
 from app.core.security import hash_password, verify_password, create_access_token, create_refresh_token, decode_token
 from app.core.dependencies import get_current_user_id
 from app.models.user import User
-from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse, MagicLinkRequest
+from app.schemas.auth import ForgotPasswordRequest, LoginRequest, MagicLinkRequest, RegisterRequest, ResetPasswordRequest, TokenResponse
 from app.schemas.common import SuccessResponse
 from app.utils.response import success
 from app.utils.error_codes import ErrorCode
@@ -154,8 +156,7 @@ async def magic_link(body: MagicLinkRequest, db: AsyncSession = Depends(get_db))
     # Development fallback: log the token
     return success(data={
         "message": "If the email exists, a magic link has been sent",
-        "_debug_token": magic_token,  # Remove in production
-    })
+        
 
 
 @router.post("/google")
@@ -352,4 +353,55 @@ async def forgot_password_reset(body: dict, db: AsyncSession = Depends(get_db)):
         logger.warning("Redis delete failed during verification code cleanup: %s", e)
     
     await db.flush()
-    return success(data={"message": "Password reset successfully"})
+        return success(data={"message": "Password reset successfully"})
+
+
+@router.post("/forgot-password")
+async def forgot_password_by_email(body: ForgotPasswordRequest, db: AsyncSession = Depends(get_db)):
+    """Request a password-reset link by email.
+
+    Always returns the same message whether or not the account exists,
+    so the endpoint cannot be used to enumerate accounts.
+    """
+    message = "If an account exists for this email, a password reset link has been sent."
+    try:
+        from app.config import settings
+
+        result = await db.execute(select(User).where(User.email == body.email))
+        user = result.scalar_one_or_none()
+        if user is not None:
+            token = secrets.token_urlsafe(32)
+            token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+            await _auth_redis.setex(f"pwdreset:{token_hash}", 3600, str(user.id))
+            reset_url = f"{settings.FRONTEND_RESET_URL}?token={token}"
+            from app.services.notification_service import notification_service
+
+            await notification_service.send_email(
+                to=user.email,
+                template="password_reset",
+                template_vars={"reset_url": reset_url, "expire": "1 hour"},
+            )
+    except Exception:
+        logger.exception("Forgot-password request failed")
+        raise HTTPException(status_code=500, detail="Failed to send password reset email")
+    return success(data={"message": message})
+
+
+@router.post("/reset-password")
+async def reset_password_by_email_token(body: ResetPasswordRequest, db: AsyncSession = Depends(get_db)):
+    """Reset a password with a token issued by /forgot-password."""
+    token_hash = hashlib.sha256(body.token.encode("utf-8")).hexdigest()
+    user_id = await _auth_redis.get(f"pwdreset:{token_hash}")
+    if isinstance(user_id, bytes):
+        user_id = user_id.decode("utf-8")
+    if not user_id:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset token")
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    if user is None:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset token")
+    user.password_hash = hash_password(body.new_password)
+    user.updated_at = datetime.now(timezone.utc)
+    await db.commit()
+    await _auth_redis.delete(f"pwdreset:{token_hash}")
+    return success(data={"message": "Password has been reset successfully"})
