@@ -46,6 +46,12 @@ class Settings(BaseSettings):
     DEBUG: bool = Field(default=False)
     VERSION: str = "2.0.0"
     APP_NAME: str = "新能源智库"
+    SMTP_HOST: str = Field(default="")
+    SMTP_PORT: int = Field(default=2465)
+    SMTP_USER: str = Field(default="")
+    SMTP_PASS: str = Field(default="")
+    SMTP_FROM: str = Field(default="")
+    FRONTEND_RESET_URL: str = Field(default="https://energy-iq.app/reset-password")
     
     @property
     def app_name(self) -> str:
