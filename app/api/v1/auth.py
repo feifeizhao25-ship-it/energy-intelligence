@@ -159,6 +159,9 @@ async def magic_link(body: MagicLinkRequest, db: AsyncSession = Depends(get_db))
         
 
 
+})
+
+
 @router.post("/google")
 async def google_oauth(code: str, db: AsyncSession = Depends(get_db)):
     """OAuth2 login with Google.
