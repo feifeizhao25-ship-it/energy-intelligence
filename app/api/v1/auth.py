@@ -356,7 +356,7 @@ async def forgot_password_reset(body: dict, db: AsyncSession = Depends(get_db)):
         logger.warning("Redis delete failed during verification code cleanup: %s", e)
     
     await db.flush()
-        return success(data={"message": "Password reset successfully"})
+    return success(data={"message": "Password reset successfully"})
 
 
 @router.post("/forgot-password")
