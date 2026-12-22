@@ -41,7 +41,7 @@ def _require_stripe():
 
 class StripeService:
     @staticmethod
-    def create_checkout_session(user_id: str, plan: str, customer_id: Optional[str] = None) -> str:
+    def create_checkout_session(user_id: str, plan: str, customer_id: Optional[str] = None, billing_cycle: str = "monthly") -> str:
         """Create Stripe checkout session for subscription.
         If customer_id is provided, link it. Otherwise a new customer is created on checkout completion.
         """
@@ -54,6 +54,11 @@ class StripeService:
             if plan == "starter"
             else settings.STRIPE_PRO_PRICE_ID
         )
+        if billing_cycle == "annual":
+            if plan == "pro" and settings.STRIPE_PRO_ANNUAL_PRICE_ID:
+                price_id = settings.STRIPE_PRO_ANNUAL_PRICE_ID
+elif plan == "enterprise" and settings.STRIPE_ENTERPRISE_ANNUAL_PRICE_ID:
+price_id = settings.STRIPE_ENTERPRISE_ANNUAL_PRICE_ID
         kwargs = {
             "payment_method_types": ["card"],
             "mode": "subscription",
