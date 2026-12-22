@@ -220,6 +220,8 @@ class Settings(BaseSettings):
     STRIPE_WEBHOOK_SECRET: Optional[str] = None
     STRIPE_PRO_PRICE_ID: Optional[str] = None
     STRIPE_ENTERPRISE_PRICE_ID: Optional[str] = None
+    STRIPE_PRO_ANNUAL_PRICE_ID: Optional[str] = None
+    STRIPE_ENTERPRISE_ANNUAL_PRICE_ID: Optional[str] = None
     STRIPE_STARTER_PRICE_ID: Optional[str] = None
     STRIPE_SUCCESS_URL: Optional[str] = None
     STRIPE_CANCEL_URL: Optional[str] = None
