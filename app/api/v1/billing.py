@@ -6,7 +6,7 @@ STRIPE_SECRET_KEY 未配置时，checkout/portal/subscription/invoices 返回 50
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,6 +25,7 @@ router = APIRouter(prefix="/billing")
 
 class CheckoutRequest(BaseModel):
     plan: str = "pro"
+    billing_cycle: str = Field(default="monthly", pattern="^(monthly|annual)$")
 
 
 def _require_billing_ready() -> None:
@@ -51,7 +52,7 @@ async def create_checkout(
     user = await _get_user_or_404(user_id, db)
     try:
         url = stripe_service.create_checkout_session(
-            user_id, req.plan, user.stripe_customer_id
+            user_id, req.plan, user.stripe_customer_id, billing_cycle=req.billing_cycle
         )
         return {"url": url}
     except StripeNotConfigured as e:
