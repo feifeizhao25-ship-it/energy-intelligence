@@ -15,8 +15,10 @@ class _StorageFinanceScreenState extends State<StorageFinanceScreen> {
   final _powerController = TextEditingController(text: '100');
   final _capacityController = TextEditingController(text: '200');
   final _cyclesController = TextEditingController(text: '300');
-  final _peakPriceController = TextEditingController(text: '0.85');
-  final _valleyPriceController = TextEditingController(text: '0.28');
+  final _provinceController = TextEditingController();
+  final _peakPriceController = TextEditingController();
+  final _valleyPriceController = TextEditingController();
+  String? _priceError;
   final _capexController = TextEditingController(text: '150');
   bool _isCalculating = false;
   Map<String, dynamic>? _result;
@@ -26,6 +28,7 @@ class _StorageFinanceScreenState extends State<StorageFinanceScreen> {
     _powerController.dispose();
     _capacityController.dispose();
     _cyclesController.dispose();
+    _provinceController.dispose();
     _peakPriceController.dispose();
     _valleyPriceController.dispose();
     _capexController.dispose();
@@ -33,7 +36,16 @@ class _StorageFinanceScreenState extends State<StorageFinanceScreen> {
   }
 
   void _calculate() async {
-    setState(() => _isCalculating = true);
+    final peak = double.tryParse(_peakPriceController.text);
+    final valley = double.tryParse(_valleyPriceController.text);
+    if (peak == null || valley == null) {
+      setState(() => _priceError = '该省暂无已核验默认电价，请手动填写峰时、谷时电价后再测算。');
+      return;
+    }
+    setState(() {
+      _isCalculating = true;
+      _priceError = null;
+    });
     try {
       final response = await ApiService.calcStorageFinance(
         powerMw: double.parse(_powerController.text),
@@ -95,9 +107,20 @@ class _StorageFinanceScreenState extends State<StorageFinanceScreen> {
             SizedBox(height: 24),
             _buildSectionTitle('峰谷电价'),
             SizedBox(height: 16),
+            _buildTextField('项目所在省份', _provinceController, ''),
+            SizedBox(height: 12),
             _buildTextField('峰时电价 (元/kWh)', _peakPriceController, '元/kWh'),
             SizedBox(height: 12),
             _buildTextField('谷时电价 (元/kWh)', _valleyPriceController, '元/kWh'),
+            SizedBox(height: 8),
+            Text(
+              '未核验省份不会自动填入旧参考电价。请按电费单或合同填写；修改后可再次计算。',
+              style: TextStyle(fontSize: 12, color: context.eiMuted, height: 1.4),
+            ),
+            if (_priceError != null) ...[
+              SizedBox(height: 8),
+              Text(_priceError!, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13)),
+            ],
             SizedBox(height: 24),
             _buildSectionTitle('投资参数'),
             SizedBox(height: 16),
@@ -147,6 +170,13 @@ class _StorageFinanceScreenState extends State<StorageFinanceScreen> {
               _buildSectionTitle('储能收益分析结果'),
               SizedBox(height: 16),
               _buildResultCards(),
+              SizedBox(height: 16),
+              Text(
+                '当前电价：峰 ${_peakPriceController.text} 元/千瓦时，谷 ${_valleyPriceController.text} 元/千瓦时'
+                '${_provinceController.text.trim().isEmpty ? '' : '（省份：${_provinceController.text.trim()}）'}。'
+                '来源：用户填写。生效日期以当地现行文件为准。本结果仅供参考，不构成投资建议。',
+                style: TextStyle(fontSize: 12, height: 1.5, color: context.eiMuted),
+              ),
               SizedBox(height: 24),
               Text(
                 '10年现金流 (万元)',
@@ -162,7 +192,7 @@ class _StorageFinanceScreenState extends State<StorageFinanceScreen> {
                   values: (_result!['cashflows'] as List<dynamic>)
                       .map((e) => (e as double))
                       .toList(),
-                  labels: List.generate(10, (i) => 'Y${i + 1}'),
+                  labels: List.generate(10, (i) => '第${i + 1}年'),
                   barColor: Color(0xFF8B5CF6),
                 ),
               ),

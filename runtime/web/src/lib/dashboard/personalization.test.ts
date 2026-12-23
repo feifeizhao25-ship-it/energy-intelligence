@@ -57,7 +57,9 @@ describe('5 种角色同一天的工作台各不相同', () => {
 describe('按省份显示电价', () => {
     it('江苏：分时电价与燃煤发电基准价，原样显示「来源待核实」', () => {
         const v = buildPersonalization({ ...base, prefs: prefs({ role: 'investor', province: '江苏' }) });
-        expect(v.tariff).toMatchObject({ status: 'ok', peak: 1.08, valley: 0.31, sourceStatus: '来源待核实' });
+        expect(v.tariff!.status).not.toBe('ok');
+        expect(v.tariff!.peak).toBeNull();
+        expect(v.tariff!.sourceUrl).toContain('jiangsu.gov.cn');
         expect(v.reasons.join()).toContain('按江苏显示（你的设置）');
     });
 

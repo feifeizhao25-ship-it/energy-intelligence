@@ -43,7 +43,8 @@ async def test_report_quota_is_not_consumed_by_validation(
     assert user.usage_quota.get("report_exports", {}) == {}
 
     await consume_report_quota(user, db_session)
-    month_key = f"monthly_{datetime.now(timezone.utc).strftime('%Y-%m')}"
+    from app.core.subscription import report_month_key
+    month_key = report_month_key(getattr(user, "market", None))
     assert user.usage_quota["report_exports"][month_key] == 1
 
 
@@ -52,7 +53,8 @@ async def test_report_quota_rejects_exhausted_user(
     report_quota_user: User,
     db_session: AsyncSession,
 ):
-    month_key = f"monthly_{datetime.now(timezone.utc).strftime('%Y-%m')}"
+    from app.core.subscription import report_month_key
+    month_key = report_month_key(getattr(report_quota_user, "market", None))
     report_quota_user.usage_quota = {
         "ai_calls": {},
         "report_exports": {month_key: 5},

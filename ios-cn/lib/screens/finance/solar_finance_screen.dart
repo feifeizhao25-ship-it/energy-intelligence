@@ -19,7 +19,9 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
   final _prController = TextEditingController(text: '0.78');
   final _capexController = TextEditingController(text: '48500');
   final _opexController = TextEditingController(text: '287.5');
-  final _electricityController = TextEditingController(text: '0.35');
+  final _provinceController = TextEditingController();
+  final _electricityController = TextEditingController();
+  String? _priceError;
   FinancialModel? _result;
   bool _isCalculating = false;
 
@@ -30,12 +32,23 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
     _prController.dispose();
     _capexController.dispose();
     _opexController.dispose();
+    _provinceController.dispose();
     _electricityController.dispose();
     super.dispose();
   }
 
   void _calculate() async {
-    setState(() => _isCalculating = true);
+    if (double.tryParse(_electricityController.text) == null) {
+      setState(() {
+        _priceError = '该省暂无已核验默认电价，请手动填写电价后再测算。';
+        _isCalculating = false;
+      });
+      return;
+    }
+    setState(() {
+      _isCalculating = true;
+      _priceError = null;
+    });
     try {
       final result = await ApiService.calcSolarFinance(
         legacyParams: {
@@ -199,10 +212,25 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
             ),
             SizedBox(height: 12),
             TextField(
+              controller: _provinceController,
+              decoration: const InputDecoration(labelText: '项目所在省份'),
+            ),
+            SizedBox(height: 12),
+            TextField(
               controller: _electricityController,
               decoration: InputDecoration(labelText: '电价 (元/kWh)'),
               keyboardType: TextInputType.numberWithOptions(decimal: true),
             ),
+            SizedBox(height: 8),
+            Text(
+              '未核验省份不会自动填入旧参考电价。请按电费单或合同填写，修改后可重新计算。',
+              style: TextStyle(fontSize: 12, color: context.eiMuted, height: 1.4),
+            ),
+            if (_priceError != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(_priceError!, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13)),
+              ),
           ],
         ),
       ),
@@ -232,8 +260,8 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
               Color(0xFF3B82F6),
             ),
             _buildResultCard(
-              '度电成本',
-              '¥${_result!.lcoe.toStringAsFixed(4)}/kWh',
+              '平准化度电成本',
+              '¥${_result!.lcoe.toStringAsFixed(4)}/千瓦时',
               Color(0xFFF59E0B),
             ),
             _buildResultCard(
@@ -244,10 +272,17 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
           ],
         ),
         SizedBox(height: 24),
+        Text(
+          '当前电价：${_electricityController.text} 元/千瓦时'
+          '${_provinceController.text.trim().isEmpty ? '' : '（省份：${_provinceController.text.trim()}）'}。'
+          '来源：用户填写。请核对当地现行电价文件。本结果仅供参考，不构成投资建议。',
+          style: TextStyle(fontSize: 12, height: 1.5, color: context.eiMuted),
+        ),
+        SizedBox(height: 16),
         BarChart(
           title: '25年现金流预测',
           values: _result!.annualCashflow.take(10).toList(),
-          labels: ['初期', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
+          labels: ['初期', '第1年', '第2年', '第3年', '第4年', '第5年', '第6年', '第7年', '第8年', '第9年'],
           barColor: AppTheme.primaryColor,
           gradientStartColor: AppTheme.primaryColor,
           gradientEndColor: Color(0xFF06B6D4),

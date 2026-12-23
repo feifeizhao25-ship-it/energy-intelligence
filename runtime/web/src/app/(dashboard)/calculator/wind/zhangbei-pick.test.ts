@@ -115,7 +115,7 @@ describe('风电选点张北', () => {
         expect(form.name).toBe('');
         const res = await memberWind(new NextRequest('http://x/api/calculator/wind', {
             method: 'POST',
-            body: JSON.stringify(windRequestBody(form, '')),
+            body: JSON.stringify(windRequestBody(form, '0.36')),
         }));
         expect(res.status).toBe(422);
         expect((await res.json()).message).toBe('该位置暂无风资源数据');

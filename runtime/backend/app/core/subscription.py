@@ -10,6 +10,7 @@ import asyncio
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -131,7 +132,7 @@ async def assert_report_quota(user_id: str, db: AsyncSession) -> User:
         "report_exports_per_month", 5
     )
     if limit != -1:
-        month_key = f"monthly_{datetime.now(timezone.utc).strftime('%Y-%m')}"
+        month_key = report_month_key(getattr(user, "market", None))
         used = _period_usage(user, "report_exports", month_key)
         if used >= limit:
             raise QuotaExceeded("report_exports_per_month", limit, used)
@@ -155,8 +156,22 @@ def report_quota_lock(user_id: str) -> asyncio.Lock:
     return lock
 
 
-def report_month_key() -> str:
-    return f"monthly_{datetime.now(timezone.utc).strftime('%Y-%m')}"
+def quota_clock(market: str | None, now: datetime | None = None) -> datetime:
+    """国内账号按北京时间换日/换月，国际账号按 UTC。"""
+    moment = now or datetime.now(timezone.utc)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    if (market or "cn") == "global":
+        return moment.astimezone(timezone.utc)
+    return moment.astimezone(ZoneInfo("Asia/Shanghai"))
+
+
+def ai_day_key(market: str | None = "cn", now: datetime | None = None) -> str:
+    return f"daily_{quota_clock(market, now).strftime('%Y-%m-%d')}"
+
+
+def report_month_key(market: str | None = "cn", now: datetime | None = None) -> str:
+    return f"monthly_{quota_clock(market, now).strftime('%Y-%m')}"
 
 
 def report_export_limit(user: User) -> int:
@@ -178,7 +193,7 @@ def report_format_included(user: User, fmt: str) -> bool:
 def _write_report_usage(user: User, used: int) -> None:
     usage = dict(user.usage_quota or {})
     report_usage = dict(usage.get("report_exports", {}))
-    report_usage[report_month_key()] = used
+    report_usage[report_month_key(getattr(user, "market", None))] = used
     usage["report_exports"] = report_usage
     user.usage_quota = usage
 
@@ -188,7 +203,7 @@ async def consume_report_quota(user: User, db: AsyncSession) -> None:
     limit = report_export_limit(user)
     if limit == -1:
         return
-    used = _period_usage(user, "report_exports", report_month_key()) + 1
+    used = _period_usage(user, "report_exports", report_month_key(getattr(user, "market", None))) + 1
     _write_report_usage(user, used)
     await db.commit()
 
@@ -197,7 +212,7 @@ async def release_report_quota(user: User, db: AsyncSession) -> None:
     """Return one reserved export. The caller holds report_quota_lock and commits."""
     if report_export_limit(user) == -1:
         return
-    used = _period_usage(user, "report_exports", report_month_key())
+    used = _period_usage(user, "report_exports", report_month_key(getattr(user, "market", None)))
     if used <= 0:
         return
     _write_report_usage(user, used - 1)
@@ -214,7 +229,7 @@ async def assert_ai_quota(user_id: str, db: AsyncSession) -> User:
     user = await _get_user(user_id, db)
     plan = user.plan
     limit = PLAN_QUOTAS.get(plan, PLAN_QUOTAS["free"])["ai_queries_per_day"]
-    day_key = f"daily_{datetime.now(timezone.utc).strftime('%Y-%m-%d')}"
+    day_key = ai_day_key(getattr(user, "market", None))
     await _check_quota(user, "ai_calls", "ai_queries_per_day", day_key, limit)
     return user
 
@@ -227,7 +242,7 @@ async def consume_ai_quota(user: User, db: AsyncSession) -> None:
         return
     usage = dict(user.usage_quota or {})
     counters = dict(usage.get("ai_calls", {}))
-    day_key = f"daily_{datetime.now(timezone.utc).strftime('%Y-%m-%d')}"
+    day_key = ai_day_key(getattr(user, "market", None))
     counters[day_key] = int(counters.get(day_key, 0) or 0) + 1
     usage["ai_calls"] = counters
     user.usage_quota = usage

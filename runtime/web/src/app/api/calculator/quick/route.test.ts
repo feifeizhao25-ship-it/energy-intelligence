@@ -34,13 +34,11 @@ describe('首页快速估算', () => {
         const res = await post({ location: '江苏南京', capacity: 100 });
         expect(res.status).toBe(200);
         const { data } = await res.json();
-        const price = (lookupTariff('江苏') as any).retailPrice;
-        const full = await calculateSolar({ lat: 32.0603, lng: 118.7969, capacity: 100, installationType: 'roof', moduleType: 'standard',
-            selfUseRatio: 1, electricityPrice: price, feedInTariff: price, unitCost: 3000, province: '江苏' });
-        expect(data.energy.annualGeneration).toBe(Math.round(full.energy.year1));
-        expect(data.financial.annualRevenue).toBe(Math.round(full.financial.year1Revenue));
-        expect(data.financial.irr).toBeCloseTo(Math.round(full.financial.irr * 10) / 10, 10);
-        expect(data.pricing.label).toContain('来源待核实');
+        const found = lookupTariff('江苏');
+        expect(found.status).not.toBe('ok');
+        expect(data.energy.annualGeneration).toBeGreaterThan(0);
+        expect(data.financial.annualRevenue).toBeNull();
+        expect(data.pricing.label).toContain('已核验默认电价');
         expect(data.assumptions).toContain('3000 元/kW');
     });
 

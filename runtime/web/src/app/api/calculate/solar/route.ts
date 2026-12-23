@@ -47,7 +47,7 @@ export async function POST(req: Request) {
 
         // 已取消固定分时的省份：必须由用户输入合同电价（contractPrice，元/kWh），否则不测算。
         const tariff = lookupTariff(province);
-        const contractPrice = Number(body.contractPrice);
+        const contractPrice = Number(body.contractPrice ?? body.electricityPrice);
         if (tariff.status === 'market') {
             if (!(contractPrice > 0)) {
                 return NextResponse.json(
@@ -68,18 +68,29 @@ export async function POST(req: Request) {
                 province, selfUsePrice: contractPrice, feedInTariff: contractPrice,
                 sourceDoc: '用户输入的合同电价', sourceVerified: true, sourceStatus: '用户输入', asOfLabel: '电价为用户输入的合同电价', stale: false, staleNote: null, updatedAt: null,
             };
+        } else if (contractPrice > 0) {
+            const feedIn = Number(body.feedInTariff);
+            pricing = {
+                province,
+                selfUsePrice: contractPrice,
+                feedInTariff: feedIn > 0 ? feedIn : ('tariff' in tariff ? (tariff.tariff.coalBenchmarkPrice ?? contractPrice) : contractPrice),
+                sourceDoc: '用户输入的合同电价',
+                sourceVerified: true,
+                sourceStatus: '用户输入',
+                asOfLabel: '电价为用户输入的合同电价',
+                stale: false,
+                staleNote: null,
+                updatedAt: null,
+            };
         } else {
             try {
                 const price = await getLatestPrice(province);
-                // 上网电价参考：燃煤发电基准价（136 号文后新能源上网电价走市场化，见 feedInBasis）
                 const feedIn = tariff.status === 'ok' ? tariff.tariff.coalBenchmarkPrice : undefined;
                 pricing = {
                     province: price.province,
-                    // 自用电价按 峰4:平8:谷12 加权（与 /api/calculator/solar 同一口径）
                     selfUsePrice: calculateAveragePrice(price, 1),
                     feedInTariff: feedIn ?? price.valley,
                     sourceDoc: price.sourceDoc,
-                    // 电价来源核验状态如实返回，结果页显示「来源待核实」
                     sourceVerified: tariff.status === 'ok' ? tariff.tariff.sourceVerified : false,
                     sourceStatus: tariff.status === 'ok' ? sourceStatusLabel(tariff.tariff) : '来源待核实',
                     asOfLabel: price.asOfLabel,
@@ -91,7 +102,7 @@ export async function POST(req: Request) {
                 return NextResponse.json(
                     {
                         success: false,
-                        error: e instanceof TariffUnavailableError ? `${e.lookup.message}，无法测算` : `暂无「${province}」的电价数据，无法测算`,
+                        error: e instanceof TariffUnavailableError ? `${e.lookup.message}。请手动填写电价或选择参考省份后再测算` : `暂无「${province}」的已核验电价，请手动填写电价后重新测算`,
                         code: 'PRICE_UNAVAILABLE',
                     },
                     { status: 422 },

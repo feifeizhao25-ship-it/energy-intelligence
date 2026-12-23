@@ -45,7 +45,7 @@ export function describeDefault(defaults: TariffDefaults | null, key: PriceKey):
         if (typeof defaults.coalBenchmarkPrice !== 'number') return defaults.feedInMessage ?? '请填写上网电价（机制电价或合同价）';
         return `留空按燃煤发电基准价 ${defaults.coalBenchmarkPrice} 元/度作参考（${defaults.coalBenchmarkNote ?? defaults.sourceStatus ?? ''}）`;
     }
-    if (defaults.status !== 'ok') return defaults.message ?? '电价表里没有该省数据，请填写';
+    if (defaults.status !== 'ok') return defaults.message ?? '该省暂无已核验默认电价，请手动输入或选择参考省份';
     const value = defaults[key];
     if (typeof value !== 'number') return `电价表里没有${defaults.province}的这一项，请填写`;
     const parts = [defaults.sourceStatus, defaults.asOfLabel, defaults.staleNote].filter(Boolean).join('，');
@@ -59,7 +59,32 @@ export function describePricing(pricing: PricingInfo | null | undefined): string
     if (pricing.sourceStatus === '用户输入') return `电价：${used || '全部'}为你填写的数值`;
     const own = pricing.userProvided.length ? `；其中 ${pricing.userProvided.length} 项为你填写` : '';
     const stale = pricing.staleNote ? `，${pricing.staleNote}` : '';
-    return `电价：${used ? `${used}，` : ''}${pricing.province}省级电价表（${pricing.sourceStatus}${pricing.asOfLabel ? `，${pricing.asOfLabel}` : ''}${stale}）${own}`;
+    const link = pricing.sourceUrl ? `；官方来源 ${pricing.sourceUrl}` : '';
+    const effective = pricing.effectiveDate ? `，生效日期 ${pricing.effectiveDate}` : '';
+    return `电价：${used ? `${used}，` : ''}${pricing.province}省级电价（${pricing.sourceStatus}${pricing.asOfLabel ? `，${pricing.asOfLabel}` : ''}${effective}${stale}）${own}${link}`;
+}
+
+export function TariffSourcePanel({ defaults, pricing }: { defaults?: TariffDefaults | null; pricing?: PricingInfo | null }) {
+    const source = pricing?.source ?? defaults?.source;
+    const sourceUrl = pricing?.sourceUrl ?? defaults?.sourceUrl;
+    const asOf = pricing?.asOfLabel ?? defaults?.asOfLabel;
+    const effective = pricing?.effectiveDate ?? defaults?.effectiveDate;
+    const status = pricing?.sourceStatus ?? defaults?.sourceStatus;
+    const windows = defaults?.windowsNote;
+    return (
+        <section aria-label="电价来源与测算假设" data-testid="tariff-source-panel" className="rounded-xl border border-slate-700 bg-slate-800/50 p-4 text-sm leading-7 text-slate-300">
+            <h3 className="font-bold text-white">当前电价标准与来源</h3>
+            <p>核验状态：{status ?? '未返回'}{defaults?.verificationStatus ? `（${defaults.verificationStatus}）` : ''}</p>
+            {asOf && <p>{asOf}{defaults?.staleNote ? `，${defaults.staleNote}` : ''}</p>}
+            {effective && <p>生效日期：{effective}</p>}
+            {source && <p>依据文件：{source}</p>}
+            {sourceUrl && <p>官方来源：<a className="break-all text-sky-300 underline" href={sourceUrl} target="_blank" rel="noreferrer">{sourceUrl}</a></p>}
+            {windows && <p>峰谷平时段：{windows}</p>}
+            {defaults?.deepValleys?.length ? <p>深谷时段：{defaults.deepValleys.map(w => `${w.start}:00–${w.end}:00`).join('、')}</p> : null}
+            {pricing?.values && <p>本次测算电价：{Object.entries(pricing.values).map(([k, v]) => `${k} ${v} 元/度`).join('、')}</p>}
+            <p>核心假设：分时电价以你确认的数值为准；未核验省份不会静默套用旧参考价。结果仅供参考，不构成投资建议。</p>
+        </section>
+    );
 }
 
 export function useTariffDefaults(province: string): TariffRead {
@@ -134,7 +159,8 @@ export default function TariffPriceFields({
             </div>
             {/* 分时电价的备注只在填分时电价时显示；上网电价只显示基准价与 136 号文说明 */}
             {defaults?.note && fields.some(f => f.key !== 'coalBenchmarkPrice') && <p className="text-[11px] leading-5 text-slate-500">电价表备注：{defaults.note}</p>}
-            <p className="text-[11px] leading-5 text-slate-500">这里的「度」指千瓦时。电价按元/千瓦时填写，不是分/千瓦时。</p>
+            {defaults && <TariffSourcePanel defaults={defaults} />}
+            <p className="text-[11px] leading-5 text-slate-500">这里的「度」指千瓦时。电价按元/千瓦时填写，不是分/千瓦时。若该省暂无已核验默认电价，请手动填写，或改选有已核验资料的参考省份后再核对。</p>
             {showFeedInBasis && <p className="rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-[11px] leading-5 text-slate-400">{NEW_ENERGY_FEED_IN_BASIS}</p>}
         </div>
     );

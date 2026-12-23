@@ -24,8 +24,9 @@ describe('风电电价说明', () => {
     it('江苏、用电价表参考：写明数值与来源状态、数据截至', () => {
         const { pricing } = resolveWindPrices('江苏', {}, 'full_export', NOW);
         const text = priceAsOfText(pricing);
-        expect(text).toMatch(/^电价：上网电价 0\.391 元\/度；电价数据截至 2025-12/);
-        expect(text).toContain('来源待核实');
+        expect(text).toMatch(/^电价：上网电价 0\.391 元\/度；电价数据截至 2025-06/);
+        expect(text).toContain('苏发改价格发〔2025〕426号');
+        expect(text).toContain('jiangsu.gov.cn');
     });
 });
 

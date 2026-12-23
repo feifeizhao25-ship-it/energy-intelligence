@@ -26,10 +26,11 @@ describe('风电搜索北京市', () => {
         expect(province).toBe('北京');
         expect(() => resolveWindPrices('', {}, 'full_export')).toThrow(/请选择省份/);
 
-        const prices = resolveWindPrices(province, {}, 'full_export', new Date('2026-10-10T00:00:00Z'));
+        expect(() => resolveWindPrices(province, {}, 'full_export', new Date('2026-10-10T00:00:00Z'))).toThrow(/上网电价/);
+        const prices = resolveWindPrices(province, { feedInTariff: 0.36 }, 'full_export', new Date('2026-10-10T00:00:00Z'));
         expect(prices.pricing.province).toBe('北京');
-        expect(prices.feedInTariff).toBe(tariffDefaults('北京').coalBenchmarkPrice);
-        expect(prices.feedInTariff).toBeGreaterThan(0);
+        expect(prices.feedInTariff).toBe(0.36);
+        expect(tariffDefaults('北京').coalBenchmarkPrice).toBeNull();
 
         const page = readFileSync(join(__dirname, 'page.tsx'), 'utf8');
         const picker = readFileSync(join(__dirname, '../../../../components/map/LocationPicker.tsx'), 'utf8');

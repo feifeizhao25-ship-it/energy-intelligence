@@ -36,6 +36,7 @@ export async function POST(req: NextRequest) {
                 // 补全失败必须让用户知道——静默跳过会让后续测算基于缺失电价出结果。
                 let priceMeta: { source: string; asOfLabel: string; stale: boolean; staleNote: string | null; updatedAt: string } | null = null;
                 if (!input.electricityPrice && input.province) {
+                    // 仅当省级表有已核验默认电价时才自动补全；否则要求用户手填
                     try {
                         const { getLatestPrice, calculateAveragePrice } = await import('@/lib/crawler/price-crawler');
                         const provincePrice = await getLatestPrice(input.province);

@@ -28,7 +28,8 @@ SOURCE = {"title": "公开电价通知", "url": "https://www.ndrc.gov.cn/xxgk/zc
 
 
 def _month() -> str:
-    return f"monthly_{datetime.now(timezone.utc).strftime('%Y-%m')}"
+    from app.core.subscription import report_month_key
+    return report_month_key("cn")
 
 
 async def _user(db_session, plan: str) -> tuple[User, dict]:
