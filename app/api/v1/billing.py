@@ -4,6 +4,7 @@ stripe 为可选依赖（见 app.services.stripe_service）：库未安装或
 STRIPE_SECRET_KEY 未配置时，checkout/portal/subscription/invoices 返回 503
 而非 import 崩溃；webhook 验签失败返回 400。
 """
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -25,7 +26,8 @@ router = APIRouter(prefix="/billing")
 
 class CheckoutRequest(BaseModel):
     plan: str = "pro"
-    billing_cycle: str = Field(default="monthly", pattern="^(monthly|annual)$")
+    billing_cycle: Optional[str] = Field(default=None, pattern="^(monthly|annual)$")
+    cycle: Optional[str] = Field(default=None, pattern="^(monthly|annual)$")
 
 
 def _require_billing_ready() -> None:
@@ -52,7 +54,7 @@ async def create_checkout(
     user = await _get_user_or_404(user_id, db)
     try:
         url = stripe_service.create_checkout_session(
-            user_id, req.plan, user.stripe_customer_id, billing_cycle=req.billing_cycle
+            user_id, req.plan, user.stripe_customer_id, billing_cycle=req.billing_cycle or req.cycle or "monthly"
         )
         return {"url": url}
     except StripeNotConfigured as e:
