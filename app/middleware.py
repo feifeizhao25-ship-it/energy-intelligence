@@ -27,24 +27,127 @@ logger = logging.getLogger(__name__)
 RATE_LIMIT_EXEMPT_PATHS = frozenset({"/health", "/ready", "/metrics"})
 _CJK_RE = re.compile(r"[\u3400-\u9fff]")
 
+# Neutral fallback used only when a Chinese message has no known English
+# translation. It must never imply a market/region restriction.
+_FALLBACK_MESSAGE = "Something went wrong. Please try again."
 
-def _sanitize_global_payload(value):
-    """Fail closed when CN content reaches a Global JSON response.
+# Known Chinese error messages -> their real English meaning. Auth errors
+# are intentionally generic where the source is generic (do not reveal
+# whether the email exists), except registration, where the duplicate
+# email itself is the actionable fact.
+_GLOBAL_ERROR_TRANSLATIONS = {
+    "用户不存在或密码错误": "Invalid email or password.",
+    "用户不存在": "Invalid email or password.",
+    "密码错误": "Invalid email or password.",
+    "邮箱或密码错误": "Invalid email or password.",
+    "用户名或密码错误": "Invalid email or password.",
+    "该邮箱已被注册": "This email is already registered.",
+    "该邮箱已注册": "This email is already registered.",
+    "邮箱已被注册": "This email is already registered.",
+    "邮箱已注册": "This email is already registered.",
+    "该手机号已被注册": "This phone number is already registered.",
+    "手机号已被注册": "This phone number is already registered.",
+    "密码长度至少为8位": "Password must be at least 8 characters long.",
+    "两次密码不一致": "Passwords do not match.",
+    "邮箱格式不正确": "Please enter a valid email address.",
+    "邮箱格式错误": "Please enter a valid email address.",
+    "请先登录": "Please sign in first.",
+    "未登录或登录已过期": "Your session has expired. Please sign in again.",
+    "登录已过期，请重新登录": "Your session has expired. Please sign in again.",
+    "登录已过期": "Your session has expired. Please sign in again.",
+    "令牌无效": "Invalid token. Please sign in again.",
+    "权限不足": "You do not have permission to perform this action.",
+    "账号已被禁用": "This account has been disabled.",
+    "用户不存在或已被禁用": "This account is unavailable.",
+    "验证码错误": "Invalid verification code.",
+    "验证码已过期": "The verification code has expired.",
+    "请求参数错误": "Invalid request parameters.",
+    "参数错误": "Invalid request parameters.",
+    "请求过于频繁，请稍后重试": "Too many requests. Please try again later.",
+    "请求过于频繁，请稍后再试": "Too many requests. Please try again later.",
+    "服务器内部错误": "Something went wrong. Please try again.",
+    "数据不存在": "The requested data was not found.",
+    "资源不存在": "The requested resource was not found.",
+    "未找到": "Not found.",
+}
 
-    Translation belongs at the source. This last-resort boundary prevents mixed-
-    market content from leaking while retaining a machine-readable indication.
+
+def _translate_global_text(value: str) -> str:
+    """Translate a Chinese error string to its real English meaning.
+
+    Strings without CJK characters are returned unchanged, so English
+    messages (and field names/values that are already English) pass
+    through untouched. Validation-style messages keep their field context:
+    e.g. "email: 邮箱格式不正确" becomes "email: Please enter a valid
+    email address." Unknown Chinese text falls back to a neutral message
+    instead of the former misleading market-availability wording.
+    """
+    if not _CJK_RE.search(value):
+        return value
+    stripped = value.strip()
+    if stripped in _GLOBAL_ERROR_TRANSLATIONS:
+        return _GLOBAL_ERROR_TRANSLATIONS[stripped]
+    for chinese, english in _GLOBAL_ERROR_TRANSLATIONS.items():
+        if chinese in value:
+            return value.replace(chinese, english).strip()
+    # Validation errors often arrive as "field: <Chinese reason>".
+    if ":" in value:
+        field, _, reason = value.partition(":")
+        translated_reason = _translate_global_text(reason.strip())
+        if translated_reason != reason.strip():
+            return "{}: {}".format(field.strip(), translated_reason)
+    if "已被注册" in value:
+        return "This email is already registered."
+    if "密码" in value and "错误" in value:
+        return "Invalid email or password."
+    return _FALLBACK_MESSAGE
+
+
+def _translate_global_payload(value):
+    """Translate CJK text in a Global JSON response to English.
+
+    Previously this replaced every CJK string with a market-availability
+    message, which misreported auth/validation failures (wrong password,
+    duplicate registration, bad parameters) as a region restriction.
     """
     if isinstance(value, str):
-        return "Content is unavailable for the Global market." if _CJK_RE.search(value) else value
+        return _translate_global_text(value)
     if isinstance(value, list):
-        return [_sanitize_global_payload(item) for item in value]
+        return [_translate_global_payload(item) for item in value]
     if isinstance(value, dict):
-        return {
-            (key if not isinstance(key, str) or not _CJK_RE.search(key) else "localized_field"):
-            _sanitize_global_payload(item)
-            for key, item in value.items()
-        }
+        # FastAPI validation errors: {"detail": [{"loc": [...], "msg": ..., ...}]}
+        # Translate each item's msg and keep its field (loc) so the client
+        # can show a specific, per-field reason.
+        translated = {}
+        for key, item in value.items():
+            new_key = key
+            if isinstance(key, str) and _CJK_RE.search(key):
+                new_key = _translate_global_text(key)
+            if (
+                isinstance(item, list)
+                and all(isinstance(entry, dict) for entry in item)
+                and any("msg" in entry for entry in item)
+            ):
+                entries = []
+                for entry in item:
+                    new_entry = dict(entry)
+                    if isinstance(entry.get("msg"), str):
+                        new_entry["msg"] = _translate_global_text(entry["msg"])
+                    if isinstance(entry.get("loc"), (list, tuple)):
+                        loc = list(entry["loc"])
+                        field = str(loc[-1]) if loc else ""
+                        if field and isinstance(new_entry.get("msg"), str):
+                            new_entry["msg"] = "{}: {}".format(field, new_entry["msg"])
+                    entries.append(new_entry)
+                translated[new_key] = entries
+            else:
+                translated[new_key] = _translate_global_payload(item)
+        return translated
     return value
+
+
+# Backwards-compatible alias (the old name described the old behaviour).
+_sanitize_global_payload = _translate_global_payload
 
 
 class GlobalLanguageBoundaryMiddleware(BaseHTTPMiddleware):
@@ -67,7 +170,7 @@ class GlobalLanguageBoundaryMiddleware(BaseHTTPMiddleware):
                 status_code=500,
                 content={"code": 500, "message": "Invalid API response"},
             )
-        sanitized = _sanitize_global_payload(payload)
+        sanitized = _translate_global_payload(payload)
         headers = dict(response.headers)
         headers.pop("content-length", None)
         return JSONResponse(
