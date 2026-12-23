@@ -57,8 +57,8 @@ class StripeService:
         if billing_cycle == "annual":
             if plan == "pro" and settings.STRIPE_PRO_ANNUAL_PRICE_ID:
                 price_id = settings.STRIPE_PRO_ANNUAL_PRICE_ID
-elif plan == "enterprise" and settings.STRIPE_ENTERPRISE_ANNUAL_PRICE_ID:
-price_id = settings.STRIPE_ENTERPRISE_ANNUAL_PRICE_ID
+            elif plan == "enterprise" and settings.STRIPE_ENTERPRISE_ANNUAL_PRICE_ID:
+                price_id = settings.STRIPE_ENTERPRISE_ANNUAL_PRICE_ID
         kwargs = {
             "payment_method_types": ["card"],
             "mode": "subscription",
