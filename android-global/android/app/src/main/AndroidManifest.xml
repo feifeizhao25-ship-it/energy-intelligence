@@ -3,6 +3,7 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Voice input fills the assistant composer. Recognition prefers on-device speech. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+        <uses-permission android:name="com.android.vending.BILLING"/>
     <application
         android:label="EnergyIQ"
         android:name="${applicationName}"
