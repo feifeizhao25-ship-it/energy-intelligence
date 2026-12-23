@@ -10,10 +10,12 @@ from app.services.electricity_prices import connect, list_policies, load_seed_in
 
 router = APIRouter()
 
-_DB = Path(os.environ.get("NENGJIAN_PRICE_DB", "/tmp/nengjian_electricity_prices.sqlite"))
+_DEFAULT_DB = Path(__file__).resolve().parents[3] / "data" / "electricity_prices.sqlite"
+_DB = Path(os.environ.get("NENGJIAN_PRICE_DB") or _DEFAULT_DB)
 
 
 def _conn():
+    _DB.parent.mkdir(parents=True, exist_ok=True)
     conn = connect(_DB)
     load_seed_into_db(conn)
     return conn
