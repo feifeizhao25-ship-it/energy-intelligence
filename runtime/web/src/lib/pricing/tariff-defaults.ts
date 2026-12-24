@@ -15,8 +15,10 @@ import {
     sourceStatusLabel,
     NEW_ENERGY_FEED_IN_BASIS,
     NO_PROVINCE_DATA,
+    NO_VERIFIED_DEFAULT,
     MARKET_TOU_NOTICE,
     COAL_BENCHMARK_NOTE,
+    tariffFreshness,
     type ProvinceTariff,
 } from './tariffs';
 
@@ -26,6 +28,9 @@ export type PricingInfo = {
     source: string;
     /** 「来源待核实」「来源已核实」「用户输入」 */
     sourceStatus: string;
+    sourceUrl?: string | null;
+    effectiveDate?: string | null;
+    asOf?: string | null;
     asOfLabel: string | null;
     stale: boolean;
     staleNote: string | null;
@@ -56,11 +61,20 @@ export interface TariffDefaults {
     /** 没有可用的上网电价参考时给用户看的说明（与分时电价无关） */
     feedInMessage: string | null;
     source: string | null;
+    sourceUrl: string | null;
     sourceStatus: string | null;
+    verificationStatus: string | null;
+    effectiveDate: string | null;
+    asOf: string | null;
     asOfLabel: string | null;
     stale: boolean;
     staleNote: string | null;
     note: string | null;
+    windowsNote: string | null;
+    peaks: ProvinceTariff['peaks'] | null;
+    flats: ProvinceTariff['flats'] | null;
+    valleys: ProvinceTariff['valleys'] | null;
+    deepValleys: ProvinceTariff['deepValleys'] | null;
 }
 
 export class PriceInputError extends Error {
@@ -79,27 +93,36 @@ export function tariffDefaults(provinceName: string | null | undefined, now: Dat
         province: found.province, peak: null, flat: null, valley: null, sharp: null, averageRetail: null,
         coalBenchmarkPrice: null, feedInBasis: NEW_ENERGY_FEED_IN_BASIS, coalBenchmarkNote: null,
         feedInMessage: noFeedInMessage(found.province),
-        source: null, sourceStatus: null, asOfLabel: null, stale: false, staleNote: null, note: null,
+        source: null, sourceUrl: null, sourceStatus: null, verificationStatus: null, effectiveDate: null, asOf: null,
+        asOfLabel: null, stale: false, staleNote: null, note: null, windowsNote: null,
+        peaks: null, flats: null, valleys: null, deepValleys: null,
     };
     if (found.status === 'missing') {
         return { ...base, status: 'missing', message: found.province ? `${found.province}${NO_PROVINCE_DATA}，请按你的电费单或合同填写电价` : '请选择省份，或直接填写电价' };
     }
     const t: ProvinceTariff = found.tariff;
-    // 上网电价参考（燃煤发电基准价）与分时电价是两回事：已取消固定分时的省份只要表里有基准价也照样给出
-    const coal = num(t.coalBenchmarkPrice);
+    const freshness = tariffFreshness(t.asOf, now);
+    // 上网电价参考只采用已核验的燃煤发电基准价；未核验旧数值不得作为默认测算依据
+    const coal = t.sourceVerified ? num(t.coalBenchmarkPrice) : null;
     const meta = {
-        source: t.source, sourceStatus: sourceStatusLabel(t), note: t.note ?? null,
-        coalBenchmarkPrice: coal, coalBenchmarkNote: coal === null ? null : COAL_BENCHMARK_NOTE,
+        source: t.source, sourceUrl: t.sourceUrl ?? null, sourceStatus: sourceStatusLabel(t),
+        verificationStatus: t.verificationStatus, effectiveDate: t.effectiveDate, asOf: t.asOf,
+        note: t.note ?? null, windowsNote: t.windowsNote ?? null,
+        peaks: t.peaks ?? null, flats: t.flats ?? null, valleys: t.valleys ?? null, deepValleys: t.deepValleys ?? null,
+        coalBenchmarkPrice: coal, coalBenchmarkNote: coal === null ? null : `${COAL_BENCHMARK_NOTE}${t.sourceUrl ? `（${t.sourceUrl}）` : ''}`,
         feedInMessage: coal === null ? noFeedInMessage(found.province) : null,
+        asOfLabel: freshness.label, stale: freshness.stale, staleNote: freshness.staleNote,
     };
     if (found.status === 'market') {
         return { ...base, ...meta, status: 'market', message: `${found.message}。储能请填写你的充电、放电电价（合同价或市场价）` };
+    }
+    if (found.status === 'unverified') {
+        return { ...base, ...meta, status: 'missing', message: found.message || `${found.province}${NO_VERIFIED_DEFAULT}` };
     }
     return {
         ...base, ...meta, status: 'ok', message: null,
         peak: num(t.peak), flat: num(t.flat), valley: num(t.valley), sharp: num(t.sharp),
         averageRetail: found.retailPrice,
-        asOfLabel: found.freshness.label, stale: found.freshness.stale, staleNote: found.freshness.staleNote,
     };
 }
 
@@ -123,6 +146,9 @@ function pricingInfo(defaults: TariffDefaults, userProvided: string[], allUser: 
         province: defaults.province,
         source: fromTable ? (defaults.source ?? '用户输入') : '用户输入',
         sourceStatus: fromTable ? (defaults.sourceStatus ?? '用户输入') : '用户输入',
+        sourceUrl: fromTable ? defaults.sourceUrl : null,
+        effectiveDate: fromTable ? defaults.effectiveDate : null,
+        asOf: fromTable ? defaults.asOf : null,
         asOfLabel: fromTable ? defaults.asOfLabel : null,
         stale: fromTable ? defaults.stale : false,
         staleNote: fromTable ? defaults.staleNote : null,
@@ -134,7 +160,7 @@ function pricingInfo(defaults: TariffDefaults, userProvided: string[], allUser: 
 
 function requireTable(defaults: TariffDefaults, what: string): void {
     if (defaults.status === 'ok') return;
-    const reason = defaults.status === 'market' ? `${defaults.province}${MARKET_TOU_NOTICE}` : (defaults.message ?? NO_PROVINCE_DATA);
+    const reason = defaults.status === 'market' ? `${defaults.province}${MARKET_TOU_NOTICE}` : (defaults.message ?? NO_VERIFIED_DEFAULT);
     throw new PriceInputError(`${reason}。请填写${what}后再测算`, 'PRICE_REQUIRED');
 }
 

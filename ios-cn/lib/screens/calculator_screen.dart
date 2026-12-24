@@ -10,7 +10,7 @@ class CalculatorScreen extends StatefulWidget {
 
 class _CalculatorScreenState extends State<CalculatorScreen> {
   final _capacityController = TextEditingController(text: '1000');
-  final _priceController = TextEditingController(text: '0.4');
+  final _priceController = TextEditingController();
   String _projectType = 'solar';
   Map<String, dynamic>? _result;
   bool _calculating = false;
@@ -122,12 +122,13 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             _buildResultRow('年均收益', '¥${data['annual_revenue_yuan'] ?? '0'}'),
             _buildResultRow('年均利润', '¥${data['annual_profit_yuan'] ?? '0'}'),
             _buildResultRow(
-              'IRR',
+              '内部收益率',
               '${data['irr_percent'] ?? '0'}%',
               highlight: true,
             ),
             _buildResultRow('回收期', '${data['payback_years'] ?? '0'} 年'),
-            _buildResultRow('LCOE', '¥${data['lcoe_yuan_per_kwh'] ?? '0'}/kWh'),
+            _buildResultRow('平准化度电成本', '¥${data['lcoe_yuan_per_kwh'] ?? '0'}/千瓦时'),
+            _buildResultRow('所用电价', '${_priceController.text} 元/千瓦时（用户填写）'),
             const Divider(),
             _buildResultRow(
               '25年总利润',
@@ -195,6 +196,11 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
 
   Future<void> _calculate() async {
     final capacity = int.tryParse(_capacityController.text) ?? 0;
+    final price = double.tryParse(_priceController.text);
+    if (price == null || price < 0) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('请填写电价。该省若无已核验默认电价，须手动输入。')));
+      return;
+    }
     if (capacity <= 0) {
       ScaffoldMessenger.of(
         context,

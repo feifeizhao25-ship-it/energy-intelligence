@@ -5,7 +5,7 @@ import { readCalculationResponse } from '@/lib/calculator/client-response';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Battery, Calculator, Loader2 } from 'lucide-react';
 import { safeErrorMessage } from '@/lib/api/safe-error';
-import TariffPriceFields, { describePricing, TARIFF_PROVINCES, type PriceKey } from '@/components/calculator/TariffPriceFields';
+import TariffPriceFields, { describePricing, TariffSourcePanel, TARIFF_PROVINCES, type PriceKey } from '@/components/calculator/TariffPriceFields';
 import type { PricingInfo } from '@/lib/pricing/tariff-defaults';
 
 /**
@@ -39,7 +39,7 @@ export default function StorageCalculatorPage() {
         capacity: 1000, // kW
         energy: 2000, // kWh
         unitCost: 1500, // 元/kWh
-        province: '江苏',
+        province: '',
     });
     const [prices, setPrices] = useState<Partial<Record<PriceKey, string>>>({});
 
@@ -119,6 +119,7 @@ export default function StorageCalculatorPage() {
                             <span className="block text-xs font-bold text-slate-400">项目所在省份</span>
                             <select value={formData.province} onChange={e => { setResult(null); setFormData({ ...formData, province: e.target.value }); }}
                                 className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white">
+                                <option value="">请选择省份</option>
                                 {TARIFF_PROVINCES.map(p => <option key={p} value={p}>{p}</option>)}
                                 <option value="其他">其他省份（自己填写电价）</option>
                             </select>
@@ -191,7 +192,9 @@ export default function StorageCalculatorPage() {
                             </table>
                             </div>
                         </section>}
+                        <TariffSourcePanel pricing={result.pricing} />
                         <p className="text-xs leading-6 text-slate-400" data-testid="storage-pricing">{describePricing(result.pricing)}</p>
+                        <button type="button" onClick={handleCalculate} className="w-full rounded-xl border border-emerald-500/40 py-3 text-sm text-emerald-200">按当前电价重新测算</button>
                         <p className="text-xs leading-6 text-slate-500">评估期 10 年，每年运行 330 天；未计税费、融资、容量补偿与辅助服务收益，不构成投资建议。</p>
                     </section>
                 )}

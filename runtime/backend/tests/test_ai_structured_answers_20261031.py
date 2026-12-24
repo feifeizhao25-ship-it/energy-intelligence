@@ -131,7 +131,8 @@ async def test_quota_exhausted_message_follows_the_account_language(client, db_s
     from datetime import datetime, timezone
     out = {}
     for market in ("cn", "global"):
-        day = f"daily_{datetime.now(timezone.utc).strftime('%Y-%m-%d')}"
+        from app.core.subscription import ai_day_key
+        day = ai_day_key(market)
         u = User(id=str(uuid.uuid4()), email=f"{uuid.uuid4().hex[:8]}@example.com", password_hash=hash_password("TestPass123!"),
                  name="q", role="user", market=market, subscription_plan="free", usage_quota={"ai_calls": {day: 99}})
         db_session.add(u)

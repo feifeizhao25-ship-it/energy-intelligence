@@ -10,6 +10,7 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_user_id
 from app.models.user import User
 from app.schemas.user import UserResponse, UserUpdateRequest
+from app.services.profile_filter import REJECT_MESSAGE, blocked_profile_fields
 
 router = APIRouter(prefix="/users")
 
@@ -46,6 +47,8 @@ async def update_current_user(
     update_data = body.model_dump(exclude_unset=True)
     if not update_data:
         return user
+    if (getattr(user, "market", None) or "cn") != "global" and blocked_profile_fields(update_data):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=REJECT_MESSAGE)
 
     await db.execute(
         update(User)

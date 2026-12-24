@@ -94,33 +94,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
       canPop: false,
       child: Scaffold(
         body: IndexedStack(index: _selectedIndex, children: screens),
-        bottomNavigationBar: BottomNavigationBar(
-          currentIndex: _selectedIndex,
-          onTap: (index) => setState(() => _selectedIndex = index),
-          type: BottomNavigationBarType.fixed,
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
-              label: '首页',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.folder_outlined),
-              label: '项目',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.terrain_outlined),
-              label: '资源',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.calculate_outlined),
-              label: '计算',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.smart_toy_outlined),
-              label: 'AI助手',
-            ),
-          ],
-        ),
+        bottomNavigationBar: widget.embedded
+            ? null
+            : BottomNavigationBar(
+                currentIndex: _selectedIndex,
+                onTap: (index) => setState(() => _selectedIndex = index),
+                type: BottomNavigationBarType.fixed,
+                items: const [
+                  BottomNavigationBarItem(
+                    icon: Icon(Icons.home_outlined),
+                    label: '首页',
+                  ),
+                  BottomNavigationBarItem(
+                    icon: Icon(Icons.folder_outlined),
+                    label: '项目',
+                  ),
+                  BottomNavigationBarItem(
+                    icon: Icon(Icons.terrain_outlined),
+                    label: '资源',
+                  ),
+                  BottomNavigationBarItem(
+                    icon: Icon(Icons.calculate_outlined),
+                    label: '计算',
+                  ),
+                  BottomNavigationBarItem(
+                    icon: Icon(Icons.smart_toy_outlined),
+                    label: 'AI助手',
+                  ),
+                ],
+              ),
       ),
     );
   }

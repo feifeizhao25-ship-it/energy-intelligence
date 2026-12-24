@@ -7,6 +7,7 @@ import { requestSolarPreview, type SolarPreview, type SolarPreviewInput } from '
 import { safeErrorMessage } from '@/lib/api/safe-error';
 import MonthlyGenerationBarChart from '@/components/charts/MonthlyGenerationBarChart';
 import { OfficeExportButtons } from '@/components/reports/OfficeExportButtons';
+import TariffPriceFields, { TARIFF_PROVINCES, useTariffDefaults, TariffSourcePanel } from '@/components/calculator/TariffPriceFields';
 
 const fields = [
     { key: 'lat', label: '项目纬度', unit: '度，南纬为负数', placeholder: '例如 39.90', min: -90, max: 90 },
@@ -19,6 +20,8 @@ const number = (value: number, digits = 2) => value.toLocaleString('zh-CN', { ma
 const date = (value: string) => new Date(value).toLocaleDateString('zh-CN', { timeZone: 'UTC' });
 
 export default function SolarCalculatorPage() {
+    const [province, setProvince] = useState('');
+    const tariffRead = useTariffDefaults(province);
     const [input, setInput] = useState<SolarPreviewInput>({ lat: '', lng: '', capacity: '', unitCost: '', electricityPrice: '' });
     const [result, setResult] = useState<SolarPreview | null>(null);
     const [submitted, setSubmitted] = useState<SolarPreviewInput | null>(null);
@@ -48,6 +51,24 @@ export default function SolarCalculatorPage() {
             <form onSubmit={calculate} className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
                 <h2 className="text-lg font-bold">您的项目参数</h2>
                 <p className="mt-2 text-sm leading-6 text-slate-500">请核对实际位置。示例仅提示格式，不会自动代入北京位置或参考电价。</p>
+                <label className="mt-5 block space-y-2 text-sm">
+                    <span className="block font-medium">项目所在省份</span>
+                    <select value={province} onChange={event => { setProvince(event.target.value); setResult(null); }}
+                        className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-3">
+                        <option value="">请选择省份（无已核验默认电价时须手填）</option>
+                        {TARIFF_PROVINCES.map(p => <option key={p} value={p}>{p}</option>)}
+                    </select>
+                </label>
+                {province && tariffRead.phase === 'ready' && (
+                    <div className="mt-4">
+                        <TariffPriceFields
+                            province={province}
+                            fields={[{ key: 'averageRetail', label: '自用电价（可覆盖）' }]}
+                            values={{ averageRetail: input.electricityPrice }}
+                            onChange={(_key, value) => { setInput({ ...input, electricityPrice: value }); setResult(null); }}
+                        />
+                    </div>
+                )}
                 <fieldset disabled={busy} className="mt-5 grid gap-5 sm:grid-cols-2">
                     {fields.map(field => <label key={field.key} htmlFor={field.key} className="space-y-2 text-sm">
                         <span className="block font-medium">{field.label}</span>
@@ -72,7 +93,7 @@ export default function SolarCalculatorPage() {
                     <li>回收可能：结合初始投入、运维费和逐年衰减计算。</li>
                     <li>核对依据：结果列出资料覆盖期、获取日期与假设。</li>
                 </ul>
-                <p className="mt-5 border-t border-slate-200 pt-4 text-xs leading-6 text-slate-500">本页只预览发电量，不计贷款、所得税和折旧。项目财务接口另算全投资税前、全投资税后和资本金三套收益率，折现率、税率和折旧方法写在返回的假设里。两套数字不要混着看。自定义倾角、朝向、设备更换和储能不在本页预览里。</p>
+                <p className="mt-5 border-t border-slate-200 pt-4 text-xs leading-6 text-slate-500">本页只预览发电量，不计贷款、所得税和折旧。项目财务接口另算全投资税前、全投资税后和资本金三套内部收益率，折现率、税率和折旧方法写在返回的假设里。两套数字不要混着看。自定义倾角、朝向、设备更换和储能不在本页预览里。</p>
             </aside>
         </div>
         {result && submitted && <section aria-label="光伏初步估算结果" className="space-y-5 rounded-2xl border border-emerald-200 bg-white p-5 sm:p-7">
@@ -97,7 +118,8 @@ export default function SolarCalculatorPage() {
             <div className="rounded-xl bg-blue-50 p-4 text-sm leading-7 text-slate-700">
                 <h3 className="font-semibold">数据与输入依据</h3>
                 <p>{result.source.label && result.source.label !== 'NASA POWER' ? result.source.label : '美国航空航天局能源气象数据库'}：{date(result.source.start)} 至 {date(result.source.end)}；获取日期：{date(result.source.fetchedAt)}。</p>
-                <p>位置：纬度 {submitted.lat}、经度 {submitted.lng}；装机 {submitted.capacity} 千瓦；单位投资 {submitted.unitCost} 元／千瓦；电价 {submitted.electricityPrice} 元／度（用户输入，未核验政策）。</p>
+                <p>位置：纬度 {submitted.lat}、经度 {submitted.lng}；省份 {province || '未选择'}；装机 {submitted.capacity} 千瓦；单位投资 {submitted.unitCost} 元／千瓦；电价 {submitted.electricityPrice} 元／度（用户确认后的数值）。</p>
+                {tariffRead.phase === 'ready' && <TariffSourcePanel defaults={tariffRead.defaults} />}
                 <p className="break-all text-xs">来源数据校验值：{result.source.hash}</p>
             </div>
             <p className="text-sm leading-7 text-slate-600">估算期 {result.assumptions.lifetime} 年；按屋顶安装、标准组件、最佳倾角、正南朝向；性能比（发电量除以额定功率与斜面辐照对应的理论电量，不是综合效率系数）{number(result.assumptions.performanceRatio * 100)}%；年运维费为初始投资的 {number(result.assumptions.annualOperatingCostRatio * 100)}%{result.assumptions.operatingCostEscalation ? `，此后每年上涨 ${number(result.assumptions.operatingCostEscalation * 100)}%` : ''}；{result.assumptions.firstYearDegradationRate !== undefined ? `首年衰减 ${number(result.assumptions.firstYearDegradationRate * 100)}%，此后每年 ` : '年衰减 '}{number(result.assumptions.degradationRate * 100)}%；折现率 {number(result.assumptions.discountRate * 100)}%。</p>
@@ -106,6 +128,10 @@ export default function SolarCalculatorPage() {
                 ['首年估算发电量', String(result.result.annualGeneration)],
                 ['初始投资', String(result.result.initialInvestment)],
                 ['资料', result.source.label || ''],
+                ['电价', `${submitted.electricityPrice} 元/度`],
+                ['省份', province || '未选择'],
+                ['电价来源', tariffRead.phase === 'ready' ? (tariffRead.defaults.source ?? '用户输入') : '用户输入'],
+                ['生效日期', tariffRead.phase === 'ready' ? (tariffRead.defaults.effectiveDate ?? '未标注') : '未标注'],
             ]} />
         </section>}
     </div>;

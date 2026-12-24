@@ -63,7 +63,9 @@ class TestSkillRegistry:
 
 
 class TestRAGQuality:
+    @pytest.mark.usefixtures("library_clock_inside_review_window")
     def test_hits_expose_freshness_metadata(self):
+        # 政策条目核验周期 30 天；本用例只验收命中元数据，检索时钟钉在已记录的复核窗口内。
         hits = RAGService().search("分布式光伏并网", top_k=3, market="cn").hits
         assert hits
         for hit in hits:

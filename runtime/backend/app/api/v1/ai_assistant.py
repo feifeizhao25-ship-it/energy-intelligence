@@ -400,13 +400,6 @@ async def chat(
     与 /chat-json、/analyze 同一套配额：开始前校验，流式成功结束后才扣减一次
     （模型中途失败不扣）。原来流式接口完全不校验配额，免费用户可无限调用。
     """
-    try:
-        user = await assert_ai_quota(user_id, db)
-    except QuotaExceeded as error:
-        raise HTTPException(
-            status_code=429,
-            detail=_quota_detail(error, await _market_for_user(user_id, db)),
-        ) from error
     market = await _market_for_user(user_id, db)
     blocked = blocked_model_text(message, market)
     if blocked:
@@ -414,6 +407,13 @@ async def chat(
             yield f"data: {json.dumps({'content': blocked}, ensure_ascii=False)}\n\n"
             yield "data: [DONE]\n\n"
         return StreamingResponse(blocked_stream(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"})
+    try:
+        user = await assert_ai_quota(user_id, db)
+    except QuotaExceeded as error:
+        raise HTTPException(
+            status_code=429,
+            detail=_quota_detail(error, market),
+        ) from error
     try:
         assert_product_budget(user_id, market)
     except BudgetExceeded as error:
@@ -582,17 +582,18 @@ async def chat_json(
     db: AsyncSession = Depends(get_db),
 ):
     """Authenticated non-streaming chat response for mobile clients."""
+    market = await _market_for_user(user_id, db)
+    blocked = blocked_model_text(body.message, market)
+    if blocked:
+        evidence = _evidence_for("", [], market)
+        user = await db.scalar(select(User).where(User.id == user_id))
+        stored = _remember_answer(user, market, blocked, [], {"blocked": "bottom_line"}) if user is not None else {}
+        return {"message": blocked, "ai_metadata": {"blocked": "bottom_line", "model_called": False}, "evidence": evidence, "sources": [], **stored}
     try:
         user = await assert_ai_quota(user_id, db)
     except QuotaExceeded as error:
-        raise HTTPException(status_code=429, detail=_quota_detail(error, await _market_for_user(user_id, db))) from error
+        raise HTTPException(status_code=429, detail=_quota_detail(error, market)) from error
     try:
-        market = await _market_for_user(user_id, db)
-        blocked = blocked_model_text(body.message, market)
-        if blocked:
-            evidence = _evidence_for("", [], market)
-            stored = _remember_answer(user, market, blocked, [], {"blocked": "bottom_line"})
-            return {"message": blocked, "ai_metadata": {"blocked": "bottom_line"}, "evidence": evidence, "sources": [], **stored}
         assert_product_budget(user_id, market)
         hits = _retrieve(body.message, market)
         defined = grounding.definition_reply(body.message, market) if not hits else None
@@ -661,15 +662,15 @@ async def analyze(
     db: AsyncSession = Depends(get_db),
 ):
     """Get AI analysis of renewable energy data."""
+    market = await _market_for_user(user_id, db)
+    blocked = blocked_model_text(query, market)
+    if blocked:
+        return {"analysis": blocked, "ai_metadata": {"blocked": "bottom_line", "model_called": False}, "evidence": _evidence_for("", [], market)}
     try:
         user = await assert_ai_quota(user_id, db)
     except QuotaExceeded as error:
-        raise HTTPException(status_code=429, detail=_quota_detail(error, await _market_for_user(user_id, db))) from error
+        raise HTTPException(status_code=429, detail=_quota_detail(error, market)) from error
     try:
-        market = await _market_for_user(user_id, db)
-        blocked = blocked_model_text(query, market)
-        if blocked:
-            return {"analysis": blocked, "ai_metadata": {"blocked": "bottom_line"}, "evidence": _evidence_for("", [], market)}
         assert_product_budget(user_id, market)
         hits = _retrieve(query, market)
         defined = grounding.definition_reply(query, market) if not hits else None
@@ -854,35 +855,42 @@ async def ask(
     """检索优先的问答。未配置国内模型时只返回已收录来源，不外呼。"""
     market = "global" if (body.market == "global" or (request.headers.get("x-app-market") or request.headers.get("x-market") or "").strip().lower() in ("global", "intl", "international", "en")) else "cn"
     blocked = blocked_model_text(body.query, market)
-    hits = [] if blocked else _retrieve(body.query, market)
+    if blocked:
+        return {"answer": blocked, "sources": [], "model": None,
+                "ai_metadata": {"blocked": "safety" if blocked != (NOTICE_EN if market == "global" else NOTICE_ZH) else "bottom_line", "model_called": False},
+                "structured": _structured(blocked, [], market, body.style)}
+    user = None
+    if db is not None:
+        try:
+            user = await assert_ai_quota(user_id, db)
+        except QuotaExceeded as error:
+            raise HTTPException(status_code=429, detail=_quota_detail(error, market)) from error
+    hits = _retrieve(body.query, market)
     defined = grounding.definition_reply(body.query, market) if not blocked and not hits else None
     if defined:
         return {"answer": defined, "sources": [], "model": None,
                 "ai_metadata": {"stand_in": "glossary", "model_called": False},
                 "grounding": _grounding([], "definition")}
-    if not blocked and not hits and grounding.is_policy_question(body.query):
+    if not hits and grounding.is_policy_question(body.query):
         payload = _no_source_payload(market, body.style, body.query)
         return {"answer": payload["message"], "sources": [], "model": None, "structured": payload["structured"],
                 "grounding": payload["grounding"]}
-    if not blocked and not _llm_configured() and market != "global":
+    if not _llm_configured() and market != "global":
         # 核19（2026-11-23）：国内版 /ask 与 /chat-json 用同一份无模型回答（_library_stand_in），
         # 都带「核验状态」尾注、grounding 和 time_check。国际版保持原样（TODO：另行统一）。
         shown, evidence, expired = _library_stand_in(body.query, hits, market, body.style)
         return {"answer": shown, "sources": evidence.get("sources", []), "model": None,
                 "structured": _structured(shown, hits, market, body.style), "grounding": _grounding(hits),
                 "time_check": {"today": _today().isoformat(), "expired_dates": expired}}
-    if blocked or not _llm_configured():
-        if blocked:
-            answer = blocked
-        elif not hits:
+    if not _llm_configured():
+        if not hits:
             answer = "本库尚未收录相关资料。" if market != "global" else "No data available in the source library."
         else:
             answer = "\n".join(
                 f"[S{i}] {hit.title}（{' '.join(date_lines(hit.metadata or {}, 'en' if market == 'global' else 'zh')) or (hit.metadata or {}).get('year') or ''}）"
                 for i, hit in enumerate(hits, 1)
             )
-        if not blocked:
-            answer = _lead_with_reverification(answer, body.query, market, has_other=bool(hits))
+        answer = _lead_with_reverification(answer, body.query, market, has_other=bool(hits))
         return {"answer": answer, "sources": _evidence_for(answer, hits, market).get("sources", []), "model": None,
                 "structured": _structured(answer, hits, market, body.style)}
     try:
@@ -893,6 +901,8 @@ async def ask(
         raise HTTPException(status_code=429, detail={"error": "PRODUCT_BUDGET_EXCEEDED", "message": public_message("E_QUOTA", market)}) from error
     except RuntimeError as error:
         raise HTTPException(status_code=503, detail=_ai_unavailable(market)) from error
+    if user is not None and db is not None:
+        await consume_ai_quota(user, db)
     _charge_cn(user_id, market)
     answer = _scrub_citations(enforce_bottom_line(result["content"], market=market), len(hits))
     structured = _structured(_lead_with_reverification(answer, body.query, market, bool(hits)), hits, market, body.style)

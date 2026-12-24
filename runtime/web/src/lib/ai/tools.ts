@@ -122,6 +122,24 @@ export const AI_TOOLS = {
       if (found.status === 'market') {
         return { success: true, region: found.province, touStatus: 'market', message: found.message, source: found.tariff.source };
       }
+      if (found.status === 'unverified') {
+        const t = found.tariff;
+        return {
+          success: true,
+          region: found.province,
+          touStatus: t.touStatus,
+          message: found.message,
+          peaks: t.peaks ?? [],
+          valleys: t.valleys ?? [],
+          deepValleys: t.deepValleys ?? [],
+          source: t.source,
+          sourceUrl: t.sourceUrl ?? null,
+          sourceVerified: t.sourceVerified,
+          verificationStatus: t.verificationStatus,
+          asOf: t.asOf,
+          note: '该省暂无已核验默认到户电价，请按电费单或合同填写，不能把未核验旧数值当作测算依据',
+        };
+      }
       const t = found.tariff;
       const commercial = { peak: t.peak, flat: t.flat, valley: t.valley, sharp: t.sharp, average: found.retailPrice };
       const prices = params.type === 'residential'

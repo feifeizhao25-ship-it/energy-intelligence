@@ -1,4 +1,92 @@
 {
-  "loaded": false,
-  "rows": []
+  "loaded": true,
+  "note": "每条都有官方来源链接、生效日期和核验状态。官方文件只公布分时时段或浮动比例、未给出全省统一到户电价绝对值的，不作为默认测算电价。",
+  "rows": [
+    {
+      "province": "江苏",
+      "kind": "tou_policy",
+      "verificationStatus": "verified",
+      "sourceTitle": "省发展改革委关于优化工商业分时电价结构促进新能源消纳降低企业用电成本支持经济社会发展的通知（苏发改价格发〔2025〕426号）",
+      "sourceUrl": "http://fzggw.jiangsu.gov.cn/art/2025/4/30/art_284_11557001.html",
+      "asOf": "2025-06-01",
+      "effectiveDate": "2025-06-01",
+      "touStatus": "fixed",
+      "coalBenchmarkPrice": 0.391,
+      "windowsNote": "夏冬：峰 14:00-22:00，平 6:00-11:00、13:00-14:00、22:00-24:00，谷 0:00-6:00、11:00-13:00；春秋：峰 15:00-22:00，平 6:00-10:00、14:00-15:00、22:00-次日2:00，谷 2:00-6:00、10:00-14:00；春节、五一、国庆深谷 10:00-14:00（315千伏安及以上工业用电）。",
+      "peaks": [{ "start": 14, "end": 22 }],
+      "flats": [{ "start": 6, "end": 11 }, { "start": 13, "end": 14 }, { "start": 22, "end": 24 }],
+      "valleys": [{ "start": 0, "end": 6 }, { "start": 11, "end": 13 }],
+      "deepValleys": [{ "start": 10, "end": 14 }],
+      "note": "官方文件公布分时时段、浮动比例和燃煤发电基准价 0.391 元/千瓦时，未给出全省统一到户峰谷电价绝对值。测算须按电费单或合同填写峰谷电价。"
+    },
+    {
+      "province": "浙江",
+      "kind": "tou_policy",
+      "verificationStatus": "verified",
+      "sourceTitle": "省发展改革委关于调整工商业峰谷分时电价政策有关事项的通知（浙发改价格〔2024〕21号）",
+      "sourceUrl": "https://zjb.nea.gov.cn/dtyw/tzgg/202506/P020250630620150830702.pdf",
+      "asOf": "2024-03-01",
+      "effectiveDate": "2024-03-01",
+      "touStatus": "fixed",
+      "windowsNote": "春秋：高峰 8:00-11:00、13:00-17:00，平 17:00-24:00，低谷 0:00-8:00、11:00-13:00；夏冬另设尖峰。春节、劳动节、国庆 10:00-14:00 为深谷。",
+      "peaks": [{ "start": 8, "end": 11 }, { "start": 13, "end": 17 }],
+      "flats": [{ "start": 17, "end": 24 }],
+      "valleys": [{ "start": 0, "end": 8 }, { "start": 11, "end": 13 }],
+      "deepValleys": [{ "start": 10, "end": 14 }],
+      "note": "官方文件公布峰谷时段与浮动比例，未给出全省统一到户电价绝对值。测算须按电费单或合同填写。"
+    },
+    {
+      "province": "广东",
+      "kind": "tou_policy",
+      "verificationStatus": "verified",
+      "sourceTitle": "关于进一步完善我省峰谷分时电价政策有关问题的通知（粤发改价格〔2021〕331号）",
+      "sourceUrl": "https://drc.gd.gov.cn/ywtz/content/post_3500421.html",
+      "asOf": "2021-10-01",
+      "effectiveDate": "2021-10-01",
+      "touStatus": "fixed",
+      "windowsNote": "高峰 10:00-12:00、14:00-19:00；低谷 0:00-8:00；其余为平段。尖峰 11:00-12:00、15:00-17:00。不含深圳市。",
+      "peaks": [{ "start": 10, "end": 12 }, { "start": 14, "end": 19 }],
+      "flats": [{ "start": 8, "end": 10 }, { "start": 12, "end": 14 }, { "start": 19, "end": 24 }],
+      "valleys": [{ "start": 0, "end": 8 }],
+      "note": "官方文件公布峰谷时段与比价，未给出全省统一到户电价绝对值。深圳市另行规定。测算须按电费单或合同填写。"
+    },
+    {
+      "province": "山东",
+      "kind": "tou_policy",
+      "verificationStatus": "verified",
+      "sourceTitle": "2026年10月1日起，山东将执行新的分时电价峰谷时段（济南市发展和改革委员会转载省文件执行口径）",
+      "sourceUrl": "https://jndpc.jinan.gov.cn/col/col2191/art/2026/art_34386df0ed6d4a3ea80720d55da3709e.html",
+      "asOf": "2026-10-01",
+      "effectiveDate": "2026-10-01",
+      "touStatus": "fixed",
+      "windowsNote": "自2026年10月1日起按时段执行。以9-11月为例：谷 9:00-15:00（深谷 11:00-14:00），峰 16:00-22:00（尖峰 17:00-20:00），其余为平段。",
+      "peaks": [{ "start": 16, "end": 22 }],
+      "flats": [{ "start": 0, "end": 9 }, { "start": 15, "end": 16 }, { "start": 22, "end": 24 }],
+      "valleys": [{ "start": 9, "end": 15 }],
+      "deepValleys": [{ "start": 11, "end": 14 }],
+      "note": "官方口径公布分时时段与浮动比例，未给出全省统一工商业到户电价绝对值。测算须按电费单或合同填写。"
+    },
+    {
+      "province": "北京",
+      "kind": "tou_policy",
+      "verificationStatus": "待审核",
+      "sourceTitle": "原参考电价表，尚未核对到现行官方到户电价原文",
+      "sourceUrl": "",
+      "asOf": "2025-11-20",
+      "effectiveDate": null,
+      "touStatus": "fixed",
+      "note": "待审核：尚未录入带官方链接的现行到户电价，不得作为默认测算依据。"
+    },
+    {
+      "province": "上海",
+      "kind": "tou_policy",
+      "verificationStatus": "待审核",
+      "sourceTitle": "原参考电价表，尚未核对到现行官方到户电价原文",
+      "sourceUrl": "",
+      "asOf": "2025-12-08",
+      "effectiveDate": null,
+      "touStatus": "fixed",
+      "note": "待审核：尚未录入带官方链接的现行到户电价，不得作为默认测算依据。"
+    }
+  ]
 }

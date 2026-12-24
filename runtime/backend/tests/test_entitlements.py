@@ -138,9 +138,9 @@ async def test_ai_quota_is_consumed_only_after_success(db_session, persisted_use
 
 @pytest.mark.asyncio
 async def test_ai_quota_rejects_exhausted_free_member(db_session, persisted_user):
-    from datetime import datetime, timezone
+    from app.core.subscription import ai_day_key
     user = await persisted_user("free")
-    key = f"daily_{datetime.now(timezone.utc).strftime('%Y-%m-%d')}"
+    key = ai_day_key(user.market)
     user.usage_quota = {"ai_calls": {key: 20}, "report_exports": {}}
     await db_session.commit()
     with pytest.raises(QuotaExceeded):

@@ -288,7 +288,7 @@ async def test_exhausted_report_exports_are_not_described_as_ai_answers(client, 
         role="user",
         market="global",
         subscription_plan="free",
-        usage_quota={"ai_calls": {}, "report_exports": {f"monthly_{datetime.now(timezone.utc).strftime('%Y-%m')}": 3}},
+        usage_quota={"ai_calls": {}, "report_exports": {__import__("app.core.subscription", fromlist=["report_month_key"]).report_month_key("global"): 3}},
     )
     db_session.add(user)
     await db_session.commit()

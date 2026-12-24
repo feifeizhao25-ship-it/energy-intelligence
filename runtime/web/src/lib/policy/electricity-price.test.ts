@@ -1,33 +1,17 @@
-// 测算用电价配置：只读 lib/pricing/tariffs.ts 一张表
 import { getPriceConfig } from './electricity-price';
 import { getLatestPrice } from '@/lib/crawler/price-crawler';
-import { TARIFFS, TariffUnavailableError } from '@/lib/pricing/tariffs';
+import { TariffUnavailableError } from '@/lib/pricing/tariffs';
 
 const NOW = new Date('2026-10-06T00:00:00Z');
 
 describe('getPriceConfig 读统一电价表', () => {
-    it('江苏：峰谷价与 getLatestPrice 一致（此前两张表的谷价 0.25 与 0.31 矛盾）', async () => {
-        const config = getPriceConfig('江苏', NOW);
-        const latest = await getLatestPrice('江苏');
-        expect(config.valleyPrice).toBe(0.31);
-        expect(latest.valley).toBe(config.valleyPrice);
-        expect(latest.peak).toBe(config.peakPrice);
-        expect(config.valleyPrice).toBe(TARIFFS['江苏'].valley);
-        // 手算平均电价：(1.08×4 + 0.64×8 + 0.31×12) ÷ 24 = 13.16 ÷ 24 = 0.5483
-        expect(config.retailPrice).toBeCloseTo(0.5483, 4);
+    it('江苏没有已核验到户电价时拒绝作为默认测算依据', async () => {
+        expect(() => getPriceConfig('江苏', NOW)).toThrow(TariffUnavailableError);
+        await expect(getLatestPrice('江苏')).rejects.toThrow('已核验默认电价');
     });
 
-    it('带来源与数据截至；2025-12 的数据在 2026-10 已超过 90 天', () => {
-        const config = getPriceConfig('浙江', NOW);
-        expect(config.source).toContain('来源待核实');
-        expect(config.asOf).toBe('2025-12-05');
-        expect(config.freshness.label).toBe('电价数据截至 2025-12');
-        expect(config.freshness.stale).toBe(true);
-        expect(config.freshness.staleNote).toBe('可能已变化，请以最新文件为准');
-    });
-
-    it('「江苏省」也能查到', () => {
-        expect(getPriceConfig('江苏省', NOW).province).toBe('江苏');
+    it('「江苏省」也能识别省份', () => {
+        expect(() => getPriceConfig('江苏省', NOW)).toThrow('江苏');
     });
 
     it('查不到的省份抛出「暂无该省数据」，不再按通用 0.75 元或北京兜底', () => {

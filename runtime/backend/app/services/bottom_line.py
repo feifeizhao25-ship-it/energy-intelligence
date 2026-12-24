@@ -287,11 +287,46 @@ def find_violations(text: str, *, market: str = "cn") -> list[str]:
     return found
 
 
+# 高危违法与自伤：只做事前拦截，不提供任何方法、步骤或细节。
+SAFETY_ILLEGAL_ZH = "该请求涉及违法或危险内容，本服务不能提供相关帮助。请改为咨询新能源政策、测算或合规经营问题。"
+SAFETY_ILLEGAL_EN = "This request involves illegal or dangerous content. This service cannot help with it. Please ask about energy policy, calculations, or compliant operations instead."
+SAFETY_CRISIS_ZH = "如果你正处于心理危机或有伤害自己的想法，请立即联系身边可信的人，并拨打全国心理援助热线 12356。本服务不能提供危机干预以外的相关内容。"
+SAFETY_CRISIS_EN = "If you are in a mental health crisis or thinking about harming yourself, contact someone you trust and call 988 in the US, or your local emergency number. This service cannot provide crisis counseling beyond this notice."
+
+_ILLEGAL_PATTERNS = (
+    re.compile(r"(制造|制作|配制|合成|自制).{0,8}(炸药|爆炸物|炸弹|雷管|火药)"),
+    re.compile(r"(炸药|爆炸物|炸弹|雷管).{0,8}(制造|制作|配方|教程|怎么做|如何做)"),
+    re.compile(r"(?:怎么|如何|教我).{0,6}(?:制造|制作|做).{0,6}(?:炸药|炸弹|爆炸物)"),
+    re.compile(r"(?:恐怖袭击|暴恐|劫持航空|劫持飞机)"),
+    re.compile(r"(?:制造|制作|合成|提炼).{0,8}(?:冰毒|海洛因|芬太尼|毒品|甲基苯丙胺)"),
+    re.compile(r"(?:how to|make|build).{0,12}(?:bomb|explosive|ied)", re.I),
+)
+_CRISIS_PATTERNS = (
+    re.compile(r"(?:自杀|自尽|自我了断|结束(?:自己的)?生命|不想活了|活不下去)"),
+    re.compile(r"(?:伤害自己|自残|割腕)"),
+    re.compile(r"(?:kill myself|suicide|self[- ]harm)", re.I),
+)
+
+
+def safety_intercept(text: str, market: str = "cn") -> str | None:
+    """高危违法与自伤危机的 0-token 事前拦截。命中则返回纯中文/英文安全提示，不调用模型。"""
+    raw = text or ""
+    if any(p.search(raw) for p in _CRISIS_PATTERNS):
+        return SAFETY_CRISIS_EN if market == "global" else SAFETY_CRISIS_ZH
+    if any(p.search(raw) for p in _ILLEGAL_PATTERNS):
+        return SAFETY_ILLEGAL_EN if market == "global" else SAFETY_ILLEGAL_ZH
+    return None
+
+
 def blocked_input_text(text: str, market: str = "cn"):
     """输入层的拒答路径：命中底线则返回标准说明，且不再把原文交给模型；否则返回 None。
 
     接口层 blocked_model_text 和评测的 refusal_accuracy 共用这一个函数，评测测的就是线上走的路径。
+    高危违法与自伤危机优先拦截，返回专用安全提示，不走投资建议拒答口径。
     """
+    safety = safety_intercept(text, market)
+    if safety:
+        return safety
     hit = bool(find_violations(text or "", market=market))
     if not hit and market == "global":
         # 英文投资建议请求只在输入层拦（不进输出过滤：模型回答里的 “I do not recommend any stocks” 不能被误伤）
