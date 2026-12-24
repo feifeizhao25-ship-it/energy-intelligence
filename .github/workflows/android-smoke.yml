@@ -30,6 +30,8 @@ jobs:
         run: flutter config --jdk-dir "$JAVA_HOME"
 
       - name: Build debug APK
+        env:
+          ALLOW_DEBUG_RELEASE_SIGNING: 'true'
         run: cd android-global && flutter build apk --debug
 
       - name: Run app on emulator
