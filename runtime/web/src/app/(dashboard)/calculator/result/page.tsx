@@ -105,7 +105,21 @@ function CalculatorResultPage() {
 
                     <div className="flex flex-wrap items-start gap-2 sm:justify-end">
                         <WordDownloadButton data={data} type={type || 'solar'} />
-                        <OfficeExportButtons title="测算结果" rows={[['类型', type || 'solar']]} />
+                        <OfficeExportButtons title="测算结果" project={{
+                            name: data.metadata?.projectName || '测算项目',
+                            projectType: type === 'wind' ? '风电' : type === 'storage' ? '储能' : '光伏',
+                            province: data.metadata?.province || data.inputs?.province,
+                            lat: data.inputs?.lat,
+                            lng: data.inputs?.lng,
+                            capacity: data.inputs?.capacity,
+                            electricityPrice: data.inputs?.electricityPrice || data.metadata?.pricing?.retailPrice,
+                            metrics: {
+                                annualGeneration: data.energy?.year1,
+                                irr: data.finance?.irr,
+                                npv: data.finance?.npv,
+                                lcoe: data.finance?.lcoe,
+                            },
+                        }} rows={[['类型', type === 'wind' ? '风电' : type === 'storage' ? '储能' : '光伏']]} />
                         <PDFDownloadButton data={data} type={type || 'solar'} />
                     </div>
                 </div>

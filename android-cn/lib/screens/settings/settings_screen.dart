@@ -7,6 +7,7 @@ import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/photo_widgets.dart';
 import '../library/energy_library.dart';
+import '../alerts/policy_alerts_screen.dart';
 import 'plan_usage_screen.dart';
 import '../../widgets/reading_column.dart';
 
@@ -162,6 +163,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _header('数据与隐私'),
             _tile(Icons.download_outlined, '导出我的数据', '获取你在本应用中的全部数据副本', const Key('exportData'), _export),
             _tile(Icons.delete_forever_outlined, '删除账号', '永久删除账号及全部数据', const Key('deleteAccount'), _delete, danger: true),
+            _tile(Icons.notifications_outlined, '政策变更预警', '按省份和技术方向订阅，只展示真实变更', const Key('openPolicyAlerts'), () {
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PolicyAlertsScreen()));
+            }),
             const EnergyLibraryEntry(),
             const Divider(height: 28),
             _tile(Icons.info_outline, '关于', null, const Key('about'), () {

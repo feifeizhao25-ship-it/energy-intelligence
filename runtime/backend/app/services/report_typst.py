@@ -18,8 +18,27 @@ TEMPLATE = """#set text(font: ("Source Han Serif SC", "Noto Serif SC", "Noto San
 """
 
 
+FEASIBILITY_TEMPLATE = """#set text(font: ("Source Han Serif SC", "Noto Serif SC", "Noto Sans SC"), lang: "zh")
+#set heading(numbering: "1.1")
+#show heading: set text(font: ("Source Han Sans SC", "Noto Sans SC"))
+
+= {title}
+
+#text(fill: rgb("#9a3412"), weight: "bold")[本初稿仅供参考，不构成投资建议，不含确定性投资结论]
+
+{body}
+
+== 免责声明
+本初稿仅供参考，不构成投资建议，不含确定性投资结论。数字为测算值，非正式批复或现场勘测结论。
+"""
+
+
 def render_source(title: str, body: str) -> str:
     return TEMPLATE.format(title=title.replace("#", ""), body=body)
+
+
+def render_feasibility_source(title: str, body: str) -> str:
+    return FEASIBILITY_TEMPLATE.format(title=title.replace("#", ""), body=body)
 
 
 def compile_pdf(source: str, destination: Path) -> dict:

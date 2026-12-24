@@ -161,6 +161,24 @@ export async function searchNearbyPOIs(lat: number, lng: number, keywords: strin
   return rows;
 }
 
+/** 把腾讯逆地理编码结果整理成选址初评用的选点摘要。 */
+export function sitePickFromReverse(
+  reverse: { formatted_address?: string; addressComponent?: { province?: string; city?: string; district?: string } } | null,
+  lat: number,
+  lng: number,
+) {
+  const parts = reverse?.addressComponent || {};
+  return {
+    lat,
+    lng,
+    province: (parts.province || '').trim(),
+    city: (parts.city || '').trim(),
+    district: (parts.district || '').trim(),
+    formattedAddress: (reverse?.formatted_address || '').trim(),
+    provider: '腾讯地图',
+  };
+}
+
 export async function getLocationSuggestions(query: string) {
   const payload = await request('/ws/place/v1/suggestion', { keyword: query });
   return (Array.isArray(payload.data) ? payload.data : []).map((row: unknown) => {

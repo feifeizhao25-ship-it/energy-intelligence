@@ -3,7 +3,7 @@
  */
 import { createHash } from 'crypto';
 import { gcj02ToWgs84, wgs84ToGcj02 } from '@/lib/map/gcj02';
-import { geocodeAddress, reverseGeocode, searchNearbyPOIs, getLocationSuggestions, tencentSignature, tencentUrl } from './tencent-map';
+import { geocodeAddress, reverseGeocode, searchNearbyPOIs, getLocationSuggestions, sitePickFromReverse, tencentSignature, tencentUrl } from './tencent-map';
 import { locationProvider, geocodeAddress as providerGeocode, isLocationProviderError } from './location-provider';
 
 const KEY = 'UNIT-TEST-TENCENT-KEY';
@@ -133,5 +133,16 @@ describe('腾讯位置服务 WebService', () => {
         global.fetch = fetchMock as unknown as typeof fetch;
         await providerGeocode('北京');
         expect(String(fetchMock.mock.calls[0][0]).startsWith('https://apis.map.qq.com/')).toBe(true);
+    });
+
+    it('选点摘要只整理逆地理编码结果，不补造省市', () => {
+        const pick = sitePickFromReverse({
+            formatted_address: '江苏省南京市',
+            addressComponent: { province: '江苏省', city: '南京市', district: '鼓楼区' },
+        }, 32.06, 118.79);
+        expect(pick.province).toBe('江苏省');
+        expect(pick.city).toBe('南京市');
+        expect(pick.provider).toBe('腾讯地图');
+        expect(sitePickFromReverse(null, 32.06, 118.79).province).toBe('');
     });
 });

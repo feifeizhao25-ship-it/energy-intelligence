@@ -8,6 +8,7 @@ import { domesticClimate } from '@/lib/api/domestic-station';
 import { calculateSolarScore, calculateWindScore } from '@/lib/resource/analysis';
 import { RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Legend, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import VectorLayerPanel from './VectorLayerPanel';
+import { SiteAssessmentPanel } from './SiteAssessmentPanel';
 
 interface LocationData {
     id: string;
@@ -21,6 +22,7 @@ interface LocationData {
         solar: number;
         wind: number;
     };
+    assessment?: any;
 }
 
 export default function ComparePage() {
@@ -75,6 +77,11 @@ export default function ComparePage() {
                 getWindResource(lat, lng),
             ]);
             const climate = domesticClimate(lat, lng);
+            const assessed = await fetch('/api/resource/site-assessment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lat, lng, name }),
+            }).then((response) => response.json()).catch(() => null);
 
             const solarScore = calculateSolarScore(solar, climate);
             const windScore = calculateWindScore(wind, climate, 0); // Elevation 0 for now
@@ -87,7 +94,8 @@ export default function ComparePage() {
                 solar,
                 wind,
                 climate,
-                scores: { solar: solarScore, wind: windScore }
+                scores: { solar: solarScore, wind: windScore },
+                assessment: assessed?.data || null,
             };
 
             setLocations([...locations, newLoc]);
@@ -105,6 +113,7 @@ export default function ComparePage() {
             <h1 className="mb-6 flex items-center gap-2 text-2xl font-bold text-[var(--navy)]">
                 <BarChart2 className="h-6 w-6 text-[var(--teal)]" /> 多点资源对比分析
             </h1>
+            <p className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">初评结果仅供参考，不构成投资建议或现场勘测结论</p>
 
             {/* 输入区 */}
             <div className="mb-8 flex flex-col gap-3 sm:flex-row">
@@ -206,7 +215,7 @@ export default function ComparePage() {
                                 <div className="mt-4 grid grid-cols-1 gap-4 text-sm text-[var(--ink-soft)] sm:grid-cols-2">
                                     <div className="flex justify-between border-b border-gray-700 pb-1">
                                         <span>年总辐照量</span>
-                                        <span>{Math.round(loc.solar.annual.ghi)} kWh/m²</span>
+                                        <span>{Math.round(loc.solar.annual.ghi)} 千瓦时/平方米</span>
                                     </div>
                                     <div className="flex justify-between border-b border-gray-700 pb-1">
                                         <span>100m风速</span>
@@ -220,6 +229,9 @@ export default function ComparePage() {
                                         <span>满发小时数</span>
                                         <span>{Math.round(loc.wind.annual.equivalentHours)} h</span>
                                     </div>
+                                </div>
+                                <div className="mt-4">
+                                    <SiteAssessmentPanel assessment={loc.assessment} />
                                 </div>
                             </div>
                         ))}

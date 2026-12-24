@@ -42,6 +42,91 @@ def _recent(user_id: str, now: datetime) -> int:
     return count
 
 
+TECH_DIRECTIONS = ("光伏", "储能", "风电", "电价政策")
+TECH_KEYWORDS = {
+    "光伏": ("光伏", "太阳能", "分布式光伏"),
+    "储能": ("储能", "新型储能"),
+    "风电": ("风电", "风力发电", "风电场"),
+    "电价政策": ("电价", "分时", "机制电价", "峰谷"),
+}
+
+
+def normalize_tech(value: str | None) -> str:
+    text = (value or "").strip()
+    return text if text in TECH_DIRECTIONS else ""
+
+
+def matches_subscription(body: str, province: str, tech: str, topic: str = "") -> bool:
+    text = body or ""
+    if province and province not in text and "全国" not in text:
+        return False
+    if tech:
+        words = TECH_KEYWORDS.get(tech) or (tech,)
+        if not any(word in text for word in words):
+            return False
+    extra = (topic or "").strip()
+    if extra and extra not in TECH_DIRECTIONS and extra not in text:
+        return False
+    return True
+
+
+def list_published_changes(province: str = "", tech: str = "", topic: str = "") -> list[dict]:
+    """只返回已发布快照的真实前后差异。没有库或没有变更时返回空列表。"""
+    db_path = Path(os.environ.get("NENGJIAN_POLICY_DB", "/var/lib/nengjian/policy.sqlite"))
+    if not db_path.is_file():
+        return []
+    import sqlite3
+
+    from app.services.policy_diff import public_clause_diff
+
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        sources = conn.execute(
+            "SELECT DISTINCT source_id FROM policy_snapshots WHERE status = 'published'"
+        ).fetchall()
+        changes = []
+        for row in sources:
+            published = conn.execute(
+                """SELECT body, created_at, content_sha256 FROM policy_snapshots
+                   WHERE source_id = ? AND status = 'published' ORDER BY id DESC LIMIT 2""",
+                (row["source_id"],),
+            ).fetchall()
+            if len(published) < 2:
+                continue
+            current, previous = published[0], published[1]
+            if current["content_sha256"] == previous["content_sha256"]:
+                continue
+            if not matches_subscription(current["body"], province, tech, topic):
+                continue
+            source_url = ""
+            effective_date = None
+            title = row["source_id"]
+            diff = public_clause_diff(
+                previous["body"],
+                current["body"],
+                source_url=source_url,
+                effective_date=effective_date,
+                title=title,
+            )
+            if not diff.get("changed"):
+                continue
+            changes.append({
+                "source_id": row["source_id"],
+                "title": title,
+                "published_at": current["created_at"],
+                "effective_date": effective_date,
+                "source_url": source_url,
+                "source_url_note": "官方原文链接暂未入库" if not source_url else "",
+                "diff": diff,
+            })
+        return changes
+    except sqlite3.Error:
+        return []
+    finally:
+        conn.close()
+
+
 def note_published(source_id: str, content_sha256: str, body: str = "") -> dict:
     path = _log_path()
     try:

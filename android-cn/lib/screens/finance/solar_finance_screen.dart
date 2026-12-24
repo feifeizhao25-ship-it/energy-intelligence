@@ -4,6 +4,7 @@ import '../../services/api_service.dart';
 import '../../models/financial_model.dart';
 import '../../widgets/bar_chart.dart';
 import '../../widgets/reading_column.dart';
+import '../../widgets/feasibility_export_bar.dart';
 
 class SolarFinanceScreen extends StatefulWidget {
   const SolarFinanceScreen({super.key});
@@ -247,7 +248,21 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
             ),
           ],
         ),
-        SizedBox(height: 24),
+        SizedBox(height: 16),
+        FeasibilityExportBar(project: {
+          'name': '光伏测算项目',
+          'project_type': '光伏',
+          'capacity': _capacityController.text.trim(),
+          'electricity_price': _electricityController.text.trim(),
+          'capex': _capexController.text.trim(),
+          'metrics': {
+            'payback': _result!.paybackStatic,
+            'irr': _result!.irrEquity,
+            'npv': _result!.npv,
+            'lcoe': _result!.lcoe,
+          },
+        }),
+        SizedBox(height: 16),
         BarChart(
           title: '25年现金流预测',
           values: _result!.annualCashflow.take(10).toList(),

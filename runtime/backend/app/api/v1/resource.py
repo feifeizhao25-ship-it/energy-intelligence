@@ -13,6 +13,8 @@ from app.schemas.resource import (
 )
 from app.services.map_tiles import public_map_status
 from app.services.resource_service import fetch_solar_resource, fetch_wind_resource
+from app.services.site_assessment import assess_site, assess_sites
+from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/resource")
 
@@ -21,6 +23,40 @@ router = APIRouter(prefix="/resource")
 async def resource_map_tiles():
     """国内底图是否可显示。密钥只从环境变量读取，响应里不出现。"""
     return public_map_status()
+
+
+class SitePoint(BaseModel):
+    lat: float
+    lng: float
+    name: str = ""
+    province: str = ""
+    city: str = ""
+
+
+class SiteAssessmentRequest(BaseModel):
+    lat: float | None = None
+    lng: float | None = None
+    name: str = ""
+    province: str = ""
+    city: str = ""
+    points: list[SitePoint] = Field(default_factory=list)
+
+
+@router.post("/site-assessment")
+async def site_assessment(
+    body: SiteAssessmentRequest,
+    user_id: str = Depends(get_current_user_id),
+):
+    """选址辅助初评。须登录。不返回现场勘测数值。"""
+    del user_id
+    try:
+        if body.points:
+            return assess_sites([point.model_dump() for point in body.points])
+        if body.lat is None or body.lng is None:
+            raise HTTPException(status_code=400, detail="请提供选点经纬度")
+        return assess_site(body.lat, body.lng, province=body.province, city=body.city, name=body.name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 async def _owned_project_id(

@@ -27,6 +27,7 @@ _PRICE_UNAVAILABLE = "没有电价提醒数据源，不生成价格告警"
 class PolicySubscriptionCreate(BaseModel):
     province: str = Field(..., min_length=1, max_length=32)
     topic: str = Field("", max_length=120)
+    tech: str = Field("", max_length=32)
 
 
 def _policy_level(plan: str) -> str:
@@ -39,6 +40,7 @@ def _subscription_payload(row: PolicyAlertSubscription) -> dict:
         "id": row.id,
         "province": row.province,
         "topic": row.topic or "",
+        "tech": getattr(row, "tech", "") or "",
         "created_at": row.created_at.isoformat() if row.created_at else None,
     }
 
@@ -76,10 +78,26 @@ async def list_alerts(
             .where(OperationAlarmEvent.project_id.in_(project_ids))
             .order_by(OperationAlarmEvent.created_at.desc())
         )).scalars().all()
+    from app.services.policy_alerts import list_published_changes
+
+    changes = []
+    for row in subscriptions:
+        changes.extend(list_published_changes(row.province, getattr(row, "tech", "") or "", row.topic or ""))
+    # 去重：同一来源只保留一条真实变更
+    unique = []
+    seen = set()
+    for item in changes:
+        key = item.get("source_id")
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(item)
     return {
         "policy": {
             "subscriptions": [_subscription_payload(row) for row in subscriptions],
             "rules": [_rule_payload(row) for row in rules],
+            "changes": unique,
+            "empty_message": "暂无新增真实政策变更。可继续管理订阅，系统不会编造发文或红头文件。",
         },
         "project": {
             "alerts": [{
@@ -105,13 +123,22 @@ async def create_policy_subscription(
     if level == "none":
         raise HTTPException(status_code=403, detail="当前套餐不含政策提醒")
     topic = body.topic.strip()
+    from app.services.policy_alerts import TECH_DIRECTIONS, normalize_tech
+
+    tech = normalize_tech(body.tech) or normalize_tech(topic)
+    if body.tech.strip() and not tech:
+        raise HTTPException(status_code=400, detail="技术方向只支持光伏、储能、风电或电价政策")
+    if tech and not topic:
+        topic = tech
     if level == "province_topic" and len(topic) > 40:
         raise HTTPException(status_code=400, detail="主题过长")
+    del TECH_DIRECTIONS
     row = PolicyAlertSubscription(
         id=str(uuid4()),
         user_id=user_id,
         province=body.province.strip(),
         topic=topic,
+        tech=tech,
     )
     db.add(row)
     await db.commit()

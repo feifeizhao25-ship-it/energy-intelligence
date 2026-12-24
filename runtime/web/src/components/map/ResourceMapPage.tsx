@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { MAP_SEARCH_MISS, resolveMapSearch } from '@/lib/map/map-search';
+import { SiteAssessmentPanel } from './SiteAssessmentPanel';
 
 
 /** 图例与工具：收起时是「展开」，展开后改成「收起」，并带上 aria-expanded。 */
@@ -44,6 +45,7 @@ export default function ResourceMapPage() {
     const [searchQuery, setSearchQuery] = useState('');
     const [searchError, setSearchError] = useState<string | null>(null);
     const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | undefined>();
+    const [compareAssessments, setCompareAssessments] = useState<any[]>([]);
 
     const handleSearch = async (event?: React.FormEvent) => {
         event?.preventDefault();
@@ -173,7 +175,7 @@ export default function ResourceMapPage() {
                                 </div>
                                 <div className="space-y-1">
                                     <h5 className="font-black text-slate-900 text-sm truncate">{loc.name || '选定位置'}</h5>
-                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">{loc.coordinates || '39.9°N, 116.4°E'}</p>
+                                    <p className="text-[10px] font-bold text-slate-400">{Number(loc.lat).toFixed(3)}，{Number(loc.lng).toFixed(3)}</p>
                                 </div>
                                 <div className="grid grid-cols-2 gap-2 pt-2 text-[11px] font-bold text-slate-700">
                                     <a className="rounded-2xl bg-slate-50 p-3" href={`/calculator/solar?lat=${loc.lat}&lng=${loc.lng}`}>光伏测算</a>
@@ -184,9 +186,20 @@ export default function ResourceMapPage() {
                             </div>
                         ))}
                         {compareList.length > 1 && (
-                            <button className="bg-slate-900 text-white px-10 rounded-[32px] font-black text-xs uppercase tracking-widest hover:bg-green-600 transition-all flex flex-col items-center justify-center gap-2 group">
+                            <button
+                                className="bg-slate-900 text-white px-10 rounded-[32px] font-black text-xs tracking-widest hover:bg-green-600 transition-all flex flex-col items-center justify-center gap-2 group"
+                                onClick={async () => {
+                                    const response = await fetch('/api/resource/site-assessment', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ points: compareList.map((loc) => ({ lat: loc.lat, lng: loc.lng, name: loc.name })) }),
+                                    });
+                                    const body = await response.json().catch(() => null);
+                                    setCompareAssessments(body?.data?.items || []);
+                                }}
+                            >
                                 <Activity className="w-6 h-6 group-hover:scale-110 transition-transform" />
-                                深度对比报告
+                                生成多点初评
                             </button>
                         )}
                     </div>
@@ -219,6 +232,14 @@ export default function ResourceMapPage() {
                 focus={mapCenter}
                 onSelectLocation={handleSelectLocation}
             />
+
+            {compareAssessments.length > 0 && (
+                <div className="absolute inset-x-4 bottom-40 z-40 max-h-[40vh] space-y-3 overflow-y-auto">
+                    {compareAssessments.map((item, index) => (
+                        <SiteAssessmentPanel key={`${item.location?.lat}-${index}`} assessment={item} />
+                    ))}
+                </div>
+            )}
 
             {/* Location Detail (L1/L2) */}
             {selectedLocation && !compareMode && (
