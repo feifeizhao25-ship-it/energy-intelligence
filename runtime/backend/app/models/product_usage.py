@@ -13,6 +13,7 @@ class PolicyAlertSubscription(Base):
     user_id = Column(String(36), nullable=False, index=True)
     province = Column(String(32), nullable=False)
     topic = Column(String(120), nullable=False, default="")
+    tech = Column(String(32), nullable=False, default="")
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 

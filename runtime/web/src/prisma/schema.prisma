@@ -1353,6 +1353,7 @@ model PolicyAlertSubscription {
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   province      String
   topic         String   @default("")
+  tech          String   @default("")
   channelInApp  Boolean  @default(true)
   channelEmail  Boolean  @default(false)
   channelWecom  Boolean  @default(false)

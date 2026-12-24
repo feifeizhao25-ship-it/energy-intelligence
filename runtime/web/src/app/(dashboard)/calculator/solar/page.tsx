@@ -124,7 +124,22 @@ export default function SolarCalculatorPage() {
             </div>
             <p className="text-sm leading-7 text-slate-600">估算期 {result.assumptions.lifetime} 年；按屋顶安装、标准组件、最佳倾角、正南朝向；性能比（发电量除以额定功率与斜面辐照对应的理论电量，不是综合效率系数）{number(result.assumptions.performanceRatio * 100)}%；年运维费为初始投资的 {number(result.assumptions.annualOperatingCostRatio * 100)}%{result.assumptions.operatingCostEscalation ? `，此后每年上涨 ${number(result.assumptions.operatingCostEscalation * 100)}%` : ''}；{result.assumptions.firstYearDegradationRate !== undefined ? `首年衰减 ${number(result.assumptions.firstYearDegradationRate * 100)}%，此后每年 ` : '年衰减 '}{number(result.assumptions.degradationRate * 100)}%；折现率 {number(result.assumptions.discountRate * 100)}%。</p>
             <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-slate-600">{result.limitations.map(item => <li key={item}>{item}</li>)}</ul>
-            <OfficeExportButtons title="光伏初步估算" rows={[
+            <OfficeExportButtons title="光伏初步估算" project={{
+                name: '光伏初步估算',
+                projectType: '光伏',
+                province,
+                lat: submitted.lat,
+                lng: submitted.lng,
+                capacity: submitted.capacity,
+                electricityPrice: submitted.electricityPrice,
+                metrics: {
+                    annualGeneration: result.result.annualGeneration,
+                    paybackPeriod: result.result.paybackPeriod,
+                    irr: result.result.irr,
+                    npv: result.result.npv,
+                    lcoe: result.result.lcoe,
+                },
+            }} rows={[
                 ['首年估算发电量', String(result.result.annualGeneration)],
                 ['初始投资', String(result.result.initialInvestment)],
                 ['资料', result.source.label || ''],

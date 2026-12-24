@@ -4,15 +4,16 @@ import '../../theme/app_theme.dart';
 import '../../widgets/photo_widgets.dart';
 import 'compare_screen.dart';
 import 'resource_map.dart';
+import 'site_assessment_panel.dart';
 import 'solar_resource_screen.dart';
 import 'wind_resource_screen.dart';
 
 class ResourceScreen extends StatefulWidget {
-  const ResourceScreen({super.key, this.mapStatusLoader, this.tileBuilder});
+  const ResourceScreen({super.key, this.mapStatusLoader, this.tileBuilder, this.assessor});
 
-  /// 测试注入底图状态。正式界面走接口。
   final Future<Map<String, dynamic>> Function()? mapStatusLoader;
   final ResourceTileBuilder? tileBuilder;
+  final Future<Map<String, dynamic>> Function(double lat, double lng)? assessor;
 
   @override
   State<ResourceScreen> createState() => _ResourceScreenState();
@@ -24,6 +25,9 @@ class _ResourceScreenState extends State<ResourceScreen> {
   ResourceMapStatus? _status;
   String? _loadError;
   bool _loading = true;
+  bool _assessing = false;
+  Map<String, dynamic>? _assessment;
+  String? _assessError;
 
   @override
   void initState() {
@@ -67,6 +71,34 @@ class _ResourceScreenState extends State<ResourceScreen> {
   double get _lat => double.tryParse(_latController.text.trim()) ?? resourceMapDefaultLat;
   double get _lng => double.tryParse(_lngController.text.trim()) ?? resourceMapDefaultLng;
 
+  Future<void> _assess() async {
+    final lat = double.tryParse(_latController.text.trim());
+    final lng = double.tryParse(_lngController.text.trim());
+    if (lat == null || lng == null) {
+      setState(() => _assessError = '请先填写经纬度或在地图上确认选点');
+      return;
+    }
+    setState(() {
+      _assessing = true;
+      _assessError = null;
+    });
+    try {
+      final data = await (widget.assessor ??
+          ((double a, double b) => ApiService.assessSite(lat: a, lng: b)))(lat, lng);
+      if (!mounted) return;
+      setState(() {
+        _assessment = data;
+        _assessing = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _assessError = '选址初评没有完成';
+        _assessing = false;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final status = _status;
@@ -80,7 +112,7 @@ class _ResourceScreenState extends State<ResourceScreen> {
             Text('新能源资源潜力评估', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
             Text(
-              '通过精准的资源评估为项目开发提供科学依据',
+              '地图选点后可生成选址辅助初评。初评结果仅供参考，不构成投资建议或现场勘测结论。',
               style: TextStyle(color: context.eiMuted, fontSize: 14, height: 1.5),
             ),
             const SizedBox(height: 16),
@@ -138,7 +170,7 @@ class _ResourceScreenState extends State<ResourceScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('地图', style: Theme.of(context).textTheme.titleMedium),
+            Text('地图选址', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
             TextField(
               key: const Key('resourceLat'),
@@ -182,6 +214,14 @@ class _ResourceScreenState extends State<ResourceScreen> {
               key: const Key('resourceMapApproval'),
               style: TextStyle(color: context.eiMuted, fontSize: 12),
             ),
+            const SizedBox(height: 12),
+            FilledButton(
+              key: const Key('siteAssessButton'),
+              onPressed: _assessing ? null : _assess,
+              child: Text(_assessing ? '正在生成初评' : '生成选址辅助初评'),
+            ),
+            if (_assessError != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_assessError!)),
+            if (_assessment != null) Padding(padding: const EdgeInsets.only(top: 12), child: SiteAssessmentPanel(data: _assessment!)),
           ],
         ),
       ),

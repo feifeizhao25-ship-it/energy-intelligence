@@ -196,6 +196,49 @@ class ApiService {
     return await _post('/api/v1/resource/wind', body: {'lat': lat, 'lng': lng});
   }
 
+  /// 底图是否开启。响应里没有密钥。
+  static Future<Map<String, dynamic>> getMapTiles() async {
+    return await _get('/api/v1/resource/map-tiles');
+  }
+
+  static Future<Map<String, dynamic>> assessSite({
+    required double lat,
+    required double lng,
+    String name = '',
+    String province = '',
+    String city = '',
+  }) async {
+    return await _post('/api/v1/resource/site-assessment', body: {
+      'lat': lat,
+      'lng': lng,
+      'name': name,
+      'province': province,
+      'city': city,
+    });
+  }
+
+  static Future<Map<String, dynamic>> getPolicyAlerts() async {
+    return await _get('/api/v1/alerts');
+  }
+
+  static Future<Map<String, dynamic>> subscribePolicyAlert(String province, String tech) async {
+    return await _post('/api/v1/alerts/subscriptions', body: {
+      'province': province,
+      'tech': tech,
+      'topic': tech,
+    });
+  }
+
+  static Future<List<int>> exportFeasibilityDraft(Map<String, dynamic> body) async {
+    final resp = await _client
+        .post(_uri('/api/v1/exports/feasibility'), headers: _headers, body: jsonEncode(body))
+        .timeout(const Duration(seconds: 20));
+    if (resp.statusCode >= 400) {
+      throw ApiException(resp.statusCode, '可研初稿导出没有完成');
+    }
+    return resp.bodyBytes;
+  }
+
   // ── Finance ───────────────────────────────────────────────────────────────
 
   /// Solar finance — accepts legacy screen-style map call and returns FinancialModel

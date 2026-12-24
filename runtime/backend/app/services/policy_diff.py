@@ -68,3 +68,24 @@ def diff_clauses(previous: str, current: str, similarity_floor: float = 0.0) -> 
         "unchanged": unchanged,
         "summary": f"新增{len(added)}条，删除{len(removed)}条，修改{len(modified)}条，未变{unchanged}条",
     }
+
+
+def public_clause_diff(previous: str, current: str, *, source_url: str = "", effective_date: str | None = None, title: str = "") -> dict:
+    """面向用户的条款级差异。没有前后正文时不编造条款。"""
+    if not (previous or "").strip() or not (current or "").strip():
+        return {
+            "changed": False,
+            "added": [],
+            "removed": [],
+            "modified": [],
+            "unchanged": 0,
+            "summary": "暂无完整前后正文，不展示虚构条款差异",
+            "source_url": source_url or "",
+            "effective_date": effective_date,
+            "title": title,
+        }
+    payload = diff_clauses(previous, current)
+    payload["source_url"] = source_url or ""
+    payload["effective_date"] = effective_date
+    payload["title"] = title
+    return payload

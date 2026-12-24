@@ -9,6 +9,7 @@ import { solarResourceLabel } from '@/lib/resource/solar-grade';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Legend } from 'recharts';
 import SunPathChart from './SunPathChart';
 import { ClimateEnvironment } from './ClimateEnvironment';
+import { SiteAssessmentPanel } from './SiteAssessmentPanel';
 
 interface LocationDetailProps {
     location: { lat: number; lng: number; name: string };
@@ -18,6 +19,7 @@ interface LocationDetailProps {
 export default function LocationDetail({ location, onClose }: LocationDetailProps) {
     const [loading, setLoading] = useState(true);
     const [data, setData] = useState<any>(null);
+    const [assessment, setAssessment] = useState<any>(null);
     const [activeTab, setActiveTab] = useState<'overview' | 'monthly' | 'analysis' | 'sunpath'>('overview');
 
     useEffect(() => {
@@ -30,8 +32,14 @@ export default function LocationDetail({ location, onClose }: LocationDetailProp
                     getWindResource(location.lat, location.lng),
                 ]);
                 const climate = domesticClimate(location.lat, location.lng);
+                const assessed = await fetch('/api/resource/site-assessment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ lat: location.lat, lng: location.lng, name: location.name }),
+                }).then((response) => response.json()).catch(() => null);
 
                 setData({ solar, wind, climate });
+                setAssessment(assessed?.data || null);
             } catch (error) {
                 console.error('Failed to fetch data', error);
             } finally {
@@ -111,6 +119,7 @@ export default function LocationDetail({ location, onClose }: LocationDetailProp
             <div className="p-4 space-y-6 flex-1">
                 {activeTab === 'overview' && (
                     <>
+                        <SiteAssessmentPanel assessment={assessment} />
                         {/* 太阳能板块 */}
                         <div className="bg-gray-700/30 rounded-lg p-3 border border-gray-600/50">
                             <div className="flex items-center justify-between mb-3">
@@ -124,7 +133,7 @@ export default function LocationDetail({ location, onClose }: LocationDetailProp
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <p className="text-xs text-gray-400">年总水平辐照量</p>
-                                    <p className="text-xl font-bold">{Math.round(solar.annual.ghi)} <span className="text-xs font-normal text-gray-400">kWh/m²</span></p>
+                                    <p className="text-xl font-bold">{Math.round(solar.annual.ghi)} <span className="text-xs font-normal text-gray-400">千瓦时/平方米</span></p>
                                 </div>
                                 <div>
                                     <p className="text-xs text-gray-400">峰值日照时数</p>
@@ -135,8 +144,8 @@ export default function LocationDetail({ location, onClose }: LocationDetailProp
                                     <p className="text-lg font-semibold">{Math.round(solar.annual.optimalTilt)}°</p>
                                 </div>
                                 <div>
-                                    <p className="text-xs text-gray-400">全国排名</p>
-                                    <p className="text-lg font-semibold">前 35%</p>
+                                    <p className="text-xs text-gray-400">资源等级</p>
+                                    <p className="text-lg font-semibold">{solar.annual.resourceClass} 类</p>
                                 </div>
                             </div>
                         </div>
@@ -184,7 +193,7 @@ export default function LocationDetail({ location, onClose }: LocationDetailProp
                 {activeTab === 'monthly' && (
                     <div className="space-y-6">
                         <div className="h-64 w-full">
-                            <h4 className="text-xs font-semibold text-gray-400 mb-2">月度总辐照量 (kWh/m²)</h4>
+                            <h4 className="text-xs font-semibold text-gray-400 mb-2">月度总辐照量（千瓦时/平方米）</h4>
                             <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={chartData}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
@@ -219,14 +228,12 @@ export default function LocationDetail({ location, onClose }: LocationDetailProp
                     <div className="space-y-4">
                         <div className="bg-indigo-900/30 border border-indigo-500/30 p-3 rounded-lg">
                             <h4 className="text-sm font-bold text-indigo-300 flex items-center gap-2 mb-2">
-                                <Info className="w-4 h-4" /> AI综合评价
+                                <Info className="w-4 h-4" /> 资源说明
                             </h4>
                             <p className="text-sm text-gray-300 leading-relaxed">
-                                该地区<span className="text-orange-400 font-bold">太阳能资源{solar.annual.ghi > 1400 ? '丰富' : '一般'}</span>，
-                                <span className="text-blue-400 font-bold">风能资源{wind.annual.avgSpeed > 6 ? '较好' : '较弱'}</span>。
-                                {solar.annual.ghi > 1400 ? '建议优先开发光伏项目。' : ''}
-                                {wind.annual.avgSpeed > 6 ? '风电开发具有一定潜力，建议采用低风速机型。' : ''}
-                                根据气候数据，{climate.annual.temperature > 25 ? '夏季气温较高，需关注组件温度系数影响。' : '气温适宜，利于设备运行。'}
+                                该点样本显示太阳能资源{solar.annual.ghi > 1400 ? '相对较好' : '一般'}，
+                                风能资源{wind.annual.avgSpeed > 6 ? '相对较好' : '较弱'}。
+                                以上只复述离线样本，不构成选址决定或投资建议。
                             </p>
                         </div>
 
@@ -242,7 +249,7 @@ export default function LocationDetail({ location, onClose }: LocationDetailProp
             </div>
 
             <div className="p-3 border-t border-gray-700 text-xs text-gray-500 bg-gray-800/95 sticky bottom-0 text-center">
-                数据来源: {data?.climate?.provenance || '国内省级离线样本'} | 经度: {location.lng.toFixed(2)} 纬度: {location.lat.toFixed(2)}
+                初评结果仅供参考，不构成投资建议或现场勘测结论。数据来源: {data?.climate?.provenance || '国内省级离线样本'} | 经度: {location.lng.toFixed(2)} 纬度: {location.lat.toFixed(2)}
             </div>
         </div>
     );
