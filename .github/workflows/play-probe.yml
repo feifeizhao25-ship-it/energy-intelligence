@@ -4,9 +4,23 @@ name: Play probe (EnergyIQ)
 # 'sh -c' invocation, so no variable or shell option survives from one
 # line to the next. The emulator script below is therefore a single line
 # (bash probe.sh); probe.sh and probe.py are written by a normal run step.
+# Probe round 4 showed a hard login wall with no guest/first-run flow,
+# so this round registers a fresh probe account in-app (Sign up free)
+# and then explores the logged-in UI. Input rule: adb input text only
+# needs spaces as %s; do NOT percent-encode + @ !. Dismiss the soft
+# keyboard (Back) before tapping the next field.
 
 on:
   workflow_dispatch:
+    inputs:
+      probe_email:
+        description: 'Probe email'
+        required: false
+        default: 'feifeizhao25+eiq0-1225@gmail.com'
+      probe_password:
+        description: 'Probe password'
+        required: false
+        default: ''
 
 jobs:
   probe:
@@ -52,7 +66,7 @@ jobs:
           ls -l probe || true
           SHEOF
           cat > probe.py <<'PYEOF'
-          import subprocess, time
+          import subprocess, time, os
           def run(*a):
               subprocess.run(list(a), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
           def shot(name):
@@ -61,27 +75,34 @@ jobs:
               print("shot", name, flush=True)
           def tap(x, y):
               run("adb", "shell", "input", "tap", str(x), str(y)); time.sleep(2)
+          def typ(s):
+              esc = s.replace('%', '%25').replace(' ', '%s')
+              run("adb", "shell", "input", "text", esc); time.sleep(1)
           def back():
               run("adb", "shell", "input", "keyevent", "4"); time.sleep(2)
           def swipe():
               run("adb", "shell", "input", "swipe", "540", "1400", "540", "700", "300"); time.sleep(2)
           shot("01-launch")
-          tap(540, 1700); shot("02-after-bottom-cta")
-          tap(540, 1200); shot("03-after-center-tap")
-          tap(540, 1760); shot("04-after-continue")
-          for j, x in enumerate([135, 405, 675, 945]):
-              tap(x, 1810); shot(f"05-nav-{j+1}")
-          tap(540, 900); shot("06-card-tap")
-          back(); shot("07-after-back")
-          swipe(); shot("08-scrolled")
-          tap(540, 600); shot("09-top-card")
-          tap(945, 300); shot("10-top-right")
-          swipe(); shot("11-scrolled-2")
-          tap(540, 1400); shot("12-lower-card")
+          tap(730, 1728); time.sleep(3); shot("02-signup-form")
+          tap(539, 950); typ("Probe User"); shot("03-name-typed")
+          back(); tap(539, 1083); typ(os.environ.get("PROBE_EMAIL", "")); shot("04-email-typed")
+          back(); tap(539, 1233); typ(os.environ.get("PROBE_PASSWORD", "")); shot("05-password-typed")
+          back(); tap(539, 1400); typ(os.environ.get("PROBE_PASSWORD", "")); shot("06-confirm-typed")
+          back(); tap(539, 1601); time.sleep(8); shot("07-after-signup")
+          for j, x in enumerate([108, 324, 540, 756, 972]):
+              tap(x, 1810); shot(f"08-nav-{j+1}")
+          tap(540, 900); shot("09-card-tap")
+          back(); shot("10-after-back")
+          swipe(); shot("11-scrolled")
+          tap(945, 300); shot("12-top-right")
+          tap(540, 1650); shot("13-fab")
           PYEOF
           chmod +x probe.sh
           ls -l probe.sh probe.py
       - name: Probe on emulator
+        env:
+          PROBE_EMAIL: ${{ inputs.probe_email }}
+          PROBE_PASSWORD: ${{ inputs.probe_password }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
