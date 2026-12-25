@@ -23,16 +23,17 @@ jobs:
           channel: stable
           flutter-version: '3.38.10'
       - name: Build debug APK
+        env:
+          ALLOW_DEBUG_RELEASE_SIGNING: 'true'
         run: |
           cd android-global
           flutter pub get
           flutter build apk --debug
       - name: Enable KVM for emulator
         run: |
-          ls -l /dev/kvm || true
+          ls -l /dev/kvm || echo "NO /dev/kvm device"
           sudo chmod 666 /dev/kvm || true
-          ls -l /dev/kvm
-          id
+          ls -l /dev/kvm || true
       - name: Write probe files
         run: |
           cat > probe.sh <<'SHEOF'
