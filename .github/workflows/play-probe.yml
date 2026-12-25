@@ -4,11 +4,13 @@ name: Play probe (EnergyIQ)
 # 'sh -c' invocation, so no variable or shell option survives from one
 # line to the next. The emulator script below is therefore a single line
 # (bash probe.sh); probe.sh and probe.py are written by a normal run step.
-# Lessons from probe round 5 (run #5): the signup form was never reached
-# (taps ran while the splash was still showing) and Back on a root page
-# exits the app. This round waits for full load, captures the real signup
-# form first, uses the Gboard hide key (112,1860) to dismiss the keyboard,
-# and verifies the foreground app before every critical step.
+# Probe round 6 captured the REAL signup form (measured coordinates):
+# Step 1 of 2: Full Name (540,557), Email (540,710), Password (540,854),
+# Continue (540,1056). Step 2 of 2: Company (540,557), Role (540,710),
+# terms checkbox (119,870), Back (292,1066), Sign Up (788,1066).
+# Round 6 stopped at Step 2 because the terms box was never tapped.
+# This round also disables the Pixel Launcher (ANR source in other apps)
+# and double-taps fields before typing so focus is certain.
 
 on:
   workflow_dispatch:
@@ -60,6 +62,8 @@ jobs:
           sleep 2
           adb shell wm size || true
           mkdir -p probe
+          adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
+          adb shell pm disable-user --user 0 com.android.launcher3 || true
           adb shell monkey -p com.energy.global -c android.intent.category.LAUNCHER 1 || true
           sleep 12
           python3 probe.py || true
@@ -81,6 +85,8 @@ jobs:
               print("shot", name, flush=True)
           def tap(x, y):
               run("adb", "shell", "input", "tap", str(x), str(y)); time.sleep(2)
+          def tap2(x, y):
+              tap(x, y); time.sleep(1); tap(x, y)
           def typ(s):
               esc = s.replace('%', '%25').replace(' ', '%s')
               run("adb", "shell", "input", "text", esc); time.sleep(1)
@@ -113,24 +119,27 @@ jobs:
           ensure_app()
           tap(730, 1728); time.sleep(5); shot("02-signup-form")
           ensure_app()
-          tap(539, 950); typ("Probe User"); shot("03-name-typed")
+          tap2(540, 557); typ("Probe User"); shot("03-name-typed")
           dismiss_kb(); ensure_app()
-          tap(539, 1083); typ(os.environ.get("PROBE_EMAIL", "")); shot("04-email-typed")
+          tap2(540, 710); typ(os.environ.get("PROBE_EMAIL", "")); shot("04-email-typed")
           dismiss_kb(); ensure_app()
-          tap(539, 1233); typ(os.environ.get("PROBE_PASSWORD", "")); shot("05-password-typed")
+          tap2(540, 854); typ(os.environ.get("PROBE_PASSWORD", "")); shot("05-password-typed")
           dismiss_kb(); ensure_app()
-          tap(539, 1400); typ(os.environ.get("PROBE_PASSWORD", "")); shot("06-confirm-typed")
-          dismiss_kb(); ensure_app()
-          tap(539, 1601); time.sleep(8); shot("07-after-signup")
-          tap(539, 1601); time.sleep(6); shot("07b-retry-submit")
+          tap(540, 1056); time.sleep(5); shot("06-step2")
+          dismiss_kb(); shot("06b-step2-nokb")
+          tap2(540, 557); typ("Probe"); shot("06c-company-typed")
+          dismiss_kb()
+          tap(119, 870); time.sleep(2); shot("07-terms-checked")
+          tap(788, 1066); time.sleep(8); shot("08-after-signup")
+          tap(788, 1066); time.sleep(6); shot("08b-retry-signup")
           ensure_app()
           for j, x in enumerate([108, 324, 540, 756, 972]):
-              tap(x, 1810); shot(f"08-nav-{j+1}")
-          tap(540, 900); shot("09-card-tap")
-          back(); ensure_app(); shot("10-after-back")
-          swipe(); shot("11-scrolled")
-          tap(945, 300); shot("12-top-right")
-          tap(540, 1650); shot("13-fab")
+              tap(x, 1810); shot(f"09-nav-{j+1}")
+          tap(540, 900); shot("10-card-tap")
+          back(); ensure_app(); shot("11-after-back")
+          swipe(); shot("12-scrolled")
+          tap(945, 300); shot("13-top-right")
+          tap(540, 1650); shot("14-fab")
           PYEOF
           chmod +x probe.sh
           ls -l probe.sh probe.py
