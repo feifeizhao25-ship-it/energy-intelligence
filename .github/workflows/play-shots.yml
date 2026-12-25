@@ -11,6 +11,10 @@ name: Play screenshots (EnergyIQ)
 # v3 changes: restore the standalone KVM step BEFORE the emulator runner
 # step (v2 moved KVM into shots.sh, which only runs after the emulator
 # starts booting, so shots run #2 timed out waiting for boot).
+# v4 changes: install libpulse0 before the emulator step. Shots runs #2
+# and #3 both died with "qemu-system-x86_64: error while loading shared
+# libraries: libpulse.so.0" (KVM itself was fine: /dev/kvm existed and
+# was chmodded); the emulator binary cannot start without PulseAudio libs.
 # The probe account feifeizhao25+eiq0-1225@gmail.com was registered in
 # probe round 7, so this workflow SIGNS IN with it (no re-registration).
 # Release build is preferred (the debug build shows a Flutter overflow
@@ -162,6 +166,11 @@ jobs:
           sudo chmod 666 /dev/kvm || true
           ls -l /dev/kvm
           id
+      - name: Install emulator dependencies
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libpulse0
       - name: Run emulator and capture screenshots
         uses: reactivecircus/android-emulator-runner@v2
         with:
