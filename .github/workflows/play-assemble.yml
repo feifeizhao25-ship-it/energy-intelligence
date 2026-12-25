@@ -1,0 +1,51 @@
+name: Assemble Play screenshots (EnergyIQ)
+
+# Replaces the 8 login-page screenshots that shots run #1 wrongly
+# committed (its login never succeeded) with real, human-verified
+# inner pages from probe round 7 (run 51825239875, play-probe-energyiq):
+# - 08-after-signup: real dashboard (has an API error card in the middle;
+#   temporary placeholder until the re-shoot captures a clean one)
+# - 09-nav-2: Projects (empty state), 09-nav-3: Resources,
+#   09-nav-4: Finance (ROI models), 09-nav-5: AI Assistant
+# - 10-after-back: clean login page
+# ROI calculator detail and the settings/subscription page have no real
+# image yet (they were never opened while logged in); those two slots
+# stay empty until the re-shoot fills them. Files are located by name
+# with find: artifact internal layouts vary.
+
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download verified screenshot artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p probe7
+          gh run download 51825239875 --name play-probe-energyiq --dir probe7
+          find probe7 -type f | sort
+      - name: Assemble real screenshots and commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          rm -f store-assets/play/phone/*.png
+          mkdir -p store-assets/play/phone
+          cp "$(find probe7 -name '08-after-signup.png' | head -n 1)" store-assets/play/phone/01-dashboard.png
+          cp "$(find probe7 -name '09-nav-2.png' | head -n 1)" store-assets/play/phone/02-projects.png
+          cp "$(find probe7 -name '09-nav-3.png' | head -n 1)" store-assets/play/phone/03-resources.png
+          cp "$(find probe7 -name '09-nav-4.png' | head -n 1)" store-assets/play/phone/04-finance.png
+          cp "$(find probe7 -name '09-nav-5.png' | head -n 1)" store-assets/play/phone/05-ai.png
+          cp "$(find probe7 -name '10-after-back.png' | head -n 1)" store-assets/play/phone/08-login.png
+          ls -l store-assets/play/phone
+          git add store-assets/play/phone
+          git commit -m "Assemble real Google Play phone screenshots (EnergyIQ)" || echo "nothing to commit"
+          git push
