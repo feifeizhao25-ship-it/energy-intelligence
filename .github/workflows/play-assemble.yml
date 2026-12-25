@@ -7,7 +7,7 @@ name: Assemble Play screenshots (EnergyIQ)
 #   temporary placeholder until the re-shoot captures a clean one)
 # - 09-nav-2: Projects (empty state), 09-nav-3: Resources,
 #   09-nav-4: Finance (ROI models), 09-nav-5: AI Assistant
-# - 10-after-back: clean login page
+# - 11-after-back: clean login page
 # ROI calculator detail and the settings/subscription page have no real
 # image yet (they were never opened while logged in); those two slots
 # stay empty until the re-shoot fills them. Files are located by name
@@ -44,7 +44,7 @@ jobs:
           cp "$(find probe7 -name '09-nav-3.png' | head -n 1)" store-assets/play/phone/03-resources.png
           cp "$(find probe7 -name '09-nav-4.png' | head -n 1)" store-assets/play/phone/04-finance.png
           cp "$(find probe7 -name '09-nav-5.png' | head -n 1)" store-assets/play/phone/05-ai.png
-          cp "$(find probe7 -name '10-after-back.png' | head -n 1)" store-assets/play/phone/08-login.png
+          cp "$(find probe7 -name '11-after-back.png' | head -n 1)" store-assets/play/phone/08-login.png
           ls -l store-assets/play/phone
           git add store-assets/play/phone
           git commit -m "Assemble real Google Play phone screenshots (EnergyIQ)" || echo "nothing to commit"
