@@ -1,0 +1,190 @@
+name: Play screenshots (EnergyIQ)
+
+# Captures the 8 Google Play phone screenshots (1080x1920) on the emulator
+# and commits them to store-assets/play/phone/ on main.
+# The probe account feifeizhao25+eiq0-1225@gmail.com was registered in
+# probe round 7, so this workflow SIGNS IN with it (no re-registration).
+# Release build is preferred (the debug build shows a Flutter overflow
+# banner on the signup screens); if the release build fails, it falls
+# back to debug and the shots are still taken.
+# Bottom nav (probe round 7, y=1785): Dashboard 108, Projects 324,
+# Resources 540, Finance 756, AI 972. Avatar (profile/settings) 1018,173.
+# Finance is the in-app ROI calculator equivalent (Solar PV Model with
+# IRR/NPV/LCOE). There is no guide-article section and no standalone
+# pricing page inside the app; the avatar menu is checked for a
+# settings/subscription entry instead. NEVER press Back on a root tab
+# page (it exits to the login page).
+
+on:
+  workflow_dispatch:
+    inputs:
+      probe_email:
+        description: 'Probe email'
+        required: false
+        default: 'feifeizhao25+eiq0-1225@gmail.com'
+      probe_password:
+        description: 'Probe password'
+        required: false
+        default: ''
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.38.10'
+      - name: Build APK (release preferred, debug fallback)
+        env:
+          ALLOW_DEBUG_RELEASE_SIGNING: 'true'
+        run: |
+          cd android-global
+          flutter pub get
+          if flutter build apk --release; then
+            cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/app-play.apk
+          else
+            flutter build apk --debug
+            cp build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/app-play.apk
+          fi
+          ls -lh build/app/outputs/flutter-apk/app-play.apk
+      - name: Enable KVM for emulator
+        run: |
+          ls -l /dev/kvm || echo "NO /dev/kvm device"
+          sudo chmod 666 /dev/kvm || true
+          ls -l /dev/kvm || true
+      - name: Write capture files
+        run: |
+          cat > shots.sh <<'SHEOF'
+          #!/bin/bash
+          set -e
+          ls -lh android-global/build/app/outputs/flutter-apk/app-play.apk
+          adb install -r android-global/build/app/outputs/flutter-apk/app-play.apk
+          adb shell wm size 1080x1920 || true
+          adb shell wm density 400 || true
+          sleep 2
+          adb shell wm size || true
+          mkdir -p probe store-assets/play/phone
+          adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
+          adb shell pm disable-user --user 0 com.android.launcher3 || true
+          adb shell monkey -p com.energy.global -c android.intent.category.LAUNCHER 1 || true
+          sleep 12
+          python3 shots.py || true
+          ls -l store-assets/play/phone probe || true
+          SHEOF
+          cat > shots.py <<'PYEOF'
+          import subprocess, time, os
+          PKG = "com.energy.global"
+          def run(*a):
+              subprocess.run(list(a), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+          def out(*a):
+              try:
+                  return subprocess.check_output(list(a), text=True, stderr=subprocess.DEVNULL)
+              except Exception:
+                  return ""
+          def shot(name):
+              with open(f"probe/{name}.png", "wb") as f:
+                  subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f)
+              print("shot", name, flush=True)
+          def tap(x, y):
+              run("adb", "shell", "input", "tap", str(x), str(y)); time.sleep(2)
+          def typ(s):
+              esc = s.replace('%', '%25').replace(' ', '%s')
+              run("adb", "shell", "input", "text", esc); time.sleep(1)
+          def back():
+              run("adb", "shell", "input", "keyevent", "4"); time.sleep(2)
+          def dismiss_kb():
+              tap(112, 1860)
+          def swipe_up():
+              run("adb", "shell", "input", "swipe", "540", "1400", "540", "700", "300"); time.sleep(2)
+          def nav(x):
+              tap(x, 1785); time.sleep(5)
+          def focus():
+              f = out("adb", "shell", "dumpsys", "window", "windows")
+              for line in f.splitlines():
+                  if "mCurrentFocus" in line:
+                      print("focus:", line.strip(), flush=True); return line
+              print("focus: unknown", flush=True); return ""
+          def anr_check():
+              d = out("adb", "shell", "dumpsys", "window", "windows")
+              if "Not Responding" in d or "isn't responding" in d:
+                  print("ANR dialog detected, tapping Wait", flush=True)
+                  tap(540, 1105); time.sleep(5)
+          def ensure_app():
+              anr_check()
+              f = focus()
+              if PKG not in f:
+                  print("app not in foreground, relaunching", flush=True)
+                  run("adb", "shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+                  time.sleep(8)
+                  anr_check()
+          shot("01-launch"); time.sleep(3); shot("01b-loaded")
+          ensure_app()
+          tap(539, 1083); time.sleep(3); typ(os.environ.get("PROBE_EMAIL", "")); shot("02-email-typed")
+          dismiss_kb(); ensure_app()
+          tap(539, 1233); time.sleep(2); typ(os.environ.get("PROBE_PASSWORD", "")); shot("03-password-typed")
+          dismiss_kb(); ensure_app()
+          tap(539, 1601); time.sleep(8); shot("04-after-signin")
+          tap(539, 1601); time.sleep(6); shot("04b-retry-signin")
+          ensure_app()
+          nav(108); shot("01-dashboard")
+          swipe_up(); shot("01b-dashboard-scrolled")
+          nav(324); shot("02-projects")
+          nav(540); shot("03-resources")
+          tap(540, 750); time.sleep(5); shot("03b-assessment-detail")
+          back(); ensure_app()
+          nav(756); shot("04-finance")
+          tap(540, 750); time.sleep(5); shot("04b-roi-detail")
+          back(); ensure_app()
+          nav(972); shot("05-ai")
+          tap(1018, 173); time.sleep(5); shot("06-avatar-menu")
+          tap(540, 900); time.sleep(5); shot("06b-avatar-detail")
+          PYEOF
+          chmod +x shots.sh
+          ls -l shots.sh shots.py
+      - name: Capture on emulator
+        env:
+          PROBE_EMAIL: ${{ inputs.probe_email }}
+          PROBE_PASSWORD: ${{ inputs.probe_password }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: true
+          disable-linux-hw-accel: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash shots.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: play-shots-energyiq
+          path: probe
+          retention-days: 7
+      - name: Commit screenshots to main
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          cp probe/01b-dashboard-scrolled.png store-assets/play/phone/01-dashboard.png
+          cp probe/02-projects.png store-assets/play/phone/02-projects.png
+          cp probe/03-resources.png store-assets/play/phone/03-resources.png
+          cp probe/04-finance.png store-assets/play/phone/04-finance.png
+          cp probe/05-ai.png store-assets/play/phone/05-ai.png
+          cp probe/04b-roi-detail.png store-assets/play/phone/06-roi-detail.png
+          cp probe/06b-avatar-detail.png store-assets/play/phone/07-settings.png
+          cp probe/01b-loaded.png store-assets/play/phone/08-login.png
+          git add store-assets/play/phone
+          git commit -m "Add Google Play phone screenshots (EnergyIQ)" || echo "nothing to commit"
+          git push
