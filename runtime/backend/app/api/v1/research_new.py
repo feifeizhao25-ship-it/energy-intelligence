@@ -17,6 +17,36 @@ def load_corpus(path=None) -> list[dict]:
     return records if isinstance(records, list) else []
 
 
+def _paper_from_row(row: dict, keyword: str) -> dict:
+    title = str(row.get("title") or "")
+    abstract = str(row.get("abstract") or "")
+    year = row.get("year") if isinstance(row.get("year"), int) else 0
+    return {
+        "id": row.get("external_id") or "",
+        "title": title[:200],
+        "authors": str(row.get("authors") or "")[:100],
+        "year": year,
+        "citations": 0,
+        "abstract": abstract,
+        "latex": abstract if ("$" in abstract or "\\" in abstract) else None,
+        "doi": row.get("doi"),
+        "url": row.get("url") or "",
+        "journal": row.get("source") or "国内学术语料",
+        "keywords": [keyword] if keyword else [],
+        "licence": row.get("licence") or "",
+    }
+
+
+def list_domestic_corpus(path=None) -> list[dict]:
+    papers = []
+    for row in load_corpus(path):
+        title = str(row.get("title") or "").strip()
+        if not title:
+            continue
+        papers.append(_paper_from_row(row, ""))
+    return papers
+
+
 def search_domestic_corpus(query: str, path=None) -> list[dict]:
     needle = query.strip().lower()
     if len(needle) < 2:
@@ -27,19 +57,5 @@ def search_domestic_corpus(query: str, path=None) -> list[dict]:
         abstract = str(row.get("abstract") or "")
         if needle not in title.lower() and needle not in abstract.lower():
             continue
-        year = row.get("year") if isinstance(row.get("year"), int) else 0
-        papers.append({
-            "id": row.get("external_id") or "",
-            "title": title[:200],
-            "authors": str(row.get("authors") or "")[:100],
-            "year": year,
-            "citations": 0,
-            "abstract": abstract,
-            "latex": abstract if ("$" in abstract or "\\" in abstract) else None,
-            "doi": row.get("doi"),
-            "url": row.get("url") or "",
-            "journal": row.get("source") or "国内学术语料",
-            "keywords": [needle],
-            "licence": row.get("licence") or "",
-        })
+        papers.append(_paper_from_row(row, needle))
     return papers

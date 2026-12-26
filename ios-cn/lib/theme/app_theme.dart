@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'system_ui.dart';
 
 class AppTheme {
   static const Color primaryColor = Color(0xFF1D4ED8);
@@ -27,6 +28,7 @@ class AppTheme {
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
+        systemOverlayStyle: eiDarkAppBarOverlay,
         titleTextStyle: TextStyle(
           fontSize: 20,
           fontWeight: FontWeight.bold,
@@ -202,6 +204,7 @@ class AppTheme {
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
+        systemOverlayStyle: eiDarkAppBarOverlay,
       ),
       cardTheme: CardThemeData(
         color: card,

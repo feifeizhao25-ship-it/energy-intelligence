@@ -29,6 +29,43 @@ class _Dictation implements VoiceDictation {
   }
 }
 
+class _UnavailableDictation implements VoiceDictation {
+  @override
+  bool isListening = false;
+
+  @override
+  Future<bool> start({
+    required String localeId,
+    required void Function(String text) onText,
+    void Function()? onDone,
+    void Function(String code)? onError,
+  }) async {
+    onError?.call('unavailable');
+    return false;
+  }
+
+  @override
+  Future<void> stop() async {}
+}
+
+class _Recorder implements VoiceRecorder {
+  var started = false;
+  @override
+  Future<bool> hasPermission() async => true;
+
+  @override
+  Future<bool> start() async {
+    started = true;
+    return true;
+  }
+
+  @override
+  Future<List<int>?> stop() async {
+    started = false;
+    return [1, 2, 3, 4];
+  }
+}
+
 class _Speaker extends VoiceSpeaker {
   final events = <String>[];
 
@@ -106,5 +143,38 @@ void main() {
     await t.pump();
     expect(speaker.events.last, 'stop');
     expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
+  });
+
+  testWidgets('recognizer unavailable falls back to recording and server transcript', (t) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    final recorder = _Recorder();
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: VoiceMicButton(
+          controller: controller,
+          locale: VoiceLocale.chinese,
+          voice: VoiceIo(dictation: _UnavailableDictation(), speaker: _Speaker()),
+          recorder: recorder,
+          transcribe: (bytes) async {
+            expect(bytes, [1, 2, 3, 4]);
+            return '江苏电价';
+          },
+          startLabel: '语音输入',
+          stopLabel: '停止语音',
+          deniedMessage: '需要麦克风权限',
+          unavailableMessage: '无法使用语音输入',
+        ),
+      ),
+    ));
+
+    await t.tap(find.byTooltip('语音输入'));
+    await t.pump();
+    expect(recorder.started, isTrue);
+    expect(find.byTooltip('停止语音'), findsOneWidget);
+
+    await t.tap(find.byTooltip('停止语音'));
+    await t.pumpAndSettle();
+    expect(controller.text, '江苏电价');
   });
 }

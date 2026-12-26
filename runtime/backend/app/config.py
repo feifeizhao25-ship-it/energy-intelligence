@@ -324,8 +324,11 @@ class Settings(BaseSettings):
     GAODE_MAP_KEY: Optional[str] = None
     TENCENT_MAP_KEY: Optional[str] = None
     TENCENT_MAP_SK: Optional[str] = None
-    # 审图号只从环境变量读。空着时接口写「审图号未配置」，不在代码里编造编号。
+    # 审图号从环境变量或 MAP_CONFIG_FILE / data/map_config.json 读。空着时接口写「审图号未配置」，不在代码里编造编号。
     MAP_APPROVAL_NO: Optional[str] = None
+    MAP_CONFIG_FILE: str = ""
+    # 语音转写模型名。密钥仍走 DASHSCOPE_API_KEY，不在这里写密钥。
+    VOICE_ASR_MODEL: str = "qwen3-asr-flash"
     # OpenWeatherMap 仅国际路径。国内版在校验里清空。
     OPENWEATHER_API_KEY: Optional[str] = None
     CRAWLER_CONTACT_EMAIL: Optional[str] = None

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'services/api_service.dart';
 import 'services/display_preferences.dart';
 import 'theme/app_theme.dart';
+import 'theme/system_ui.dart';
 import 'widgets/calm_error_card.dart';
 import 'widgets/responsive_frame.dart';
 import 'screens/auth/login_screen.dart';
@@ -69,12 +71,16 @@ class _NewEnergyAppState extends State<NewEnergyApp> {
       builder: (context, child) {
         final media = MediaQuery.of(context);
         final scaled = prefs.largeText ? media.textScaler.scale(1) * 1.25 : media.textScaler.scale(1);
-        return MediaQuery(
-          data: media.copyWith(textScaler: TextScaler.linear(scaled)),
-          child: ResponsiveFrame(
-            child: prefs.plainMode
-                ? Banner(message: '通俗显示', location: BannerLocation.topEnd, child: child ?? const SizedBox.shrink())
-                : (child ?? const SizedBox.shrink()),
+        final overlay = eiOverlayForBrightness(Theme.of(context).brightness);
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: overlay,
+          child: MediaQuery(
+            data: media.copyWith(textScaler: TextScaler.linear(scaled)),
+            child: ResponsiveFrame(
+              child: prefs.plainMode
+                  ? Banner(message: '通俗显示', location: BannerLocation.topEnd, child: child ?? const SizedBox.shrink())
+                  : (child ?? const SizedBox.shrink()),
+            ),
           ),
         );
       },
