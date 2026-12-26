@@ -16,7 +16,8 @@ void main() {
     final url = resourceTileUrl(_tencentTemplate, 'tencent', 6, 52, 24);
     expect(url, contains('z=6'));
     expect(url, contains('x=52'));
-    expect(url, contains('y=24'));
+    expect(url, contains('y=39'));
+    expect(url, isNot(contains('y=24')));
     expect(url, isNot(contains('key=')));
     expect(url, isNot(contains('secret')));
     final tiles = resourceTileLayout(
@@ -27,6 +28,34 @@ void main() {
     );
     expect(tiles, isNotEmpty);
     expect(tiles.every((tile) => !tile.url.contains('secret')), isTrue);
+  });
+
+  test('腾讯瓦片按 TMS 翻转 Y，北京上海苏州对齐北半球底图', () {
+    expect(resourceTileRequestY('tencent', 6, 24), 39);
+    expect(resourceTileRequestY('amap', 6, 24), 24);
+    expect(resourceTileRequestY('tianditu', 6, 24, tms: true), 39);
+    final beijing = resourceTileLayout(
+      template: _tencentTemplate,
+      provider: 'tencent',
+      lat: 39.9,
+      lng: 116.4,
+    );
+    expect(beijing.any((tile) => tile.url.contains('x=52') && tile.url.contains('y=39')), isTrue);
+    expect(beijing.any((tile) => tile.url.contains('y=24')), isFalse);
+    final shanghai = resourceTileUrl(_tencentTemplate, 'tencent', 6, 53, 26);
+    final suzhou = resourceTileUrl(_tencentTemplate, 'tencent', 6, 53, 26);
+    expect(shanghai, contains('y=37'));
+    expect(suzhou, contains('y=37'));
+    final parsed = ResourceMapStatus.fromJson({
+      'enabled': true,
+      'provider': 'tencent',
+      'reason': '',
+      'template': _tencentTemplate,
+      'scheme': 'tms',
+      'tms': true,
+      'approval_label': '审图号未配置',
+    });
+    expect(parsed.tms, isTrue);
   });
 
   testWidgets('地图本身可以拖动，并保留选点标记', (t) async {
@@ -115,6 +144,7 @@ void main() {
     expect(find.byKey(const Key('resourceLat')), findsOneWidget);
     expect(urls, isNotEmpty);
     expect(urls.every((url) => url.contains('map.gtimg.com') && !url.contains('key=')), isTrue);
+    expect(urls.any((url) => url.contains('y=24')), isFalse);
     expect(find.byKey(const Key('resourceMapGesture')), findsOneWidget);
     expect(find.byTooltip('放大'), findsOneWidget);
     expect(find.byKey(const Key('resourceLayerSolar')), findsOneWidget);

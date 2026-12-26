@@ -1,4 +1,4 @@
-import { mapTileStatus, siblingTileUpstream, tileBytesLookLikeImage, tileUpstream } from './tiles';
+import { mapTileStatus, siblingTileUpstream, tencentTmsY, tileBytesLookLikeImage, tileUpstream } from './tiles';
 
 describe('国内地图瓦片', () => {
     it('未配置密钥时关闭，返回值不含密钥', () => {
@@ -21,10 +21,12 @@ describe('国内地图瓦片', () => {
         const missing = mapTileStatus({ APP_EDITION: 'cn', TENCENT_MAP_KEY: '' });
         expect(missing).toEqual({ enabled: false, reason: 'key-unset', provider: 'tencent' });
         const env = { APP_EDITION: 'cn', MAP_TILE_PROVIDER: 'tencent', TENCENT_MAP_KEY: 'tencent-secret' };
-        expect(mapTileStatus(env)).toEqual({ enabled: true, provider: 'tencent', reason: '' });
+        expect(mapTileStatus(env)).toEqual({ enabled: true, provider: 'tencent', reason: '', scheme: 'tms', tms: true });
         expect(JSON.stringify(mapTileStatus(env))).not.toContain('tencent-secret');
         const url = tileUpstream(env, 5, 26, 12);
         expect(url).toContain('map.gtimg.com');
+        expect(url).toContain('y=19');
+        expect(url).not.toContain('y=12');
         expect(url).not.toContain('tencent-secret');
         expect(url).not.toContain('key=');
         const next = siblingTileUpstream(url || '');
@@ -32,11 +34,27 @@ describe('国内地图瓦片', () => {
         expect(next).not.toBe(url);
     });
 
+    it('腾讯瓦片把 XYZ 的 y 翻成 TMS，北京上海苏州落在北半球', () => {
+        expect(tencentTmsY(6, 24)).toBe(39);
+        const env = { APP_EDITION: 'cn', TENCENT_MAP_KEY: 'tencent-secret' };
+        const beijing = tileUpstream(env, 6, 52, 24);
+        const shanghai = tileUpstream(env, 6, 53, 26);
+        const suzhou = tileUpstream(env, 6, 53, 26);
+        expect(beijing).toContain('y=39');
+        expect(shanghai).toContain('y=37');
+        expect(suzhou).toContain('y=37');
+        expect(beijing).not.toContain('y=24');
+        const amap = tileUpstream({ APP_EDITION: 'cn', MAP_TILE_PROVIDER: 'amap', GAODE_MAP_KEY: 'gaode-secret' }, 6, 52, 24);
+        expect(amap).toContain('y=24');
+        const tianditu = tileUpstream({ APP_EDITION: 'cn', MAP_TILE_PROVIDER: 'tianditu', TIANDITU_KEY: 'secret-key' }, 6, 52, 24);
+        expect(tianditu).toContain('TILEROW=24');
+    });
+
     it('高德瓦片只在配了密钥时开启，地址里不带密钥', () => {
         const missing = mapTileStatus({ APP_EDITION: 'cn', MAP_TILE_PROVIDER: 'amap', GAODE_MAP_KEY: '' });
         expect(missing).toEqual({ enabled: false, reason: 'key-unset', provider: 'amap' });
         const env = { APP_EDITION: 'cn', MAP_TILE_PROVIDER: 'gaode', GAODE_MAP_KEY: 'gaode-secret' };
-        expect(mapTileStatus(env)).toEqual({ enabled: true, provider: 'amap', reason: '' });
+        expect(mapTileStatus(env)).toEqual({ enabled: true, provider: 'amap', reason: '', scheme: 'xyz', tms: false });
         const url = tileUpstream(env, 5, 26, 12);
         expect(url).toContain('autonavi.com');
         expect(url).not.toContain('gaode-secret');

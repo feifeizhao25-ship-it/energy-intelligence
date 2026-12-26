@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from app.services.map_tiles import public_map_status
+from app.services.map_tiles import map_tiles, public_map_status
 
 
 class Cfg:
@@ -35,6 +35,8 @@ def test_tencent_key_enables_tiles_without_putting_the_key_in_the_body():
     assert "gtimg.com" in body["template"]
     assert "tencent-secret-value" not in json.dumps(body)
     assert "key=" not in body["template"]
+    assert body["scheme"] == "tms"
+    assert body["tms"] is True
     assert body["approval_label"] == "审图号未配置"
     Cfg.TENCENT_MAP_KEY = ""
 
@@ -74,5 +76,26 @@ async def test_map_tiles_route_reads_the_env_key_and_hides_it(client, monkeypatc
     body = response.json()
     assert body["enabled"] is True
     assert body["provider"] == "tencent"
+    assert body["scheme"] == "tms"
+    assert body["tms"] is True
     assert body["approval_label"] == "审图号未配置"
     assert "route-secret" not in response.text
+
+
+def test_tencent_tiles_declare_tms_and_other_providers_stay_xyz():
+    Cfg.TENCENT_MAP_KEY = "tencent-secret-value"
+    tencent = public_map_status(Cfg())
+    assert tencent["scheme"] == "tms" and tencent["tms"] is True
+    Cfg.MAP_TILE_PROVIDER = "tianditu"
+    Cfg.TIANDITU_KEY = "tianditu-secret"
+    tianditu = public_map_status(Cfg())
+    assert tianditu["provider"] == "tianditu"
+    assert tianditu["scheme"] == "xyz" and tianditu["tms"] is False
+    Cfg.MAP_TILE_PROVIDER = "amap"
+    Cfg.GAODE_MAP_KEY = "gaode-secret"
+    amap = map_tiles(Cfg())
+    assert amap["scheme"] == "xyz" and amap["tms"] is False
+    Cfg.TENCENT_MAP_KEY = ""
+    Cfg.MAP_TILE_PROVIDER = ""
+    Cfg.TIANDITU_KEY = ""
+    Cfg.GAODE_MAP_KEY = ""

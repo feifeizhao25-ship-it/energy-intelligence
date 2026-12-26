@@ -30,6 +30,7 @@ def test_tencent_is_the_default_domestic_map_and_the_key_stays_off_the_url():
     Cfg.TENCENT_MAP_KEY = "secret-key"
     enabled_map = map_tiles(Cfg())
     assert enabled_map["enabled"] is True and enabled_map["provider"] == "tencent"
+    assert enabled_map["scheme"] == "tms" and enabled_map["tms"] is True
     assert "secret-key" not in json.dumps(enabled_map)
     assert "key=" not in enabled_map["template"]
 
