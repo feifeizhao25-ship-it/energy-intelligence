@@ -71,7 +71,7 @@ footer a{color:inherit}
 <div class="grid">
 <div class="card"><div class="tier">Free</div><div class="price">$0<span>/forever</span></div><ul><li>Day-1 first insight</li><li>1 meter import</li><li>Basic Top-5 disaggregation</li><li>ROI calculator</li><li>90-day history</li></ul><a class="btn" href="/register?plan=free" data-cta="eq_pricing_free_0">Start free</a></div>
 <div class="card hot"><div class="tier">Premium</div><div class="price">$12.99<span>/month</span></div><ul><li>Full disaggregation — refreshed daily</li><li>Alerts</li><li>Unlimited savings coaching</li><li>Data export (CSV)</li><li>Unlimited history &amp; up to 5 accounts</li></ul><button class="btn" onclick="go('premium','monthly')" data-cta="eq_pricing_premium_1299">Start 7-day free trial</button><p class="ach">7-day free trial — cancel anytime</p></div>
-<div class="card"><div class="tier">Premium Annual</div><div class="price">$99.99<span>/year</span></div><ul><li>Full disaggregation — refreshed daily</li><li>Alerts</li><li>Unlimited savings coaching</li><li>Data export (CSV)</li><li>Unlimited history &amp; up to 5 accounts</li></ul><button class="btn" onclick="go('premium_annual','annual')" data-cta="eq_pricing_premium_annual_9999">Start 7-day free trial</button><p class="annual">About $8.33/month — save 36% vs monthly billing</p></div>
+<div class="card"><div class="tier">Premium Annual</div><div class="price">$99.99<span>/year</span></div><ul><li>Full disaggregation — refreshed daily</li><li>Alerts</li><li>Unlimited savings coaching</li><li>Data export (CSV)</li><li>Unlimited history &amp; up to 5 accounts</li></ul><button class="btn" onclick="go('premium','annual')" data-cta="eq_pricing_premium_annual_9999">Start 7-day free trial</button><p class="annual">About $8.33/month — save 36% vs monthly billing</p></div>
 </div>
 <div class="lead"><h2>For teams &amp; enterprises</h2><p>Need EnergyIQ for a team or an enterprise? <a href="mailto:support@energy-iq.app?subject=EnergyIQ%20for%20teams%20%26%20enterprises">Contact us</a> and we will set up a plan for you.</p><p><a class="btn" href="mailto:support@energy-iq.app?subject=EnergyIQ%20for%20teams%20%26%20enterprises" data-cta="eq_pricing_teams_contact">Contact us</a></p></div>
 <div class="faq"><h2>Frequently asked questions</h2>
@@ -82,7 +82,7 @@ footer a{color:inherit}
 <details><summary>Is there a cheaper starter plan?</summary><p>Yes — Free is $0 and includes a Day-1 first insight, 1 meter import, a basic Top-5 breakdown, the ROI calculator and 90-day history. Upgrade to Premium when you need more.</p></details>
 <details><summary>Premium or Premium Annual — which one do I need?</summary><p>Premium is billed monthly at $12.99/month. Premium Annual is billed once a year at $99.99/year (about $8.33/month) — same features, save 36% vs monthly billing. Both start with a 7-day free trial.</p></details>
 <details><summary>What does the free ROI calculator actually tell me?</summary><p>It estimates your annual energy savings and payback from your usage, using the same methodology as the full product — before you pay anything.</p></details>
-<details><summary>How does the 7-day free trial work?</summary><p>Premium starts with a 7-day free trial. Cancel anytime — you will not be charged.</p></details>
+<details><summary>What happens after my free trial ends?</summary><p>After 7 days, your Premium plan continues at $12.99/month (or $99.99/year for Premium Annual) unless you cancel. You can cancel anytime during the trial and you will not be charged.</p></details>
 <details><summary>What payment methods do you accept?</summary><p>We accept major credit and debit cards. Secure checkout by Stripe. Cancel anytime.</p></details>
 </div>
 <p class="note">7-day free trial on Premium · Secure checkout by Stripe · Cancel anytime.</p>
@@ -93,6 +93,6 @@ footer a{color:inherit}
 const u=new URLSearchParams(location.search);
 function go(plan,cycle){const b=event&&event.target;if(b){b.disabled=true;b.textContent='Redirecting…';}
 if(u.get('next')){location.href='/register?plan='+plan+'&cycle='+cycle;return;}
-fetch('/v1/checkout/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan,cycle,utm_source:u.get('utm_source'),utm_medium:u.get('utm_medium'),utm_campaign:u.get('utm_campaign')})}).then(r=>{if(r.status===401||r.status===422){location.href='/register?plan='+plan+'&cycle='+cycle;return null;}return r.json()}).then(d=>{if(!d)return;if(d.url)location.href=d.url;else if(b){b.disabled=false;b.textContent='Start 7-day free trial';}}).catch(()=>{location.href='/register?plan='+plan+'&cycle='+cycle;});}
+fetch('/api/v1/billing/checkout/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan,cycle})}).then(r=>{if(r.status===401||r.status===422){location.href='/register?plan='+plan+'&cycle='+cycle;return null;}return r.json()}).then(d=>{if(!d)return;if(d.checkout_url||d.url)location.href=d.checkout_url||d.url;else if(b){b.disabled=false;b.textContent='Start 7-day free trial';}}).catch(()=>{location.href='/register?plan='+plan+'&cycle='+cycle;});}
 </script>
 </body></html>

@@ -5,7 +5,7 @@
 var q=new URLSearchParams(location.search);
 var plan=q.get('plan');
 var cycle=(q.get('cycle')==='annual'||q.get('cycle')==='year')?'annual':'monthly';
-var plans={starter:'Starter',professional:'Professional',pro:'Professional',team:'Team',enterprise:'Team'};
+var plans={starter:'Starter',professional:'Professional',pro:'Professional',team:'Team',enterprise:'Team',free:'Free',premium:'Premium',premium_annual:'Premium Annual'};
 var msg=document.getElementById('msg');
 var submitBtn=document.getElementById('submit');
 if(plans[plan]){var note=document.getElementById('planNote');note.hidden=false;note.textContent='You selected the '+plans[plan]+' plan ('+cycle+'). Create your account to continue to checkout.';document.getElementById('loginLink').href='/login?'+q.toString();}
