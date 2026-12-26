@@ -424,6 +424,28 @@ def _distributed_pv_topic(query: str) -> bool:
     return "分布式光伏" in text and any(word in text for word in ("备案", "并网", "上网", "绿证"))
 
 
+def _storage_arbitrage_topic(query: str) -> bool:
+    """口语「储能套利」在库内对应新型储能/独立储能政策，原文通常不写「套利」二字。"""
+    text = query or ""
+    return "储能" in text and any(word in text for word in ("套利", "峰谷价差", "峰谷套利"))
+
+
+def review_annotation(freshness: str, last_verified_at: str) -> Dict:
+    """Fields attached to every hit so clients can label stale records without dropping them."""
+    stale = freshness == "stale"
+    verified = str(last_verified_at or "").strip()
+    label = None
+    if stale:
+        label = f"待复核 · 上次核验 {verified or '日期未记录'}"
+    return {
+        "review_label": label,
+        "usable_for_conclusion": not stale,
+        "conclusion_block_reason": (
+            "待复核条目可展示，但不作为正式可研或报告结论依据。" if stale else None
+        ),
+    }
+
+
 _BOOK_RE = re.compile(r"《([^》]{4,60})》")
 _TRAILING_PAREN_RE = re.compile(r"[（(][^（）()]{1,12}[）)]$")
 EXACT_NAME_SCORE = 0.95
@@ -555,6 +577,7 @@ class RAGService:
                         names_registered = any(name_in_query(query, other, owners) for other in self._corpus)
                     if not names_registered:
                         continue  # 问句的主题词这条来源一个都没有，只是“光伏”“成本”这类通用词撞上
+            annotation = review_annotation(freshness, str(doc.get("last_verified_at") or ""))
             hit = RAGHit(
                 source_id=doc["source_id"],
                 title=doc["title"],
@@ -595,6 +618,9 @@ class RAGService:
                     "status": doc.get("status"),
                     "doc_number": doc.get("doc_number"),
                     "key_dates": list(doc.get("key_dates") or []),
+                    "review_label": annotation["review_label"],
+                    "usable_for_conclusion": annotation["usable_for_conclusion"],
+                    "conclusion_block_reason": annotation["conclusion_block_reason"],
                 },
             )
             if doc.get("source_id") == _PV_MEASURES_ID:
@@ -603,10 +629,21 @@ class RAGService:
 
         if market == "cn" and not named_document and _distributed_pv_topic(query):
             if not any(hit.source_id == _PV_MEASURES_ID for hit in scored):
-                extra = self.search("《分布式光伏发电开发建设管理办法》", top_k=1, market="cn").hits
+                extra = self.search(
+                    "《分布式光伏发电开发建设管理办法》", top_k=1, market="cn",
+                    exclude_stale=exclude_stale, include_stale=include_stale,
+                    effective_only=effective_only,
+                ).hits
                 if extra:
                     extra[0].score = max(extra[0].score, EXACT_NAME_SCORE)
                     scored = extra + scored
+        if market == "cn" and not named_document and _storage_arbitrage_topic(query) and not scored:
+            extra = self.search(
+                "新型储能", top_k=max(top_k, 3), market="cn",
+                exclude_stale=exclude_stale, include_stale=include_stale,
+                effective_only=effective_only,
+            ).hits
+            scored = extra + scored
         scored.sort(key=lambda h: (h.score, h.source_id in exact_ids), reverse=True)
         return RAGResult(hits=scored[: max(top_k, 0)])
 
@@ -659,9 +696,10 @@ class RAGService:
         return notices
 
     def named_stale_labels(self, query: str, market: str = "cn") -> List[str]:
-        """Phrases in the query that name a source search() drops because it is past its review window.
+        """Phrases in the query that name a source past its review window.
 
-        The source itself is not a hit and is not a citation. The label is the wording in the query
+        Callers that still pass exclude_stale=True drop that source from hits. Domestic Q&A
+        retrieval keeps the source and labels it 待复核. The label is the wording in the query
         (a document number or alias), not the registry id. Uses the same wall clock as search().
         """
         if not (query or "").strip():

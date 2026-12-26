@@ -51,5 +51,10 @@ tmp/
 # 持续改进队列由定时任务写入，不入库
 runtime/backend/data/improvement/proposals.jsonl
 runtime/backend/data/improvement/latest_metrics.json
+runtime/backend/knowledge-freshness.json
+runtime/backend/knowledge-improvement-candidates.json
+runtime/backend/knowledge-review-queue.json
+runtime/backend/knowledge-review-queue.md
+runtime/backend/knowledge-overdue-alert.json
 *.tsbuildinfo
 **/android/build/

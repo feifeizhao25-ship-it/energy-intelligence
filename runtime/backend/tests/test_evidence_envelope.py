@@ -127,7 +127,13 @@ class TestChatEndpointEvidence:
         )
         assert response.status_code == 200
         body = response.json()
-        assert body["message"].startswith("回答")  # 既有响应字段不回归（I-11：末尾追加核验状态）
+        # 既有响应字段不回归（I-11：末尾追加核验状态）。真实日期下过期来源会先给出待复核说明。
+        assert "回答" in body["message"]
+        if "待复核" in body["message"]:
+            assert body["message"].index("待复核") < body["message"].index("回答")
+            assert "不作为正式可研或报告结论依据" in body["message"]
+        else:
+            assert body["message"].startswith("回答")
         evidence = body["evidence"]
         assert evidence["answer"] == "回答"
         assert evidence["confidence"] in ("high", "medium", "low")

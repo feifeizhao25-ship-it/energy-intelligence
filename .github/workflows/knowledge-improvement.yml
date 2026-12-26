@@ -1,6 +1,7 @@
 name: Knowledge improvement audit
 
 # 生产代码在 runtime/backend。本工作流只跑离线检查，不调用模型、地图、支付或短信，也不自动发布。
+# 每周产出待复核清单；过期条目数量或比例超阈值时明确告警并使本检查失败。
 
 on:
   workflow_dispatch:
@@ -9,11 +10,17 @@ on:
       - ".github/workflows/knowledge-improvement.yml"
       - "runtime/backend/app/services/continuous_improvement.py"
       - "runtime/backend/app/services/rag_refresh.py"
+      - "runtime/backend/app/services/review_queue.py"
+      - "runtime/backend/app/services/rag_candidates.py"
       - "runtime/backend/data/improvement/watchlist.yaml"
+      - "runtime/backend/data/rag_candidates_pending.json"
       - "runtime/backend/scripts/knowledge_improvement_audit.py"
+      - "runtime/backend/scripts/build_review_queue.py"
+      - "runtime/backend/scripts/list_overdue_sources.py"
       - "runtime/backend/tests/test_continuous_improvement.py"
       - "runtime/backend/tests/test_rag_sources.py"
       - "runtime/backend/tests/test_knowledge_improvement_paths.py"
+      - "runtime/backend/tests/test_review_queue.py"
       - "automation/domestic_research/cycle.py"
       - ".agents/skills/cn-energy-evidence/SKILL.md"
   schedule:
@@ -43,6 +50,7 @@ jobs:
           tests/test_knowledge_improvement_paths.py
           tests/test_continuous_improvement.py
           tests/test_rag_sources.py
+          tests/test_review_queue.py
       - name: Produce freshness report
         run: |
           python - <<'PY'
@@ -53,10 +61,28 @@ jobs:
           PY
       - name: Build quarantined candidate report
         run: python scripts/knowledge_improvement_audit.py
+      - name: List overdue sources
+        run: python scripts/list_overdue_sources.py
+      - name: Build weekly review queue
+        run: python scripts/build_review_queue.py --warn-only
+      - name: Alert when overdue sources exceed threshold
+        run: |
+          python - <<'PY'
+          import json, sys
+          alert = json.load(open("knowledge-overdue-alert.json", encoding="utf-8"))
+          print(alert["message"])
+          if alert.get("alert"):
+              print("::error::" + alert["message"])
+              sys.exit(1)
+          PY
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: knowledge-improvement-audit
           path: |
             runtime/backend/knowledge-freshness.json
             runtime/backend/knowledge-improvement-candidates.json
+            runtime/backend/knowledge-review-queue.json
+            runtime/backend/knowledge-review-queue.md
+            runtime/backend/knowledge-overdue-alert.json
           retention-days: 30

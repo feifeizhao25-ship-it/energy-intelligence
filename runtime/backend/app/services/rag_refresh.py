@@ -157,6 +157,15 @@ def refresh_report(registry: Optional[SourceRegistry] = None, today: Optional[da
             "evidence_review_needed": review_needed, "retrieval_allowed_by_review": allowed}
 
 
+def weekly_review_queue(today: Optional[date] = None, registry: Optional[SourceRegistry] = None) -> Dict:
+    """Read-only weekly queue. Does not update last_verified_at or approve any record."""
+    from app.services.review_queue import build_review_queue, overdue_alert
+
+    queue = build_review_queue(today=today, registry=registry)
+    alert = overdue_alert(queue, today=today, registry=registry)
+    return {"queue": queue, "alert": alert, "auto_approve": False}
+
+
 WEEKLY_CATALOG_PATH = Path(__file__).resolve().parent / "energy_weekly_sources.json"
 _CANDIDATE_FIELDS = (
     "url", "doi", "publisher", "excerpt", "published_at", "retrieved_at",

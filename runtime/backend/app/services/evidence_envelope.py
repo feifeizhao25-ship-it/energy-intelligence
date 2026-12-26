@@ -79,6 +79,10 @@ def source_from_rag_hit(hit: RAGHit) -> Dict[str, Any]:
         "freshness_status": meta.get("freshness_status", "unknown"),
         "evidence_status": meta.get("evidence_status"),
         "status": meta.get("status"),
+        "last_verified_at": meta.get("last_verified_at"),
+        "review_label": meta.get("review_label"),
+        "usable_for_conclusion": meta.get("usable_for_conclusion", meta.get("freshness_status") != "stale"),
+        "conclusion_block_reason": meta.get("conclusion_block_reason"),
         "relevance_score": round(hit.score, 4),
     }
 

@@ -14,6 +14,37 @@ _URL = re.compile(r"https?://[^\s<>]+")
 UNPUBLISHED_STATUS = {"待核实", "待审核"}
 BLOCKED_EVIDENCE = {"pending", "quarantined", "invalid"}
 EXCERPT_LIMIT = 180
+STALE_CONCLUSION_NOTE_ZH = "不作为正式可研或报告结论依据。"
+STALE_CONCLUSION_NOTE_EN = "Not a basis for a formal feasibility study or report conclusion."
+
+
+def review_freshness_label(src: Dict[str, Any], lang: str = "zh") -> Optional[str]:
+    """Citation-card label for a record past its review window. Does not invent a verification date."""
+    if str(src.get("freshness_status") or "") != "stale":
+        return None
+    verified = str(src.get("last_verified_at") or "").strip() or ("date not recorded" if lang == "en" else "日期未记录")
+    if lang == "en":
+        return f"Pending re-review · last verified {verified}"
+    return f"待复核 · 上次核验 {verified}"
+
+
+def usable_for_conclusion(src: Dict[str, Any]) -> bool:
+    """Stale, unpublished, or blocked records may be shown; they are not formal conclusion sources."""
+    if str(src.get("freshness_status") or "") == "stale":
+        return False
+    if str(src.get("status") or "") in UNPUBLISHED_STATUS:
+        return False
+    if str(src.get("evidence_status") or "") in BLOCKED_EVIDENCE:
+        return False
+    if src.get("usable_for_conclusion") is False:
+        return False
+    return True
+
+
+def stale_conclusion_note(src: Dict[str, Any], lang: str = "zh") -> Optional[str]:
+    if str(src.get("freshness_status") or "") != "stale":
+        return None
+    return STALE_CONCLUSION_NOTE_EN if lang == "en" else STALE_CONCLUSION_NOTE_ZH
 
 
 def is_blocked_from_retrieval(doc: Dict[str, Any]) -> bool:
@@ -79,6 +110,12 @@ def publication_note(src: Dict[str, Any], lang: str = "zh") -> Optional[str]:
             if en else
             "审核状态：没有人工复核记录。"
         )
+    stale_label = review_freshness_label(src, lang)
+    if stale_label:
+        notes.append(stale_label)
+        block = stale_conclusion_note(src, lang)
+        if block:
+            notes.append(block)
     return " ".join(notes) or None
 
 
@@ -175,6 +212,9 @@ def format_citation(index: int, src: Dict[str, Any], lang: str = "zh") -> str:
     freshness = src.get("freshness_status")
     if freshness and freshness != "unknown":
         parts.append(f"Freshness: {freshness}" if en else f"时效：{freshness}")
+    verified = src.get("last_verified_at")
+    if verified:
+        parts.append(f"Last verified: {verified}" if en else f"上次核验：{verified}")
     note = publication_note(src, lang)
     if note:
         parts.append(note)
