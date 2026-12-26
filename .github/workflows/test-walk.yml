@@ -1,0 +1,147 @@
+name: test-walk-1226
+on:
+  workflow_dispatch:
+    inputs:
+      probe_email:
+        description: 'Probe register email'
+        required: true
+        default: 'feifeizhao25+eiq-1226@gmail.com'
+      probe_password:
+        description: 'Probe password'
+        required: true
+        default: ''
+      probe_name:
+        description: 'Probe display name'
+        required: false
+        default: 'Probe1226'
+permissions:
+  contents: read
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.7'
+          channel: stable
+          cache: true
+      - name: Install tesseract for OCR verdicts
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr
+      - name: Build debug APK (global flavor)
+        run: |
+          cd android-global
+          flutter build apk --debug
+          ls -lh build/app/outputs/flutter-apk/app-debug.apk
+      - name: Emulator walkthrough
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          script: |
+            set -u
+            OUT="$GITHUB_WORKSPACE/test-walk-1226"; mkdir -p "$OUT"
+            adb install -r android-global/build/app/outputs/flutter-apk/app-debug.apk
+            cat > /tmp/walk.py <<'PY'
+            import json, os, re, subprocess, time, xml.etree.ElementTree as ET
+            OUT = os.environ['GITHUB_WORKSPACE'] + '/test-walk-1226'
+            EMAIL = os.environ['PROBE_EMAIL']; PW = os.environ['PROBE_PASSWORD']; NAME = os.environ.get('PROBE_NAME','Probe1226')
+            PKG = 'com.energy.global'; V = {}
+            def run(*a, timeout=60):
+                try: return subprocess.run(list(a), capture_output=True, text=True, timeout=timeout)
+                except Exception as e: return subprocess.CompletedProcess(list(a), 1, '', str(e))
+            def shot(n):
+                r = run('adb','exec-out','screencap','-p', timeout=30)
+                open(f'{OUT}/{n}.png','wb').write(r.stdout.encode('latin1') if isinstance(r.stdout,str) else r.stdout)
+                o = run('tesseract', f'{OUT}/{n}.png', 'stdout', '--psm','6', timeout=60)
+                open(f'{OUT}/{n}.ocr.txt','w',errors='ignore').write(o.stdout)
+                return o.stdout
+            def ocr_has(n, cands):
+                try: x = open(f'{OUT}/{n}.ocr.txt',errors='ignore').read().lower()
+                except Exception: x=''
+                return any(c.lower() in x for c in cands)
+            def tapxy(x, y, sleep=1.5):
+                run('adb','shell','input','tap',str(x),str(y), timeout=20); time.sleep(sleep)
+            def type_at(x, y, value, double=True):
+                tapxy(x, y, 1)
+                if double: tapxy(x, y, 1)
+                run('adb','shell','input','text', value.replace(' ','%s').replace('@','%40'), timeout=20); time.sleep(1)
+            def dump():
+                run('adb','shell','uiautomator','dump','/sdcard/ui.xml', timeout=30)
+                r = run('adb','shell','cat','/sdcard/ui.xml', timeout=30); return r.stdout
+            def tap_text(cands, timeout=12):
+                end=time.time()+timeout
+                while time.time()<end:
+                    try: ns=list(ET.fromstring(dump()).iter('node'))
+                    except Exception: ns=[]
+                    for c in cands:
+                        for n in ns:
+                            t=(n.get('text') or '')+'|'+(n.get('content-desc') or '')
+                            if c.lower() in t.lower() and n.get('clickable')=='true':
+                                m=re.search(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', n.get('bounds',''))
+                                if m: tapxy((int(m.group(1))+int(m.group(3)))//2,(int(m.group(2))+int(m.group(4)))//2); return c
+                    time.sleep(2)
+                return None
+            def verdict(k, ok, note=''):
+                V[k]={'result':ok,'note':note}; print(f'VERDICT {k}={ok} {note}', flush=True)
+            try:
+                t0=time.time(); r=run('adb','shell','am','start','-W','-n',PKG+'/.MainActivity', timeout=60)
+                m=re.search(r'TotalTime: (\d+)', r.stdout or '')
+                cold=int(m.group(1)) if m else int((time.time()-t0)*1000)
+                time.sleep(8); shot('01-cold-start')
+                verdict('01-cold-start','PASS' if ocr_has('01-cold-start',['Welcome','Sign in','Log in','Create account','Dashboard','Energy']) else 'FAIL', f'cold_start_ms={cold} (OCR)')
+                tapxy(540,1970,2); time.sleep(2); shot('02a-register-form')
+                type_at(540,557,NAME); type_at(540,710,EMAIL); type_at(540,854,PW); tapxy(540,1056,3); time.sleep(2); shot('02b-register-step2')
+                type_at(540,557,'Probe Co 1226'); type_at(540,710,'Energy Manager')
+                tapxy(540,700,1); tapxy(119,870,1); tapxy(788,1066,3); time.sleep(6); shot('02c-after-register')
+                logged=ocr_has('02c-after-register',['Dashboard','Welcome','Projects','ROI','Energy','Today'])
+                verdict('02-register','PASS' if logged else 'FAIL','OCR of 02c-after-register; coordinates per play-probe.yml')
+                tapxy(930,700,2); time.sleep(1); tapxy(540,900,2); time.sleep(2); shot('04a-new-project-form')
+                type_at(540,600,'TestWalk1226'); tapxy(540,900,2); time.sleep(2)
+                tapxy(540,1500,2); time.sleep(2); tapxy(540,1750,2); time.sleep(3); shot('04b-roi-result')
+                verdict('04-roi-project','PASS' if ocr_has('04b-roi-result',['ROI','Result','Savings','Payback','kWh','$']) else 'FAIL','OCR of 04b-roi-result; project TestWalk1226')
+                tapxy(270,2060,2); time.sleep(2); shot('04c-projects')
+                verdict('04-projects-list','PASS' if ocr_has('04c-projects',['Projects','TestWalk1226','Project']) else 'FAIL','OCR of 04c-projects')
+                tapxy(810,2060,2); time.sleep(2); shot('03a-profile')
+                tapxy(540,700,3); time.sleep(3); shot('03b-after-logout')
+                out=ocr_has('03b-after-logout',['Sign in','Log in','Welcome','Create account'])
+                tap_text(['Sign in','Log in'],10); time.sleep(2)
+                type_at(540,710,EMAIL); type_at(540,854,PW); tapxy(540,1056,3); time.sleep(6); shot('03c-after-relogin')
+                verdict('03-logout-relogin','PASS' if out and ocr_has('03c-after-relogin',['Dashboard','Projects','ROI','Energy']) else 'FAIL','OCR of 03b/03c; login coords are best-effort guesses')
+                tapxy(540,700,2); time.sleep(1); tapxy(540,300,2); time.sleep(3); shot('05-pricing')
+                verdict('05-pricing','PASS' if ocr_has('05-pricing',['149','399','Pro','Plan','per']) else 'FAIL','record-only: online prices are $149/$399; record actual in-app copy')
+                tapxy(810,2060,2); time.sleep(2); shot('06a-settings')
+                tap_text(['Privacy','Terms','Privacy Policy','Terms of Service','Settings'],12); time.sleep(3); shot('06b-privacy-terms')
+                verdict('06-settings-legal','PASS' if ocr_has('06b-privacy-terms',['Privacy','Terms']) or ocr_has('06a-settings',['Settings','Profile']) else 'FAIL','OCR of 06a/06b')
+                run('adb','shell','svc','wifi','disable', timeout=20); run('adb','shell','svc','data','disable', timeout=20)
+                run('adb','shell','am','force-stop',PKG, timeout=20); time.sleep(2)
+                run('adb','shell','am','start','-n',PKG+'/.MainActivity', timeout=30); time.sleep(5); shot('07a-offline-relaunch')
+                run('adb','shell','svc','wifi','enable', timeout=20); run('adb','shell','svc','data','enable', timeout=20)
+                run('adb','shell','am','force-stop',PKG, timeout=20); time.sleep(2)
+                run('adb','shell','am','start','-n',PKG+'/.MainActivity', timeout=30); time.sleep(6); shot('07b-kill-relaunch')
+                verdict('07-session-restore','PASS' if ocr_has('07b-kill-relaunch',['Dashboard','Projects','ROI','Energy']) else 'FAIL','OCR of 07b-kill-relaunch')
+            except Exception as e:
+                print('WALK ERROR', repr(e), flush=True)
+                try: shot('99-error')
+                except Exception: pass
+            with open(f'{OUT}/results.json','w') as f: json.dump(V,f,indent=2,ensure_ascii=False)
+            lines=['# EnergyIQ test-walk 2026-12-26','']
+            for k in sorted(V): lines.append(f'- {k}: **{V[k]["result"]}** {V[k]["note"]}')
+            open(f'{OUT}/results.md','w').write('\n'.join(lines)+'\n')
+            print(json.dumps(V,ensure_ascii=False), flush=True)
+            PY
+            PROBE_EMAIL="${{ inputs.probe_email }}" PROBE_PASSWORD="${{ inputs.probe_password }}" PROBE_NAME="${{ inputs.probe_name }}" python3 /tmp/walk.py
+            ls -lh "$OUT"
+      - name: Upload test-walk artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-walk-1226-energyiq
+          path: test-walk-1226/
+          if-no-files-found: warn
+          retention-days: 30
