@@ -129,7 +129,23 @@ async def login(body: LoginRequest, request: Request, db: AsyncSession = Depends
     return success(data=TokenResponse(access_token=access_token, refresh_token=refresh_token))
 
 
-@router.post("/magic-link", status_code=202)
+@router.post('/token')
+async def oauth2_token(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: AsyncSession = Depends(get_db)):
+    '''OAuth2 password-grant token endpoint (standard form-encoded grant). Returns the bare OAuth2 token response (no envelope) so Swagger UI Authorize and other OAuth2 clients can store the token. The JSON /login endpoint is unchanged.'''
+    client_ip = request.client.host if request.client else 'unknown'
+    await _check_brute_force(client_ip)
+    result = await db.execute(select(User).where(User.email == form.username))
+    user = result.scalar_one_or_none()
+    if not user or not verify_password(form.password, user.password_hash):
+        await _record_failed_attempt(client_ip)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=ErrorCode.E2004.message)
+    await _clear_attempts(client_ip)
+    access_token = create_access_token(subject=user.id)
+    refresh_token = create_refresh_token(subject=user.id)
+    return {'access_token': access_token, 'token_type': 'bearer', 'expires_in': 900, 'refresh_token': refresh_token}
+
+
+@router.post('/magic-link', status_code=202)
 async def magic_link(body: MagicLinkRequest, db: AsyncSession = Depends(get_db)):
     """Send passwordless magic link to email.
     
