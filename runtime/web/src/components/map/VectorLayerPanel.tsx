@@ -22,7 +22,7 @@ export default function VectorLayerPanel() {
             {layers.map((layer) => <li key={layer.id} className="rounded-lg bg-slate-50 p-3 text-sm">
                 <strong>{layer.title}</strong>
                 <span className="ml-2 text-slate-600">{layer.empty ? '空' : `${layer.features.length} 个要素`}</span>
-                <p className="mt-1 text-slate-500">{layer.message}</p>
+                <p className="mt-1 text-slate-500">{layer.empty ? '暂无合规数据源' : layer.message}</p>
             </li>)}
         </ul>
     </section>;

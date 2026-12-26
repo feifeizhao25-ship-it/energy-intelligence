@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import DomesticTileMap from './DomesticTileMap';
+import { resourceLayerCatalog, type ResourceLayerKind } from '@/lib/map/resource-layers';
 
 interface ResourceMapProps {
     layer: string;
@@ -58,12 +59,16 @@ const MapUnavailable = ({ reason, onSelect }: { reason: string; onSelect: (locat
     );
 };
 
-export default function ResourceMap({ layer, mapStyle, onSelectLocation, focus }: ResourceMapProps) {
-    void layer;
+export default function ResourceMap({ layer, mapStyle, onSelectLocation, focus, projectMarkers = [] }: ResourceMapProps & { projectMarkers?: Array<{ lat: number; lng: number; name?: string }> }) {
     void mapStyle;
     const [ready, setReady] = useState(false);
     const [domestic, setDomestic] = useState(false);
     const [reason, setReason] = useState('key-unset');
+    const catalog = resourceLayerCatalog();
+    const resourceLayer: ResourceLayerKind = layer === 'wind' ? 'wind' : layer === 'solar' ? 'solar' : 'none';
+    const layerRange = resourceLayer === 'wind'
+        ? { min: catalog.windMin ?? 0, max: catalog.windMax ?? 1 }
+        : { min: catalog.ghiMin ?? 0, max: catalog.ghiMax ?? 1 };
 
     useEffect(() => {
         let cancelled = false;
@@ -91,6 +96,10 @@ export default function ResourceMap({ layer, mapStyle, onSelectLocation, focus }
         <div className="relative h-full min-h-[400px] w-full flex-1">
             <DomesticTileMap
                 focus={focus}
+                resourceLayer={resourceLayer}
+                layerPoints={catalog.points}
+                layerRange={layerRange}
+                projectMarkers={projectMarkers}
                 controlsClassName="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-3 z-40 flex gap-1.5 sm:absolute sm:bottom-auto sm:top-3 sm:z-30"
                 onPick={(location) => onSelectLocation({
                     lat: location.lat,
@@ -98,6 +107,9 @@ export default function ResourceMap({ layer, mapStyle, onSelectLocation, focus }
                     name: `位置 (${location.lat.toFixed(4)}, ${location.lng.toFixed(4)})`,
                 })}
             />
+            <p className="pointer-events-none absolute bottom-12 left-3 z-20 max-w-xs rounded bg-white/90 px-3 py-1 text-xs text-slate-700">
+                {resourceLayer === 'wind' ? '风速图层' : '辐照图层'}：{catalog.source}。{catalog.surveyNote}。电网接入与用地：暂无合规数据源。
+            </p>
         </div>
     );
 }

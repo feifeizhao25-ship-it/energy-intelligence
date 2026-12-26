@@ -86,5 +86,9 @@ describe('瓦片图', () => {
         expect(source).toContain('onError');
         expect(source).toContain('data-testid="map-tiles-unavailable"');
         expect(source).toContain('pointerOnMap');
+        expect(source).toContain('dragOrigin');
+        expect(source).toContain('onPointerMove');
+        expect(source).toContain('拖动平移，点击选点');
+        expect(source).toContain('touch-none');
     });
 });

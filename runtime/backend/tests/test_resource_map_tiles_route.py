@@ -52,6 +52,9 @@ def test_map_tiles_route_is_registered_ahead_of_the_assessment_lookup():
 
     paths = [route.path for route in router.routes]
     assert paths.index("/resource/map-tiles") < paths.index("/resource/{assessment_id}")
+    assert paths.index("/resource/layers") < paths.index("/resource/{assessment_id}")
+    assert paths.index("/resource/geocode") < paths.index("/resource/{assessment_id}")
+    assert paths.index("/resource/project-markers") < paths.index("/resource/{assessment_id}")
 
 
 @pytest.mark.asyncio

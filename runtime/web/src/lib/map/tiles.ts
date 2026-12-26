@@ -9,6 +9,15 @@ export interface MapTileStatus {
     reason: string;
 }
 
+/** 审图号只从环境变量读。优先 MAP_APPROVAL_NO，兼容构建期 NEXT_PUBLIC_MAP_APPROVAL_NO。空着就写未配置。 */
+export function mapApproval(env: NodeJS.ProcessEnv = process.env): { approvalNo: string; approvalLabel: string } {
+    const approvalNo = (env.MAP_APPROVAL_NO || env.NEXT_PUBLIC_MAP_APPROVAL_NO || '').trim();
+    return {
+        approvalNo,
+        approvalLabel: approvalNo ? `审图号 ${approvalNo}` : '审图号未配置',
+    };
+}
+
 export function mapTileStatus(env: NodeJS.ProcessEnv = process.env): MapTileStatus {
     const edition = (env.APP_EDITION || '').toLowerCase();
     if (edition && edition !== 'cn') return { enabled: false, reason: 'not-cn', provider: '' };

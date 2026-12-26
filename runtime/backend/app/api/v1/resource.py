@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,9 +11,11 @@ from app.schemas.resource import (
     SolarResourceRequest, SolarResourceResponse,
     WindResourceRequest, WindResourceResponse,
 )
+from app.services.domestic_resource import resource_layer_points
 from app.services.map_tiles import public_map_status
 from app.services.resource_service import fetch_solar_resource, fetch_wind_resource
 from app.services.site_assessment import assess_site, assess_sites
+from app.services.tencent_geocode import TencentGeocodeError, geocode_address, reverse_geocode
 from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/resource")
@@ -23,6 +25,70 @@ router = APIRouter(prefix="/resource")
 async def resource_map_tiles():
     """国内底图是否可显示。密钥只从环境变量读取，响应里不出现。"""
     return public_map_status()
+
+
+@router.get("/layers")
+async def resource_layers():
+    """辐照与风速图层。数据来自省级离线样本，并标明非现场勘测。"""
+    return resource_layer_points()
+
+
+def _geocode_http(exc: TencentGeocodeError) -> HTTPException:
+    return HTTPException(status_code=exc.http_status, detail={"message": exc.message, "code": exc.code})
+
+
+@router.get("/geocode")
+async def resource_geocode(
+    address: str = Query(..., min_length=1),
+    user_id: str = Depends(get_current_user_id),
+):
+    """地点搜索。走服务端腾讯地理编码，密钥不出服务端。"""
+    del user_id
+    try:
+        return await geocode_address(address)
+    except TencentGeocodeError as exc:
+        raise _geocode_http(exc) from exc
+
+
+@router.get("/reverse")
+async def resource_reverse(
+    lat: float = Query(...),
+    lng: float = Query(...),
+    user_id: str = Depends(get_current_user_id),
+):
+    """逆地理编码。走服务端腾讯接口，密钥不出服务端。"""
+    del user_id
+    try:
+        return await reverse_geocode(lat, lng)
+    except TencentGeocodeError as exc:
+        raise _geocode_http(exc) from exc
+
+
+@router.get("/project-markers")
+async def resource_project_markers(
+    user_id: str = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """已保存且带真实坐标的项目。缺坐标或 0,0 不画点，也不编造位置。"""
+    result = await db.execute(select(Project).where(Project.user_id == user_id))
+    markers = []
+    for project in result.scalars().all():
+        lat = project.latitude
+        lng = project.longitude
+        if lat is None or lng is None:
+            continue
+        if abs(float(lat)) < 1e-9 and abs(float(lng)) < 1e-9:
+            continue
+        if not (-90 <= float(lat) <= 90 and -180 <= float(lng) <= 180):
+            continue
+        markers.append({
+            "id": project.id,
+            "name": project.name,
+            "lat": round(float(lat), 6),
+            "lng": round(float(lng), 6),
+            "technology": project.technology or "",
+        })
+    return {"markers": markers, "empty_message": "没有已保存坐标的项目" if not markers else ""}
 
 
 class SitePoint(BaseModel):
