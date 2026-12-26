@@ -115,10 +115,24 @@ function CalculatorResultPage() {
                             electricityPrice: data.inputs?.electricityPrice || data.metadata?.pricing?.retailPrice,
                             metrics: {
                                 annualGeneration: data.energy?.year1,
-                                irr: data.finance?.irr,
-                                npv: data.finance?.npv,
-                                lcoe: data.finance?.lcoe,
+                                irr: data.financial?.irr ?? data.finance?.irr,
+                                npv: data.financial?.npv ?? data.finance?.npv,
+                                lcoe: data.financial?.lcoe ?? data.finance?.lcoe,
                             },
+                        }} financeResult={{
+                            kind: type === 'wind' ? '风电' : type === 'storage' ? '储能' : '光伏',
+                            irr: data.financial?.irr ?? data.finance?.irr ?? null,
+                            npv: data.financial?.npv ?? data.finance?.npv ?? null,
+                            lcoe: data.financial?.lcoe ?? data.finance?.lcoe ?? null,
+                            payback: data.financial?.paybackYears ?? data.finance?.paybackYears ?? null,
+                            monthly: (data.energy?.monthly || []).map((item: { generation?: number; kwh?: number } | number) => typeof item === 'number' ? item / 1000 : Number(item.generation ?? item.kwh ?? 0) / 1000),
+                            cashflows: data.financial?.cashFlows || data.financial?.cashflows || [],
+                            assumptions: [
+                                ['装机容量', data.inputs?.capacity ?? '未提供'],
+                                ['电价', data.inputs?.electricityPrice || data.metadata?.pricing?.retailPrice || '未提供'],
+                                ['省份', data.metadata?.province || data.inputs?.province || '未选择'],
+                            ],
+                            note: '逐月发电量来自本次测算结果，单位已换算为兆瓦时。',
                         }} rows={[['类型', type === 'wind' ? '风电' : type === 'storage' ? '储能' : '光伏']]} />
                         <PDFDownloadButton data={data} type={type || 'solar'} />
                     </div>

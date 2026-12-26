@@ -111,6 +111,9 @@ class FinancialModelResponse(BaseModel):
     input_notes: List[str] = Field(default_factory=list)  # unit conversions applied to the request
     assumptions: List[str] = Field(default_factory=list)
     basis: Dict[str, Any] = Field(default_factory=dict)
+    annual_generation_mwh: Optional[float] = None
+    monthly_generation_mwh: List[float] = Field(default_factory=list)
+    monthly_generation_note: str = ""
 
 
 class WindFinanceRequest(BaseModel):

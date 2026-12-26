@@ -5,9 +5,10 @@ import { consumeQuota } from '@/lib/audit/quota';
 import { prisma } from '@/lib/prisma';
 import { effectivePlan } from '@/lib/auth/token-refresh';
 import { EXPORT_FORMATS } from '@/lib/membership/plans';
-import { gazetteBuffer, slidesBuffer, workbookBuffer } from '@/lib/reports/ooxml-zip';
+import { gazetteBuffer } from '@/lib/reports/ooxml-zip';
 import { feasibilityDocx } from '@/lib/reports/feasibility-draft';
 import { feasibilityPdf } from '@/lib/reports/feasibility-pdf';
+import { buildOfficeSlides, buildOfficeWorkbook, snapshotFromBody } from '@/lib/reports/office-finance';
 
 export async function POST(req: Request) {
     const session = await getServerSession(authOptions);
@@ -29,8 +30,6 @@ export async function POST(req: Request) {
     }
     const rows = Array.isArray(body.rows) ? body.rows.filter((row: unknown) => Array.isArray(row)).map((row: unknown[]) => row.map((cell) => String(cell ?? ''))) : [];
     const title = typeof body.title === 'string' && body.title.trim() ? body.title.trim() : '新能源智库';
-    const disclaimer = '本文件只汇总调用方提供的数字和假设清单，不承诺回报。';
-    const table = [['新能源智库', title], ['说明', disclaimer], ...rows];
     let file: Buffer;
     if (template === 'feasibility') {
         const draftInput = {
@@ -46,11 +45,19 @@ export async function POST(req: Request) {
         };
         file = format === 'pdf' ? await feasibilityPdf(draftInput) : feasibilityDocx(draftInput);
     } else if (format === 'xlsx') {
-        file = workbookBuffer(table);
+        try {
+            file = buildOfficeWorkbook(snapshotFromBody(body || {}, title));
+        } catch {
+            return NextResponse.json({ error: 'EXPORT_BLOCKED', message: '导出没有完成' }, { status: 422 });
+        }
     } else if (format === 'docx') {
         file = gazetteBuffer(title, rows);
     } else if (format === 'pptx') {
-        file = slidesBuffer('新能源智库', [title, disclaimer, ...rows.map((row: string[]) => row.join(' '))]);
+        try {
+            file = buildOfficeSlides(snapshotFromBody(body || {}, title));
+        } catch {
+            return NextResponse.json({ error: 'EXPORT_BLOCKED', message: '导出没有完成' }, { status: 422 });
+        }
     } else {
         return NextResponse.json({ error: 'UNSUPPORTED_FORMAT', message: '普通导出请选择 Excel、PPT 或 Word；可研初稿请选择 Word 或 PDF' }, { status: 400 });
     }

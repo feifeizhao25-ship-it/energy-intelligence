@@ -186,7 +186,10 @@ def power_metrics(body, *, wind: bool, en: bool) -> dict:
         discount_rate_defaulted="discount_rate" not in sent,
     )
     metrics["input_notes"] = body.notes_for(en)
-    return metrics
+    from app.services.finance_sensitivity import attach_generation
+
+    factor = body.wind_capacity_factor if wind else body.capacity_factor
+    return attach_generation(metrics, capacity_mw=body.capacity_mw, capacity_factor=factor)
 
 
 def _response_from_metrics(metrics: dict) -> FinancialModelResponse:
@@ -212,6 +215,32 @@ async def wind_finance(
 ):
     """Calculate financial metrics for wind project."""
     return _response_from_metrics(power_metrics(body, wind=True, en=await _user_is_global(db, user_id)))
+
+
+@router.post("/sensitivity")
+async def finance_sensitivity(
+    body: dict = Body(...),
+    user_id: str = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """Same engine as /solar /wind /storage. Each scenario changes one input."""
+    from app.schemas.finance import SolarFinanceRequest, StorageFinanceRequest, WindFinanceRequest
+    from app.services.finance_sensitivity import solar_sensitivity, storage_sensitivity, wind_sensitivity
+
+    kind = str(body.get("kind") or "solar")
+    en = await _user_is_global(db, user_id)
+    payload = {key: value for key, value in body.items() if key not in {"kind", "self_use_ratio", "self_use_price", "feed_in_price"}}
+    if kind == "storage":
+        return storage_sensitivity(StorageFinanceRequest(**payload), en=en)
+    if kind == "wind":
+        return wind_sensitivity(WindFinanceRequest(**payload), en=en)
+    return solar_sensitivity(
+        SolarFinanceRequest(**payload),
+        en=en,
+        self_use_ratio=body.get("self_use_ratio"),
+        self_use_price=body.get("self_use_price"),
+        feed_in_price=body.get("feed_in_price"),
+    )
 
 
 @router.post("/compare")

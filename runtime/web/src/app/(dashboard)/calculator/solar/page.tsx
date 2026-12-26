@@ -139,6 +139,22 @@ export default function SolarCalculatorPage() {
                     npv: result.result.npv,
                     lcoe: result.result.lcoe,
                 },
+            }} financeResult={{
+                kind: '光伏',
+                irr: result.result.irr,
+                npv: result.result.npv,
+                lcoe: result.result.lcoe,
+                payback: result.result.paybackPeriod,
+                monthly: (result.result.monthlyGeneration || []).map((value) => Number(value) / 1000),
+                cashflows: [-Number(result.result.initialInvestment)],
+                assumptions: [
+                    ['装机容量（千瓦）', submitted.capacity],
+                    ['单位投资（元／千瓦）', submitted.unitCost],
+                    ['电价（元／度）', submitted.electricityPrice],
+                    ['省份', province || '未选择'],
+                    ['首年发电量（度）', result.result.annualGeneration],
+                ],
+                note: '逐月发电量来自本次测算结果，已换算为兆瓦时。',
             }} rows={[
                 ['首年估算发电量', String(result.result.annualGeneration)],
                 ['初始投资', String(result.result.initialInvestment)],

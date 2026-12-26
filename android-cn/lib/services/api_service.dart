@@ -229,6 +229,24 @@ class ApiService {
     });
   }
 
+  static Future<Map<String, dynamic>> getSettings() async {
+    return await _get('/api/v1/settings');
+  }
+
+  static Future<Map<String, dynamic>> calcFinanceSensitivity(Map<String, dynamic> body) async {
+    return await _post('/api/v1/finance/sensitivity', body: body);
+  }
+
+  static Future<List<int>> exportOfficeFile(Map<String, dynamic> body) async {
+    final resp = await _client
+        .post(_uri('/api/v1/exports/office'), headers: _headers, body: jsonEncode(body))
+        .timeout(const Duration(seconds: 30));
+    if (resp.statusCode >= 400) {
+      throw ApiException(resp.statusCode, '测算表格导出没有完成');
+    }
+    return resp.bodyBytes;
+  }
+
   static Future<List<int>> exportFeasibilityDraft(Map<String, dynamic> body) async {
     final resp = await _client
         .post(_uri('/api/v1/exports/feasibility'), headers: _headers, body: jsonEncode(body))
@@ -272,8 +290,9 @@ class ApiService {
       final cpW = capexTotal > 0 && capMw > 0
           ? capexTotal / (capMw * 1e6)
           : 4.85;
-      // pr (0-1) -> capacity_factor (0-100%)
-      final cf = (pr * 100).clamp(0.0, 100.0);
+      // 性能比按 0–1 理解；容量因子限制在测算接口允许的区间。
+      final prValue = (pr is num) ? pr.toDouble() : 0.78;
+      final cf = (prValue > 1 ? prValue / 100.0 : prValue).clamp(0.10, 0.35).toDouble();
       // opexAnnual (yuan/yr) -> opex_per_kw_yr = opexAnnual / (capMw*1000)
       final opKw = capMw > 0 ? opexAnnual / (capMw * 1000) : 287.5;
       final resp = await _post(

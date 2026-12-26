@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
+import '../../services/api_service.dart';
 import '../../widgets/bar_chart.dart';
+import '../../widgets/feasibility_export_bar.dart';
 import '../../widgets/reading_column.dart';
+import '../../widgets/sensitivity_panel.dart';
 
 class WindFinanceScreen extends StatefulWidget {
   const WindFinanceScreen({super.key});
@@ -20,6 +23,9 @@ class _WindFinanceScreenState extends State<WindFinanceScreen> {
   bool _isCalculating = false;
 
   Map<String, dynamic>? _result;
+  Map<String, dynamic>? _sensitivity;
+  String? _sensitivityError;
+  Map<String, dynamic>? _officeBody;
 
   @override
   void dispose() {
@@ -77,6 +83,30 @@ class _WindFinanceScreenState extends State<WindFinanceScreen> {
 
     final lcoe = (totalCapex + annualOpex * 25) / (annualGenMwh * 25);
 
+    final office = {
+      'kind': 'wind',
+      'name': '风电测算项目',
+      'wind': {
+        'capacity_mw': capacityMw,
+        'capex_per_kw': capex * 10,
+        'opex_per_kw_yr': opex * 10,
+        'electricity_price': price,
+        'wind_capacity_factor': cf.clamp(0.10, 0.60),
+        'currency': 'CNY',
+        'project_life': 25,
+      },
+    };
+    Map<String, dynamic>? sensitivity;
+    String? sensitivityError;
+    try {
+      sensitivity = await ApiService.calcFinanceSensitivity({
+        'kind': 'wind',
+        ...(office['wind'] as Map<String, dynamic>),
+      });
+    } catch (_) {
+      sensitivityError = '敏感性分析暂时不可用';
+    }
+    if (!mounted) return;
     setState(() {
       _result = {
         'irr': irr * 100,
@@ -86,6 +116,9 @@ class _WindFinanceScreenState extends State<WindFinanceScreen> {
         'payback': totalCapex / (annualRevenue - annualOpex),
         'cashflows': cashflows.sublist(1, 11).map((c) => c / 1e4).toList(),
       };
+      _officeBody = office;
+      _sensitivity = sensitivity;
+      _sensitivityError = sensitivityError;
       _currentStep = 3;
       _isCalculating = false;
     });
@@ -321,6 +354,16 @@ class _WindFinanceScreenState extends State<WindFinanceScreen> {
                   barColor: Color(0xFF06B6D4),
                 ),
               ),
+              FeasibilityExportBar(
+                project: {
+                  'name': '风电测算项目',
+                  'project_type': '风电',
+                  'capacity': _capacityController.text.trim(),
+                  'electricity_price': _electricityController.text.trim(),
+                },
+                officeBody: _officeBody,
+              ),
+              SensitivityPanel(data: _sensitivity, error: _sensitivityError),
             ],
           ],
         ),

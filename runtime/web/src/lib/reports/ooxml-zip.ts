@@ -58,19 +58,68 @@ function cell(ref: string, text: string) {
     return `<c r="${ref}" t="inlineStr"><is><t>${safe}</t></is></c>`;
 }
 
+export type SheetCell = string | number | { formula: string; value?: string | number };
+
+function columnName(index: number): string {
+    let name = '';
+    let n = index;
+    while (true) {
+        name = String.fromCharCode(65 + (n % 26)) + name;
+        n = Math.floor(n / 26) - 1;
+        if (n < 0) break;
+    }
+    return name;
+}
+
+function richCell(ref: string, value: SheetCell): string {
+    if (value && typeof value === 'object' && 'formula' in value) {
+        const cached = value.value === undefined ? '' : `<v>${String(value.value).replace(/&/g, '&amp;')}</v>`;
+        const formula = value.formula.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return `<c r="${ref}"><f>${formula}</f>${cached}</c>`;
+    }
+    if (typeof value === 'number' && Number.isFinite(value)) return `<c r="${ref}"><v>${value}</v></c>`;
+    return cell(ref, String(value ?? ''));
+}
+
 export function workbookBuffer(rows: string[][]): Buffer {
-    const sheetRows = rows.map((row, index) => {
-        const cells = row.map((value, column) => cell(String.fromCharCode(65 + column) + (index + 1), value)).join('');
-        return `<row r="${index + 1}">${cells}</row>`;
-    }).join('');
-    const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRows}</sheetData></worksheet>`;
-    return zipStore([
-        { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>` },
+    return workbookFromSheets([{ name: '新能源智库', rows }]);
+}
+
+export function workbookFromSheets(sheets: { name: string; rows: SheetCell[][] }[]): Buffer {
+    const files: { name: string; data: string }[] = [
         { name: '_rels/.rels', data: `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
-        { name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="新能源智库" sheetId="1" r:id="rId1"/></sheets></workbook>` },
-        { name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>` },
-        { name: 'xl/worksheets/sheet1.xml', data: sheet },
-    ]);
+    ];
+    const overrides = ['<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'];
+    const workbookSheets: string[] = [];
+    const workbookRels: string[] = [];
+    sheets.forEach((sheet, index) => {
+        const sheetId = index + 1;
+        const sheetRows = sheet.rows.map((row, rowIndex) => {
+            const cells = row.map((value, column) => richCell(columnName(column) + (rowIndex + 1), value)).join('');
+            return `<row r="${rowIndex + 1}">${cells}</row>`;
+        }).join('');
+        files.push({
+            name: `xl/worksheets/sheet${sheetId}.xml`,
+            data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRows}</sheetData></worksheet>`,
+        });
+        overrides.push(`<Override PartName="/xl/worksheets/sheet${sheetId}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`);
+        const safeName = sheet.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+        workbookSheets.push(`<sheet name="${safeName}" sheetId="${sheetId}" r:id="rId${sheetId}"/>`);
+        workbookRels.push(`<Relationship Id="rId${sheetId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${sheetId}.xml"/>`);
+    });
+    files.unshift({
+        name: '[Content_Types].xml',
+        data: `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${overrides.join('')}</Types>`,
+    });
+    files.push({
+        name: 'xl/workbook.xml',
+        data: `<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${workbookSheets.join('')}</sheets></workbook>`,
+    });
+    files.push({
+        name: 'xl/_rels/workbook.xml.rels',
+        data: `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${workbookRels.join('')}</Relationships>`,
+    });
+    return zipStore(files);
 }
 
 function xmlText(value: string): string {
@@ -182,14 +231,40 @@ export function gazetteBuffer(title: string, rows: string[][], opts: { header?: 
     ]);
 }
 
-export function slidesBuffer(title: string, lines: string[]): Buffer {
+function slideXml(title: string, lines: string[]): string {
     const text = [title, ...lines].map((line) => `<a:p><a:r><a:rPr lang="zh-CN" dirty="0"/><a:t>${line.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</a:t></a:r></a:p>`).join('');
-    const slide = `<?xml version="1.0" encoding="UTF-8"?><p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/><p:sp><p:nvSpPr><p:cNvPr id="2" name="Title"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>${text}</p:txBody></p:sp></p:spTree></p:cSld></p:sld>`;
-    return zipStore([
-        { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slides/slide1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/></Types>` },
+    return `<?xml version="1.0" encoding="UTF-8"?><p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/><p:sp><p:nvSpPr><p:cNvPr id="2" name="Title"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>${text}</p:txBody></p:sp></p:spTree></p:cSld></p:sld>`;
+}
+
+export function slidesBuffer(title: string, lines: string[]): Buffer {
+    return slidesFromChapters([{ title, lines }]);
+}
+
+export function slidesFromChapters(chapters: { title: string; lines: string[] }[]): Buffer {
+    const files: { name: string; data: string }[] = [
         { name: '_rels/.rels', data: `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>` },
-        { name: 'ppt/presentation.xml', data: `<?xml version="1.0" encoding="UTF-8"?><p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst></p:presentation>` },
-        { name: 'ppt/_rels/presentation.xml.rels', data: `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/></Relationships>` },
-        { name: 'ppt/slides/slide1.xml', data: slide },
-    ]);
+    ];
+    const overrides = ['<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>'];
+    const ids: string[] = [];
+    const rels: string[] = [];
+    chapters.forEach((chapter, index) => {
+        const n = index + 1;
+        files.push({ name: `ppt/slides/slide${n}.xml`, data: slideXml(chapter.title, chapter.lines) });
+        overrides.push(`<Override PartName="/ppt/slides/slide${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`);
+        ids.push(`<p:sldId id="${255 + n}" r:id="rId${n}"/>`);
+        rels.push(`<Relationship Id="rId${n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${n}.xml"/>`);
+    });
+    files.unshift({
+        name: '[Content_Types].xml',
+        data: `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${overrides.join('')}</Types>`,
+    });
+    files.push({
+        name: 'ppt/presentation.xml',
+        data: `<?xml version="1.0" encoding="UTF-8"?><p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldIdLst>${ids.join('')}</p:sldIdLst></p:presentation>`,
+    });
+    files.push({
+        name: 'ppt/_rels/presentation.xml.rels',
+        data: `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels.join('')}</Relationships>`,
+    });
+    return zipStore(files);
 }

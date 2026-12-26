@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/bar_chart.dart';
 import '../../services/api_service.dart';
+import '../../widgets/feasibility_export_bar.dart';
 import '../../widgets/reading_column.dart';
+import '../../widgets/sensitivity_panel.dart';
 
 class StorageFinanceScreen extends StatefulWidget {
   const StorageFinanceScreen({super.key});
@@ -20,6 +22,9 @@ class _StorageFinanceScreenState extends State<StorageFinanceScreen> {
   final _capexController = TextEditingController(text: '150');
   bool _isCalculating = false;
   Map<String, dynamic>? _result;
+  Map<String, dynamic>? _sensitivity;
+  String? _sensitivityError;
+  Map<String, dynamic>? _officeBody;
 
   @override
   void dispose() {
@@ -44,6 +49,30 @@ class _StorageFinanceScreenState extends State<StorageFinanceScreen> {
         capexPerKwh: double.parse(_capexController.text) * 10,
       );
       if (!mounted) return;
+      final office = {
+        'kind': 'storage',
+        'name': '储能测算项目',
+        'storage': {
+          'power_mw': double.parse(_powerController.text),
+          'capacity_mwh': double.parse(_capacityController.text),
+          'cycles_per_year': double.parse(_cyclesController.text),
+          'peak_price_per_mwh': double.parse(_peakPriceController.text) * 1000,
+          'offpeak_price_per_mwh': double.parse(_valleyPriceController.text) * 1000,
+          'capex_per_kwh': double.parse(_capexController.text) * 10,
+          'currency': 'CNY',
+        },
+      };
+      Map<String, dynamic>? sensitivity;
+      String? sensitivityError;
+      try {
+        sensitivity = await ApiService.calcFinanceSensitivity({
+          'kind': 'storage',
+          ...(office['storage'] as Map<String, dynamic>),
+        });
+      } catch (_) {
+        sensitivityError = '敏感性分析暂时不可用';
+      }
+      if (!mounted) return;
       setState(() {
         _result = {
           'irr': (response['irr'] as num).toDouble(),
@@ -58,6 +87,9 @@ class _StorageFinanceScreenState extends State<StorageFinanceScreen> {
               .toList(),
           'assumptionVersion': response['assumption_version'],
         };
+        _officeBody = office;
+        _sensitivity = sensitivity;
+        _sensitivityError = sensitivityError;
       });
     } catch (error) {
       if (!mounted) return;
@@ -166,6 +198,15 @@ class _StorageFinanceScreenState extends State<StorageFinanceScreen> {
                   barColor: Color(0xFF8B5CF6),
                 ),
               ),
+              FeasibilityExportBar(
+                project: {
+                  'name': '储能测算项目',
+                  'project_type': '储能',
+                  'capacity': _capacityController.text.trim(),
+                },
+                officeBody: _officeBody,
+              ),
+              SensitivityPanel(data: _sensitivity, error: _sensitivityError),
             ],
           ],
         ),

@@ -5,6 +5,7 @@ import '../../models/financial_model.dart';
 import '../../widgets/bar_chart.dart';
 import '../../widgets/reading_column.dart';
 import '../../widgets/feasibility_export_bar.dart';
+import '../../widgets/sensitivity_panel.dart';
 
 class SolarFinanceScreen extends StatefulWidget {
   const SolarFinanceScreen({super.key});
@@ -25,6 +26,9 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
   String? _priceError;
   FinancialModel? _result;
   bool _isCalculating = false;
+  Map<String, dynamic>? _sensitivity;
+  String? _sensitivityError;
+  Map<String, dynamic>? _officeBody;
 
   @override
   void dispose() {
@@ -51,19 +55,51 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
       _priceError = null;
     });
     try {
+      final capMw = double.parse(_capacityController.text);
+      final capexTotal = double.parse(_capexController.text);
+      final pr = double.parse(_prController.text);
+      final opexAnnual = double.parse(_opexController.text);
+      final elecPrice = double.parse(_electricityController.text);
       final result = await ApiService.calcSolarFinance(
         legacyParams: {
-          'capacityMwp': double.parse(_capacityController.text),
+          'capacityMwp': capMw,
           'ghiAnnual': double.parse(_ghiController.text),
-          'pr': double.parse(_prController.text),
-          'capexTotal': double.parse(_capexController.text),
-          'opexAnnual': double.parse(_opexController.text),
-          'electricityPrice': double.parse(_electricityController.text),
+          'pr': pr,
+          'capexTotal': capexTotal,
+          'opexAnnual': opexAnnual,
+          'electricityPrice': elecPrice,
         },
       );
+      final office = {
+        'kind': 'solar',
+        'name': '光伏测算项目',
+        'province': _provinceController.text.trim(),
+        'solar': {
+          'capacity_mw': capMw,
+          'capex_per_w': capexTotal > 0 && capMw > 0 ? capexTotal / (capMw * 1e6) : 4.85,
+          'opex_per_kw_yr': capMw > 0 ? opexAnnual / (capMw * 1000) : 287.5,
+          'electricity_price': elecPrice,
+          'capacity_factor': (pr > 1 ? pr / 100.0 : pr).clamp(0.10, 0.35),
+          'currency': 'CNY',
+          'project_life': 25,
+        },
+      };
+      Map<String, dynamic>? sensitivity;
+      String? sensitivityError;
+      try {
+        sensitivity = await ApiService.calcFinanceSensitivity({
+          'kind': 'solar',
+          ...(office['solar'] as Map<String, dynamic>),
+        });
+      } catch (_) {
+        sensitivityError = '敏感性分析暂时不可用';
+      }
       if (!mounted) return;
       setState(() {
         _result = FinancialModel.fromJson(result);
+        _officeBody = office;
+        _sensitivity = sensitivity;
+        _sensitivityError = sensitivityError;
         _currentStep = 3;
         _isCalculating = false;
       });
@@ -280,21 +316,25 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
           style: TextStyle(fontSize: 12, height: 1.5, color: context.eiMuted),
         ),
         SizedBox(height: 16),
-        FeasibilityExportBar(project: {
-          'name': '光伏测算项目',
-          'project_type': '光伏',
-          'province': _provinceController.text.trim(),
-          'capacity': _capacityController.text.trim(),
-          'electricity_price': _electricityController.text.trim(),
-          'capex': _capexController.text.trim(),
-          'opex': _opexController.text.trim(),
-          'metrics': {
-            'payback': _result!.paybackStatic,
-            'irr': _result!.irrEquity,
-            'npv': _result!.npv,
-            'lcoe': _result!.lcoe,
+        FeasibilityExportBar(
+          project: {
+            'name': '光伏测算项目',
+            'project_type': '光伏',
+            'province': _provinceController.text.trim(),
+            'capacity': _capacityController.text.trim(),
+            'electricity_price': _electricityController.text.trim(),
+            'capex': _capexController.text.trim(),
+            'opex': _opexController.text.trim(),
+            'metrics': {
+              'payback': _result!.paybackStatic,
+              'irr': _result!.irrEquity,
+              'npv': _result!.npv,
+              'lcoe': _result!.lcoe,
+            },
           },
-        }),
+          officeBody: _officeBody,
+        ),
+        SensitivityPanel(data: _sensitivity, error: _sensitivityError),
         SizedBox(height: 16),
         BarChart(
           title: '25年现金流预测',

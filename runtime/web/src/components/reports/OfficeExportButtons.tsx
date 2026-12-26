@@ -3,14 +3,14 @@
 import { useState } from 'react';
 import { GAZETTE_APPROVAL } from '@/lib/reports/report-builders';
 
-export function OfficeExportButtons({ title, rows, project }: { title: string; rows: string[][]; project?: Record<string, unknown> }) {
+export function OfficeExportButtons({ title, rows, project, financeResult }: { title: string; rows: string[][]; project?: Record<string, unknown>; financeResult?: Record<string, unknown> }) {
     const [message, setMessage] = useState('');
     async function download(format: 'xlsx' | 'pptx' | 'docx' | 'pdf', template: 'office' | 'feasibility' = 'office') {
         setMessage('');
         const response = await fetch('/api/exports/office', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ format, title, rows, template, project }),
+            body: JSON.stringify({ format, title, rows, template, project, financeResult }),
         });
         if (!response.ok) {
             const payload = await response.json().catch(() => null);
