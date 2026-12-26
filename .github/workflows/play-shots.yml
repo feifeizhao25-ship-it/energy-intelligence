@@ -30,6 +30,17 @@ name: Play screenshots (EnergyIQ)
 # screenshot to confirm the Password label floats (focused), and only
 # then type the password. Verify via 02-email / 03-password shots:
 # Email must stay the pure address, Password exactly 15 dots.
+# v7 changes: HARDWARE KEYBOARD (last round). Run #6 failed with a new
+# mechanism: the double-tap's second tap hit the keyboard toolbar's
+# settings gear and opened Gboard settings, so the automation never
+# operated in the app. Take the soft keyboard out of the equation:
+# launch the emulator with -qemu -usbdevice keyboard (the hw.keyboard=yes
+# equivalent) and set show_ime_with_hard_keyboard to 0 before the app
+# starts, so the soft keyboard never pops up, the layout never shifts,
+# and adb input text enters as hardware key events (no Gboard
+# processing). Single-tap only throughout; coordinates are the
+# keyboard-closed layout values. Verify via the screenshots after the
+# run: Email must be the pure address, Password exactly 15 dots.
 # The probe account feifeizhao25+eiq0-1225@gmail.com was registered in
 # probe round 7, so this workflow SIGNS IN with it (no re-registration).
 # Release build is preferred (the debug build shows a Flutter overflow
@@ -87,7 +98,8 @@ jobs:
           def tap(x,y):
               adb('shell','input','tap',str(x),str(y))
           def tap2(x,y):
-              # EnergyIQ text fields only focus reliably on a double tap.
+              # Kept for reference; v7 uses single taps only (a double
+              # tap's second tap can hit the soft keyboard's toolbar).
               tap(x,y); time.sleep(0.6); tap(x,y)
           def typ(s):
               s=s.replace('%','%25').replace(' ','%s')
@@ -95,8 +107,9 @@ jobs:
           def key(k):
               adb('shell','input','keyevent',k)
           def dismiss_kb():
-              # Hide the keyboard via the Gboard dismiss key (112,1860);
-              # never press Back on a root tab page (it exits the app).
+              # Kept for reference; v7 never opens the soft keyboard, so
+              # there is nothing to dismiss (never press Back on a root
+              # tab page: it exits the app).
               tap(112,1860); time.sleep(1.5)
           def fg():
               out=subprocess.run(['adb','shell','dumpsys','window','windows'],
@@ -120,18 +133,15 @@ jobs:
           time.sleep(6)
           # Clean login page, kept as slot 08.
           shot('08-login')
-          # --- Sign in (v6 input discipline) ---
-          # Double-tap Email (works), type the email, then DISMISS the
-          # keyboard and wait for the page to settle back to the
-          # keyboard-closed layout before touching Password. Round 5
-          # proved the keyboard-open page scrolls up, so tapping
-          # (539,1233) while the keyboard is open hits the keyboard
-          # and the password lands in the Email field.
-          tap2(539,1083); time.sleep(3); typ(EMAIL); shot('02-email')
-          dismiss_kb(); time.sleep(3)
+          # --- Sign in (v7: hardware keyboard; soft keyboard never appears) ---
+          # The emulator runs with -qemu -usbdevice keyboard (the
+          # hw.keyboard=yes equivalent) and show_ime_with_hard_keyboard
+          # is 0, so tapping a field never pops the soft keyboard, the
+          # layout never shifts, and adb input text enters as hardware
+          # key events (no Gboard processing). Single-tap only.
+          tap(539,1083); time.sleep(2); typ(EMAIL); shot('02-email')
           tap(539,1233); time.sleep(2); shot('03-password-focused')
           typ(PW); shot('03-password')
-          dismiss_kb()
           tap(539,1601); time.sleep(8); shot('04-after-signin')
           if 'com.energy.global' not in fg():
               tap(539,1601); time.sleep(8); shot('04b-after-signin-retry')
@@ -173,6 +183,11 @@ jobs:
           adb install -r build/app/outputs/flutter-apk/app-play.apk
           adb shell wm size 1080x1920
           adb shell wm density 400
+          # Hardware keyboard is attached (-qemu -usbdevice keyboard);
+          # never show the soft IME even with it attached, so tapping a
+          # field cannot summon Gboard or shift the layout.
+          adb shell settings put secure show_ime_with_hard_keyboard 0
+          adb shell settings get secure show_ime_with_hard_keyboard
           adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
           adb shell pm disable-user --user 0 com.android.launcher3 || true
           adb shell monkey -p com.energy.global -c android.intent.category.LAUNCHER 1
@@ -202,7 +217,7 @@ jobs:
           force-avd-creation: true
           disable-linux-hw-accel: false
           emulator-boot-timeout: 1800
-          emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -memory 4096 -cores 4 -partition-size 2048
+          emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -memory 4096 -cores 4 -partition-size 2048 -qemu -usbdevice keyboard
           script: bash shots.sh "${{ inputs.probe_email }}" "${{ inputs.probe_password }}"
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
