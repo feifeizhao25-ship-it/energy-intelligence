@@ -33,8 +33,16 @@ def _store(wav: bytes) -> str:
 async def synthesize(body: TtsIn, request: Request):
     started = time.perf_counter()
     text = body.text.strip()
+    market = request_market(request)
+    if market != "global":
+        return {
+            "success": False,
+            "error": {
+                "code": "unsupported",
+                "message": "国内版朗读使用本机语音，不提供正弦音，也不把正弦音当作人声朗读结果。",
+            },
+        }
     if not text:
-        market = request_market(request)
         message = "Text is required." if market == "global" else "请提供要朗读的文字。"
         return {"success": False, "error": {"code": "empty", "message": message}}
     wav = speech_wav(text)

@@ -37,6 +37,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _phoneController = TextEditingController();
   final _codeController = TextEditingController();
   bool _consent = false;
+  bool _ageConfirmed = false;
   bool _sending = false;
   bool _submitting = false;
   int _countdownSeconds = 0;
@@ -81,6 +82,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   bool _checkConsentAndPhone() {
+    if (!_ageConfirmed) {
+      setState(() {
+        _error = '请先确认已年满 16 周岁';
+        _notice = null;
+      });
+      return false;
+    }
     if (!_consent) {
       setState(() {
         _error = '请先勾选同意协议并接收验证码';
@@ -207,6 +215,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Checkbox(
+                      key: const Key('registerAge'),
+                      value: _ageConfirmed,
+                      onChanged: (value) => setState(() => _ageConfirmed = value ?? false),
+                    ),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text('我已年满 16 周岁；未满 16 周岁不得注册或使用。', style: theme.textTheme.bodySmall),
+                      ),
+                    ),
+                  ],
+                ),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

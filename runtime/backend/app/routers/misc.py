@@ -1,5 +1,7 @@
 """杂项基础端点：/me、/settings、/billing/plans。"""
 
+import os
+
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -38,8 +40,15 @@ async def get_me(
 async def get_settings(
     user_id: str = Depends(get_current_user_id),
 ):
+    icp = (os.environ.get("NENGJIAN_ICP_LICENSE") or "").strip()
+    model_name = (os.environ.get("NENGJIAN_MODEL_FILING_NAME") or "").strip()
+    model_no = (os.environ.get("NENGJIAN_MODEL_FILING_NO") or "").strip()
+    algorithm = (os.environ.get("NENGJIAN_ALGORITHM_REGISTRATION_NO") or "").strip()
     return success(data={
-        "algorithm_registration_no": None,
+        "algorithm_registration_no": algorithm or None,
+        "icp_license": icp or None,
+        "model_filing_name": model_name or None,
+        "model_filing_no": model_no or None,
         "language": "zh-CN",
         "notifications_enabled": True,
     })

@@ -8,10 +8,14 @@ class FeasibilityExportBar extends StatefulWidget {
     super.key,
     required this.project,
     this.exporter,
+    this.officeExporter,
+    this.officeBody,
   });
 
   final Map<String, dynamic> project;
   final Future<List<int>> Function(Map<String, dynamic> body)? exporter;
+  final Future<List<int>> Function(Map<String, dynamic> body)? officeExporter;
+  final Map<String, dynamic>? officeBody;
 
   @override
   State<FeasibilityExportBar> createState() => _FeasibilityExportBarState();
@@ -19,6 +23,22 @@ class FeasibilityExportBar extends StatefulWidget {
 
 class _FeasibilityExportBarState extends State<FeasibilityExportBar> {
   String? _message;
+
+  Future<void> _exportOffice(String format) async {
+    setState(() => _message = null);
+    try {
+      final body = {
+        'format': format,
+        ...?widget.officeBody,
+      };
+      await (widget.officeExporter ?? ApiService.exportOfficeFile)(body);
+      if (!mounted) return;
+      setState(() => _message = '已生成测算文件。AI 辅助生成，仅供前期测算参考');
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _message = '测算表格导出没有完成，请确认当前套餐包含该格式');
+    }
+  }
 
   Future<void> _export(String format) async {
     setState(() => _message = null);
@@ -47,7 +67,15 @@ class _FeasibilityExportBarState extends State<FeasibilityExportBar> {
           children: [
             OutlinedButton(onPressed: () => _export('docx'), child: const Text('导出可研初稿文档')),
             OutlinedButton(onPressed: () => _export('pdf'), child: const Text('导出可研初稿便携文档')),
+            if (widget.officeBody != null) ...[
+              OutlinedButton(onPressed: () => _exportOffice('xlsx'), child: const Text('导出测算表格')),
+              OutlinedButton(onPressed: () => _exportOffice('pptx'), child: const Text('导出测算演示稿')),
+            ],
           ],
+        ),
+        const Padding(
+          padding: EdgeInsets.only(top: 8),
+          child: Text('AI 辅助生成，仅供前期测算参考'),
         ),
         if (_message != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_message!)),
       ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'services/api_service.dart';
+import 'services/display_preferences.dart';
 import 'theme/app_theme.dart';
 import 'widgets/calm_error_card.dart';
 import 'widgets/responsive_frame.dart';
@@ -27,22 +28,56 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   installCalmErrorWidget(english: false);
   await ApiService.init(region: 'CN');
+  await DisplayPreferences.instance.load();
   runApp(NewEnergyApp(configError: ApiService.configError));
 }
 
-class NewEnergyApp extends StatelessWidget {
+class NewEnergyApp extends StatefulWidget {
   const NewEnergyApp({super.key, this.configError});
 
   final String? configError;
 
   @override
+  State<NewEnergyApp> createState() => _NewEnergyAppState();
+}
+
+class _NewEnergyAppState extends State<NewEnergyApp> {
+  @override
+  void initState() {
+    super.initState();
+    DisplayPreferences.instance.addListener(_onDisplayChanged);
+  }
+
+  @override
+  void dispose() {
+    DisplayPreferences.instance.removeListener(_onDisplayChanged);
+    super.dispose();
+  }
+
+  void _onDisplayChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final prefs = DisplayPreferences.instance;
     return MaterialApp(
       title: '新能源智库',
       theme: AppTheme.buildTheme(),
       darkTheme: AppTheme.buildDarkTheme(),
       themeMode: ThemeMode.system,
-      builder: (context, child) => ResponsiveFrame(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        final scaled = prefs.largeText ? media.textScaler.scale(1) * 1.25 : media.textScaler.scale(1);
+        return MediaQuery(
+          data: media.copyWith(textScaler: TextScaler.linear(scaled)),
+          child: ResponsiveFrame(
+            child: prefs.plainMode
+                ? Banner(message: '通俗显示', location: BannerLocation.topEnd, child: child ?? const SizedBox.shrink())
+                : (child ?? const SizedBox.shrink()),
+          ),
+        );
+      },
       locale: const Locale('zh', 'CN'),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
@@ -51,10 +86,10 @@ class NewEnergyApp extends StatelessWidget {
       ],
       supportedLocales: const [Locale('zh', 'CN')],
       debugShowCheckedModeBanner: false,
-      home: configError == null
+      home: widget.configError == null
           ? null
-          : ConfigErrorScreen(message: configError!),
-      initialRoute: configError == null ? '/login' : null,
+          : ConfigErrorScreen(message: widget.configError!),
+      initialRoute: widget.configError == null ? '/login' : null,
       routes: {
         '/login': (context) => const LoginScreen(),
         '/register': (context) => const RegisterScreen(),

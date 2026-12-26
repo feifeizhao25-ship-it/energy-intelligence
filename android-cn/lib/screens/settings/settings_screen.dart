@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/api_service.dart';
+import '../../services/display_preferences.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/photo_widgets.dart';
 import '../library/energy_library.dart';
@@ -19,8 +20,9 @@ class SettingsScreen extends StatefulWidget {
   final Future<void> Function()? deleter;
   final Future<void> Function()? signOut;
   final UsageLoader? usageLoader;
+  final Future<Map<String, dynamic>> Function()? settingsLoader;
 
-  const SettingsScreen({super.key, this.meLoader, this.exporter, this.deleter, this.signOut, this.usageLoader});
+  const SettingsScreen({super.key, this.meLoader, this.exporter, this.deleter, this.signOut, this.usageLoader, this.settingsLoader});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -29,11 +31,36 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   String? _account;
   String? _detail;
+  String _icp = '未配置';
+  String _modelName = '未配置';
+  String _modelNo = '未配置';
 
   @override
   void initState() {
     super.initState();
     _loadAccount();
+    _loadFilings();
+    DisplayPreferences.instance.load();
+  }
+
+  String _configured(Object? value) {
+    final text = value == null ? '' : '$value'.trim();
+    return text.isEmpty ? '未配置' : text;
+  }
+
+  Future<void> _loadFilings() async {
+    try {
+      final raw = await (widget.settingsLoader ?? ApiService.getSettings)();
+      final data = raw['data'] is Map ? Map<String, dynamic>.from(raw['data'] as Map) : raw;
+      if (!mounted) return;
+      setState(() {
+        _icp = _configured(data['icp_license']);
+        _modelName = _configured(data['model_filing_name']);
+        _modelNo = _configured(data['model_filing_no']);
+      });
+    } catch (_) {
+      // 读不到配置时保持「未配置」，不编造备案号。
+    }
   }
 
   Future<void> _loadAccount() async {
@@ -160,6 +187,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _tile(Icons.workspace_premium_outlined, '会员权益与用量', '查看套餐、已用额度和重置时间', const Key('openPlanUsage'), () {
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlanUsageScreen(loader: widget.usageLoader)));
             }),
+            _header('显示'),
+            SwitchListTile(
+              key: const Key('largeTextSwitch'),
+              title: const Text('大字显示'),
+              subtitle: const Text('放大正文，方便阅读'),
+              value: DisplayPreferences.instance.largeText,
+              onChanged: (value) async {
+                await DisplayPreferences.instance.setLargeText(value);
+                if (mounted) setState(() {});
+              },
+            ),
+            SwitchListTile(
+              key: const Key('plainModeSwitch'),
+              title: const Text('通俗显示'),
+              subtitle: const Text('优先使用日常说法，测算数字含义不变'),
+              value: DisplayPreferences.instance.plainMode,
+              onChanged: (value) async {
+                await DisplayPreferences.instance.setPlainMode(value);
+                if (mounted) setState(() {});
+              },
+            ),
             _header('数据与隐私'),
             _tile(Icons.download_outlined, '导出我的数据', '获取你在本应用中的全部数据副本', const Key('exportData'), _export),
             _tile(Icons.delete_forever_outlined, '删除账号', '永久删除账号及全部数据', const Key('deleteAccount'), _delete, danger: true),
@@ -169,7 +217,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const EnergyLibraryEntry(),
             const Divider(height: 28),
             _tile(Icons.info_outline, '关于', null, const Key('about'), () {
-              showAboutDialog(context: context, applicationName: '新能源智库', applicationLegalese: '测算结果依赖输入参数与数据来源，仅供参考，不构成投资或工程决策依据。');
+              showDialog<void>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('关于新能源智库'),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('测算结果依赖输入参数与数据来源，仅供参考，不构成投资或工程决策依据。'),
+                      const SizedBox(height: 12),
+                      Text('网站备案号：$_icp', key: const Key('icpLicense')),
+                      Text('大模型备案名称：$_modelName', key: const Key('modelFilingName')),
+                      Text('大模型备案编号：$_modelNo', key: const Key('modelFilingNo')),
+                    ],
+                  ),
+                  actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('关闭'))],
+                ),
+              );
             }),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),

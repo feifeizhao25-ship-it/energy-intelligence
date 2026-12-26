@@ -50,13 +50,25 @@ void main() {
     await _tap(t, 'registerSubmit');
     expect(api.sent, isEmpty);
     expect(api.verified, isEmpty);
-    expect(find.text('请先勾选同意协议并接收验证码'), findsOneWidget);
+    expect(find.text('请先确认已年满 16 周岁'), findsOneWidget);
     expect(find.text('工作台'), findsNothing);
+  });
+
+  testWidgets('未确认年满十六周岁不能注册', (t) async {
+    final api = _FakeSignupApi();
+    await _pump(t, api);
+    await _tap(t, 'registerConsent');
+    await t.enterText(find.byKey(const Key('registerPhone')), '13800138000');
+    await t.enterText(find.byKey(const Key('registerCode')), '123456');
+    await _tap(t, 'registerSubmit');
+    expect(api.verified, isEmpty);
+    expect(find.text('请先确认已年满 16 周岁'), findsOneWidget);
   });
 
   testWidgets('手机号不合法时不调接口', (t) async {
     final api = _FakeSignupApi();
     await _pump(t, api);
+    await _tap(t, 'registerAge');
     await _tap(t, 'registerConsent');
     await t.enterText(find.byKey(const Key('registerPhone')), '12345');
     await _tap(t, 'registerSendCode');
@@ -67,6 +79,7 @@ void main() {
   testWidgets('发验证码、校验通过后才进入工作台', (t) async {
     final api = _FakeSignupApi();
     await _pump(t, api);
+    await _tap(t, 'registerAge');
     await _tap(t, 'registerConsent');
     await t.enterText(find.byKey(const Key('registerPhone')), '+86 138 0013 8000');
     await _tap(t, 'registerSendCode');
@@ -84,6 +97,7 @@ void main() {
   testWidgets('验证码校验失败时显示原因，留在注册页', (t) async {
     final api = _FakeSignupApi()..verifyError = Exception('验证码不正确或已过期');
     await _pump(t, api);
+    await _tap(t, 'registerAge');
     await _tap(t, 'registerConsent');
     await t.enterText(find.byKey(const Key('registerPhone')), '13800138000');
     await t.enterText(find.byKey(const Key('registerCode')), '000000');
@@ -97,6 +111,7 @@ void main() {
   testWidgets('短信服务不可用时如实提示，不开始倒计时', (t) async {
     final api = _FakeSignupApi()..sendError = Exception('短信服务未配置');
     await _pump(t, api);
+    await _tap(t, 'registerAge');
     await _tap(t, 'registerConsent');
     await t.enterText(find.byKey(const Key('registerPhone')), '13800138000');
     await _tap(t, 'registerSendCode');
@@ -108,6 +123,7 @@ void main() {
   testWidgets('验证码不是 6 位数字时不调接口', (t) async {
     final api = _FakeSignupApi();
     await _pump(t, api);
+    await _tap(t, 'registerAge');
     await _tap(t, 'registerConsent');
     await t.enterText(find.byKey(const Key('registerPhone')), '13800138000');
     await t.enterText(find.byKey(const Key('registerCode')), '12');
@@ -130,6 +146,7 @@ void main() {
     await t.pump();
     expect(find.byKey(const Key('signup-source')), findsOneWidget);
     await _tap(t, 'signup-source-friend');
+    await _tap(t, 'registerAge');
     await _tap(t, 'registerConsent');
     await t.enterText(find.byKey(const Key('registerPhone')), '13800138000');
     await t.enterText(find.byKey(const Key('registerCode')), '123456');

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:energy_app/screens/settings/settings_screen.dart';
+import 'package:energy_app/services/display_preferences.dart';
 
 final _cjk = RegExp(r'[\u3400-\u9fff]');
 
@@ -10,6 +12,17 @@ bool _isDomestic() => true;
 Widget _host(SettingsScreen s) => MaterialApp(routes: {'/login': (_) => const Scaffold(body: Text('LOGIN_PAGE'))}, home: s);
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  Future<void> showTallSurface(WidgetTester t) async {
+    t.view.physicalSize = const Size(800, 1600);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+  }
+
   testWidgets('profile comes from the server and no invented person is shown', (t) async {
     await t.pumpWidget(_host(SettingsScreen(meLoader: () async => {'name': 'Mei Lin', 'email': 'mei@example.com'})));
     await t.pumpAndSettle();
@@ -36,11 +49,13 @@ void main() {
   });
 
   testWidgets('export fetches the real copy and shows record counts', (t) async {
+    await showTallSurface(t);
     await t.pumpWidget(_host(SettingsScreen(
       meLoader: () async => {},
       exporter: () async => {'projects': [1, 2, 3], 'reports': [], 'user': {'id': 'u'}},
     )));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('exportData')), 200, scrollable: find.byType(Scrollable).first);
     await t.tap(find.byKey(const Key('exportData')));
     await t.pumpAndSettle();
     expect(find.text('projects: 3'), findsOneWidget);
@@ -49,8 +64,10 @@ void main() {
   });
 
   testWidgets('export failure is reported, not faked', (t) async {
+    await showTallSurface(t);
     await t.pumpWidget(_host(SettingsScreen(meLoader: () async => {}, exporter: () async => throw Exception('no'))));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('exportData')), 200, scrollable: find.byType(Scrollable).first);
     await t.tap(find.byKey(const Key('exportData')));
     await t.pumpAndSettle();
     expect(find.text('导出失败，请稍后重试'), findsOneWidget);
@@ -58,12 +75,14 @@ void main() {
 
   testWidgets('delete needs the typed word, calls the API, signs out and leaves', (t) async {
     var deleted = 0, signedOut = 0;
+    await showTallSurface(t);
     await t.pumpWidget(_host(SettingsScreen(
       meLoader: () async => {},
       deleter: () async => deleted++,
       signOut: () async => signedOut++,
     )));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('deleteAccount')), 200, scrollable: find.byType(Scrollable).first);
     await t.tap(find.byKey(const Key('deleteAccount')));
     await t.pumpAndSettle();
     expect(t.widget<TextButton>(find.byKey(const Key('deleteConfirmButton'))).onPressed, isNull);
@@ -78,8 +97,10 @@ void main() {
 
   testWidgets('delete failure keeps the user signed in and says so', (t) async {
     var signedOut = 0;
+    await showTallSurface(t);
     await t.pumpWidget(_host(SettingsScreen(meLoader: () async => {}, deleter: () async => throw Exception('500'), signOut: () async => signedOut++)));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('deleteAccount')), 200, scrollable: find.byType(Scrollable).first);
     await t.tap(find.byKey(const Key('deleteAccount')));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('deleteConfirmField')), '删除');
@@ -101,6 +122,33 @@ void main() {
     await t.pumpAndSettle();
     expect(signedOut, 1);
     expect(find.text('LOGIN_PAGE'), findsOneWidget);
+  });
+
+  testWidgets('未配置备案时关于页显示未配置，不编造号码', (t) async {
+    await showTallSurface(t);
+    await t.pumpWidget(_host(SettingsScreen(
+      meLoader: () async => {},
+      settingsLoader: () async => {'data': {'icp_license': null, 'model_filing_name': null, 'model_filing_no': null}},
+    )));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('about')), 200, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.byKey(const Key('about')));
+    await t.pumpAndSettle();
+    expect(find.text('网站备案号：未配置'), findsOneWidget);
+    expect(find.text('大模型备案名称：未配置'), findsOneWidget);
+    expect(find.text('大模型备案编号：未配置'), findsOneWidget);
+  });
+
+  testWidgets('大字和通俗显示开关会保存', (t) async {
+    await showTallSurface(t);
+    await t.pumpWidget(_host(SettingsScreen(meLoader: () async => {}, settingsLoader: () async => {})));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('largeTextSwitch')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('plainModeSwitch')));
+    await t.pumpAndSettle();
+    expect(DisplayPreferences.instance.largeText, isTrue);
+    expect(DisplayPreferences.instance.plainMode, isTrue);
   });
 
   testWidgets('screen text follows the edition language', (t) async {
