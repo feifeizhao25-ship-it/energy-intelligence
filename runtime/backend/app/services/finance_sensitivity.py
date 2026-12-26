@@ -16,19 +16,19 @@ def _round_payback(value):
 
 
 def _solar_metrics(body: SolarFinanceRequest, *, en: bool) -> dict:
-    from app.api.v1.finance import power_metrics
+    from app.services.finance_calc import power_metrics
 
     return power_metrics(body, wind=False, en=en)
 
 
 def _wind_metrics(body: WindFinanceRequest, *, en: bool) -> dict:
-    from app.api.v1.finance import power_metrics
+    from app.services.finance_calc import power_metrics
 
     return power_metrics(body, wind=True, en=en)
 
 
 def _storage_metrics(body: StorageFinanceRequest, *, en: bool) -> dict:
-    from app.api.v1.finance import storage_response
+    from app.services.finance_calc import storage_response
 
     shown = storage_response(body, en)
     return {"irr": shown.irr, "payback_years": shown.payback_years, "npv": shown.npv}
