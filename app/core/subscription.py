@@ -31,9 +31,33 @@ class QuotaExceeded(Exception):
 
 PLAN_QUOTAS = {
     "free": {"report_exports_per_month": 5, "ai_queries_per_day": 20},
-    "pro": {"report_exports_per_month": 50, "ai_queries_per_day": 200},
-    "enterprise": {"report_exports_per_month": -1, "ai_queries_per_day": -1},
+    'premium': {'report_exports_per_month': 50, 'ai_queries_per_day': 200},
 }
+
+# Freemium (eq-freemium-spec): tiers are 'free' / 'premium'. Migration
+# dual-read: legacy stored values map to the new tiers on read only;
+# writes only ever store 'free' or 'premium'.
+LEGACY_TIER_MAP = {
+    'starter': 'free',
+    'pro': 'premium',
+    'enterprise': 'premium',
+    'team': 'premium',
+}
+
+
+def normalize_plan(plan) -> str:
+    # Normalize a stored plan/tier to 'free' or 'premium' (dual-read).
+    if not plan:
+        return 'free'
+    normalized = str(plan).strip().lower()
+    if normalized in LEGACY_TIER_MAP:
+        return LEGACY_TIER_MAP[normalized]
+    return normalized if normalized in ('free', 'premium') else 'free'
+
+
+def is_premium(user) -> bool:
+    # Paid features only recognise the premium tier.
+    return normalize_plan(getattr(user, 'subscription_plan', None)) == 'premium'
 
 
 # 会员权益单一事实源。数值型权益中 -1 一律表示无限。
@@ -47,7 +71,7 @@ ENTITLEMENTS = {
         "team_seats": 1,
         "support_level": "community",
     },
-    "pro": {
+    "premium": {
         "report_exports_per_month": 50,
         "ai_queries_per_day": 200,
         "max_projects": 10,
@@ -56,16 +80,7 @@ ENTITLEMENTS = {
         "team_seats": 5,
         "support_level": "email",
     },
-    "enterprise": {
-        "report_exports_per_month": -1,
-        "ai_queries_per_day": -1,
-        "max_projects": -1,
-        "data_sources": ["all"],
-        "export_formats": ["pdf", "docx", "api"],
-        "team_seats": -1,
-        "support_level": "dedicated",
-    },
-}
+ }
 
 
 async def _get_user(user_id: str, db: AsyncSession) -> User:
@@ -102,7 +117,7 @@ async def assert_report_quota(user_id: str, db: AsyncSession) -> User:
     requests from consuming a paid entitlement.
     """
     user = await _get_user(user_id, db)
-    plan = user.subscription_plan or "free"
+    plan = normalize_plan(user.subscription_plan)
     limit = PLAN_QUOTAS.get(plan, PLAN_QUOTAS["free"]).get(
         "report_exports_per_month", 5
     )
@@ -116,7 +131,7 @@ async def assert_report_quota(user_id: str, db: AsyncSession) -> User:
 
 async def consume_report_quota(user: User, db: AsyncSession) -> None:
     """Record one accepted report generation request."""
-    plan = user.subscription_plan or "free"
+    plan = normalize_plan(user.subscription_plan)
     limit = PLAN_QUOTAS.get(plan, PLAN_QUOTAS["free"]).get(
         "report_exports_per_month", 5
     )
@@ -140,7 +155,7 @@ async def check_report_quota(user_id: str, db: AsyncSession) -> None:
 async def assert_ai_quota(user_id: str, db: AsyncSession) -> User:
     """校验 AI 问答日配额（ai_queries_per_day，free 20 次/日，-1 = 无限）。"""
     user = await _get_user(user_id, db)
-    plan = user.subscription_plan or "free"
+    plan = normalize_plan(user.subscription_plan)
     limit = PLAN_QUOTAS.get(plan, PLAN_QUOTAS["free"]).get("ai_queries_per_day", 20)
     if limit != -1:
         day_key = f"daily_{datetime.now(timezone.utc).strftime('%Y-%m-%d')}"
@@ -152,7 +167,7 @@ async def assert_ai_quota(user_id: str, db: AsyncSession) -> User:
 
 async def consume_ai_quota(user: User, db: AsyncSession) -> None:
     """记录一次已受理的 AI 问答。"""
-    plan = user.subscription_plan or "free"
+    plan = normalize_plan(user.subscription_plan)
     limit = PLAN_QUOTAS.get(plan, PLAN_QUOTAS["free"]).get("ai_queries_per_day", 20)
     if limit == -1:
         return
@@ -166,7 +181,7 @@ async def consume_ai_quota(user: User, db: AsyncSession) -> None:
 
 
 def _plan_entitlements(user: User) -> dict:
-    plan = user.subscription_plan or "free"
+    plan = normalize_plan(user.subscription_plan)
     return ENTITLEMENTS.get(plan, ENTITLEMENTS["free"])
 
 
