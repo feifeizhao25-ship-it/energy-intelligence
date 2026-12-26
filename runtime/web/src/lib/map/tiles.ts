@@ -2,6 +2,7 @@
  * 国内地图瓦片状态。密钥只留在服务端，返回值里不出现 tk 或密钥。
  * 未配置时关闭，不回退到 OpenStreetMap。
  */
+import { readFileSync } from 'node:fs';
 
 export interface MapTileStatus {
     enabled: boolean;
@@ -21,9 +22,25 @@ function tileScheme(provider: string): Pick<MapTileStatus, 'scheme' | 'tms'> {
     return { scheme: tms ? 'tms' : 'xyz', tms };
 }
 
-/** 审图号只从环境变量读。优先 MAP_APPROVAL_NO，兼容构建期 NEXT_PUBLIC_MAP_APPROVAL_NO。空着就写未配置。 */
+function approvalFromConfigFile(filePath: string): string {
+    if (!filePath) return '';
+    try {
+        // 配置文件只提供审图号，不提供地图密钥。
+        const payload = JSON.parse(readFileSync(filePath, 'utf8')) as { approval_no?: string; MAP_APPROVAL_NO?: string };
+        return String(payload.approval_no || payload.MAP_APPROVAL_NO || '').trim();
+    } catch {
+        return '';
+    }
+}
+
+/** 审图号从环境变量或配置文件读。优先 MAP_APPROVAL_NO，兼容 NEXT_PUBLIC_MAP_APPROVAL_NO 与 MAP_CONFIG_FILE。空着就写未配置。 */
 export function mapApproval(env: NodeJS.ProcessEnv = process.env): { approvalNo: string; approvalLabel: string } {
-    const approvalNo = (env.MAP_APPROVAL_NO || env.NEXT_PUBLIC_MAP_APPROVAL_NO || '').trim();
+    const approvalNo = (
+        env.MAP_APPROVAL_NO
+        || env.NEXT_PUBLIC_MAP_APPROVAL_NO
+        || approvalFromConfigFile((env.MAP_CONFIG_FILE || '').trim())
+        || ''
+    ).trim();
     return {
         approvalNo,
         approvalLabel: approvalNo ? `审图号 ${approvalNo}` : '审图号未配置',

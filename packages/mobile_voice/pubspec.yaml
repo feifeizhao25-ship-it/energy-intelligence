@@ -13,6 +13,8 @@ dependencies:
   # 7.4.0 keeps the SDK floor at 3.3 so the energy apps (Dart ^3.10) can resolve it.
   speech_to_text: 7.4.0
   flutter_tts: 4.2.5
+  record: ^6.0.0
+  path_provider: ^2.1.5
 
 dev_dependencies:
   flutter_test:

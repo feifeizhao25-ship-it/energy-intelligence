@@ -9,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'project_wire.dart';
+import 'solar_finance_wire.dart';
 
 class ApiException implements Exception {
   final int statusCode;
@@ -297,57 +298,22 @@ class ApiService {
     Map<String, dynamic>? legacyParams,
   }) async {
     if (legacyParams != null) {
-      // Transform legacy screen params to real API format
-      final capMw =
-          legacyParams['capacityMwp'] ?? legacyParams['capacityMw'] ?? 0.0;
-      final capexTotal = legacyParams['capexTotal'] ?? 0.0;
-      final pr = legacyParams['pr'] ?? 0.78;
-      final opexAnnual = legacyParams['opexAnnual'] ?? 0.0;
-      final elecPrice = legacyParams['electricityPrice'] ?? 0.35;
-      final ghi = legacyParams['ghiAnnual'] ?? 1456.0;
-      // Convert: capexTotal (yuan) -> capex_per_w (yuan/W) = capexTotal / (capMw*1e6)
-      final cpW = capexTotal > 0 && capMw > 0
-          ? capexTotal / (capMw * 1e6)
-          : 4.85;
-      // 性能比按 0–1 理解；容量因子限制在测算接口允许的区间。
-      final prValue = (pr is num) ? pr.toDouble() : 0.78;
-      final cf = (prValue > 1 ? prValue / 100.0 : prValue).clamp(0.10, 0.35).toDouble();
-      // opexAnnual (yuan/yr) -> opex_per_kw_yr = opexAnnual / (capMw*1000)
-      final opKw = capMw > 0 ? opexAnnual / (capMw * 1000) : 287.5;
-      final resp = await _post(
-        '/api/v1/finance/solar',
-        body: {
-          'capacity_mw': capMw,
-          'capex_per_w': cpW,
-          'opex_per_kw_yr': opKw,
-          'electricity_price': elecPrice,
-          'ghi_annual': ghi,
-          'capacity_factor': cf,
-          'degradation_rate': 0.005,
-          'project_life': 25,
-        },
+      // 界面按万元录入。换成元后再算元/W、元/kW·年，并固定人民币口径。
+      final body = solarLegacyToApi(legacyParams);
+      final capMw = asDouble(body['capacity_mw']);
+      final capexWan = asDouble(legacyParams['capexTotal']);
+      final opexWan = asDouble(legacyParams['opexAnnual']);
+      final elecPrice = asDouble(legacyParams['electricityPrice'], 0.35);
+      final resp = await _post('/api/v1/finance/solar', body: body);
+      final mapped = mapSolarFinanceResponse(
+        resp,
+        capMw: capMw,
+        capexWan: capexWan,
+        opexWan: opexWan,
+        elecPrice: elecPrice,
       );
-      return {
-        'id': '',
-        'modelType': 'solar',
-        'modelName': '光伏财务模型',
-        'capacityMwp': resp['capacity_mw'] ?? capMw,
-        'capexTotal': resp['capex_per_w'] != null
-            ? (resp['capex_per_w'] * capMw * 1e6)
-            : capexTotal,
-        'opexAnnual': resp['opex_per_kw_yr'] != null
-            ? (resp['opex_per_kw_yr'] * capMw * 1000)
-            : opexAnnual,
-        'electricityPrice': resp['electricity_price'] ?? elecPrice,
-        'irrEquity': (resp['irr'] ?? resp['irr_equity'] ?? 0.0).toDouble(),
-        'npv': (resp['npv'] ?? 0.0).toDouble(),
-        'lcoe': (resp['lcoe'] ?? 0.0).toDouble(),
-        'paybackStatic': (resp['payback_years'] ?? resp['payback'] ?? 0.0)
-            .toDouble(),
-        'annualCashflow': _toDoubleList(
-          resp['cashflows'] ?? resp['annual_cashflows'] ?? [],
-        ),
-      };
+      mapped['annualCashflow'] = _toDoubleList(mapped['annualCashflow']);
+      return mapped;
     }
     return await _post(
       '/api/v1/finance/solar',
@@ -499,18 +465,21 @@ class ApiService {
     int page = 1,
     int pageSize = 20,
   }) async {
-    final resp = await _get('/api/v1/research/papers', {
-      'query': ?query,
+    final size = pageSize.clamp(1, 50).toInt();
+    final params = <String, String>{
       'page': page.toString(),
-      'pageSize': pageSize.toString(),
-    });
-    if (resp['data'] is List) {
-      return (resp['data'] as List)
-          .map((e) => Map<String, dynamic>.from(e as Map))
-          .toList();
+      'page_size': size.toString(),
+      'pageSize': size.toString(),
+    };
+    final term = (query ?? '').trim();
+    if (term.isNotEmpty) {
+      params['q'] = term;
+      params['query'] = term;
     }
-    if (resp['papers'] is List) {
-      return (resp['papers'] as List)
+    final resp = await _get('/api/v1/research/papers', params);
+    final rows = resp['items'] ?? resp['data'] ?? resp['papers'];
+    if (rows is List) {
+      return rows
           .map((e) => Map<String, dynamic>.from(e as Map))
           .toList();
     }
@@ -539,6 +508,17 @@ class ApiService {
   /// Plan name, features, real usage and reset dates (GET /api/v1/billing/usage).
   static Future<Map<String, dynamic>> getUsage() async {
     return await _get('/api/v1/billing/usage');
+  }
+
+  /// 把录音交给后端转写。无谷歌服务的设备在本机识别失败时走这条路径。
+  static Future<Map<String, dynamic>> transcribeVoice(List<int> bytes, {String filename = 'speech.wav'}) async {
+    final req = http.MultipartRequest('POST', _uri('/api/v1/voice/asr'));
+    if (_token != null) req.headers['Authorization'] = 'Bearer $_token'; // zh-gate:allow HTTP 头
+    req.headers['X-App-Market'] = 'cn';
+    req.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+    final streamed = await _client.send(req).timeout(const Duration(seconds: 60));
+    final resp = await http.Response.fromStream(streamed);
+    return _parse(resp);
   }
 
   /// Asks the assistant. [style] is "plain" (everyday words) or "pro" (technical). Throws [ApiException] on failure

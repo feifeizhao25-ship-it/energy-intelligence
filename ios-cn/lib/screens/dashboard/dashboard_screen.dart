@@ -1,6 +1,8 @@
 import '../../widgets/photo_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/system_ui.dart';
 import '../../services/api_service.dart';
 import '../../widgets/personal_home_section.dart';
 import '../../widgets/ei_wide.dart';
@@ -69,60 +71,66 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (!widget.embedded && MediaQuery.sizeOf(context).width >= 600) {
       return PopScope(
         canPop: false,
-        child: Scaffold(
-          body: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              EiNavRail(
-                dests: const [
-                  EiNavDest(Icons.home_outlined, Icons.home, '首页'),
-                  EiNavDest(Icons.folder_outlined, Icons.folder, '项目'),
-                  EiNavDest(Icons.terrain_outlined, Icons.terrain, '资源'),
-                  EiNavDest(Icons.calculate_outlined, Icons.calculate, '计算'),
-                  EiNavDest(Icons.smart_toy_outlined, Icons.smart_toy, 'AI助手'),
-                ],
-                index: _selectedIndex,
-                onSelect: (i) => setState(() => _selectedIndex = i),
-              ),
-              Expanded(child: EiContentFrame(child: IndexedStack(index: _selectedIndex, children: screens))),
-            ],
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: eiOverlayForBrightness(Theme.of(context).brightness),
+          child: Scaffold(
+            body: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                EiNavRail(
+                  dests: const [
+                    EiNavDest(Icons.home_outlined, Icons.home, '首页'),
+                    EiNavDest(Icons.folder_outlined, Icons.folder, '项目'),
+                    EiNavDest(Icons.terrain_outlined, Icons.terrain, '资源'),
+                    EiNavDest(Icons.calculate_outlined, Icons.calculate, '计算'),
+                    EiNavDest(Icons.smart_toy_outlined, Icons.smart_toy, 'AI助手'),
+                  ],
+                  index: _selectedIndex,
+                  onSelect: (i) => setState(() => _selectedIndex = i),
+                ),
+                Expanded(child: EiContentFrame(child: IndexedStack(index: _selectedIndex, children: screens))),
+              ],
+            ),
           ),
         ),
       );
     }
     return PopScope(
       canPop: false,
-      child: Scaffold(
-        body: IndexedStack(index: _selectedIndex, children: screens),
-        bottomNavigationBar: widget.embedded
-            ? null
-            : BottomNavigationBar(
-                currentIndex: _selectedIndex,
-                onTap: (index) => setState(() => _selectedIndex = index),
-                type: BottomNavigationBarType.fixed,
-                items: const [
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.home_outlined),
-                    label: '首页',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.folder_outlined),
-                    label: '项目',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.terrain_outlined),
-                    label: '资源',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.calculate_outlined),
-                    label: '计算',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.smart_toy_outlined),
-                    label: 'AI助手',
-                  ),
-                ],
-              ),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: eiOverlayForBrightness(Theme.of(context).brightness),
+        child: Scaffold(
+          body: IndexedStack(index: _selectedIndex, children: screens),
+          bottomNavigationBar: widget.embedded
+              ? null
+              : BottomNavigationBar(
+                  currentIndex: _selectedIndex,
+                  onTap: (index) => setState(() => _selectedIndex = index),
+                  type: BottomNavigationBarType.fixed,
+                  items: const [
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.home_outlined),
+                      label: '首页',
+                    ),
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.folder_outlined),
+                      label: '项目',
+                    ),
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.terrain_outlined),
+                      label: '资源',
+                    ),
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.calculate_outlined),
+                      label: '计算',
+                    ),
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.smart_toy_outlined),
+                      label: 'AI助手',
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }

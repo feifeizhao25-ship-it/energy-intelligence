@@ -4,10 +4,17 @@ import 'platform_voice.dart';
 import 'voice_engines.dart';
 import 'voice_locale.dart';
 
+/// Turns a recorded clip into text. The app supplies the backend call.
+typedef VoiceTranscribe = Future<String> Function(List<int> bytes);
+
 /// Microphone for a phone chat composer.
 ///
 /// Sits in the thumb row beside the text field. Tap starts dictation; tap
 /// again stops. Partial text replaces the in-progress phrase.
+///
+/// When the OS recognizer is missing (common on phones without Google
+/// services), tap starts a native recording and [transcribe] sends it to
+/// the server.
 class VoiceMicButton extends StatefulWidget {
   const VoiceMicButton({
     super.key,
@@ -19,6 +26,12 @@ class VoiceMicButton extends StatefulWidget {
     required this.unavailableMessage,
     this.enabled = true,
     this.voice,
+    this.recorder,
+    this.transcribe,
+    this.retryLabel = '重试',
+    this.recordingHint = '正在录音，再点一次结束并转成文字。',
+    this.transcribingHint = '正在转写语音…',
+    this.fallbackFailedMessage = '语音转写失败。请重试，或改用键盘输入。',
   });
 
   final TextEditingController controller;
@@ -29,6 +42,12 @@ class VoiceMicButton extends StatefulWidget {
   final String unavailableMessage;
   final bool enabled;
   final VoiceIo? voice;
+  final VoiceRecorder? recorder;
+  final VoiceTranscribe? transcribe;
+  final String retryLabel;
+  final String recordingHint;
+  final String transcribingHint;
+  final String fallbackFailedMessage;
 
   @override
   State<VoiceMicButton> createState() => _VoiceMicButtonState();
@@ -36,6 +55,8 @@ class VoiceMicButton extends StatefulWidget {
 
 class _VoiceMicButtonState extends State<VoiceMicButton> {
   var _listening = false;
+  var _recording = false;
+  var _busy = false;
   var _started = false;
   var _base = '';
   VoiceIo? _io;
@@ -46,6 +67,12 @@ class _VoiceMicButtonState extends State<VoiceMicButton> {
     return _io ??= VoiceIo.platform;
   }
 
+  VoiceRecorder? get _recorder {
+    if (widget.recorder != null) return widget.recorder;
+    if (widget.transcribe == null) return null;
+    return PlatformVoiceRecorder();
+  }
+
   @override
   void dispose() {
     if (_started) {
@@ -54,8 +81,23 @@ class _VoiceMicButtonState extends State<VoiceMicButton> {
     super.dispose();
   }
 
+  void _show(String message, {VoidCallback? retry}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        action: retry == null
+            ? null
+            : SnackBarAction(label: widget.retryLabel, onPressed: retry),
+      ),
+    );
+  }
+
   Future<void> _toggle() async {
-    if (!widget.enabled) return;
+    if (!widget.enabled || _busy) return;
+    if (_recording) {
+      await _finishRecording();
+      return;
+    }
     final voice = _voice;
     if (_listening) {
       await voice.dictation.stop();
@@ -66,6 +108,7 @@ class _VoiceMicButtonState extends State<VoiceMicButton> {
     _base = widget.controller.text;
     _started = true;
     setState(() => _listening = true);
+    var failedCode = 'unavailable';
     final ok = await voice.dictation.start(
       localeId: widget.locale.recognitionId,
       onText: (words) {
@@ -80,25 +123,85 @@ class _VoiceMicButtonState extends State<VoiceMicButton> {
         if (mounted) setState(() => _listening = false);
       },
       onError: (code) {
+        failedCode = code;
         if (!mounted) return;
         setState(() => _listening = false);
-        final message = code == 'denied' ? widget.deniedMessage : widget.unavailableMessage;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
       },
     );
-    if (!ok && mounted) setState(() => _listening = false);
+    if (ok) return;
+    if (mounted) setState(() => _listening = false);
+    if (failedCode == 'denied') {
+      if (mounted) _show(widget.deniedMessage, retry: _toggle);
+      return;
+    }
+    final startedFallback = await _startFallback();
+    if (startedFallback) return;
+    if (mounted) _show(widget.unavailableMessage, retry: _toggle);
+  }
+
+  Future<bool> _startFallback() async {
+    final recorder = _recorder;
+    final transcribe = widget.transcribe;
+    if (recorder == null || transcribe == null) return false;
+    final allowed = await recorder.hasPermission();
+    if (!allowed) {
+      if (mounted) _show(widget.deniedMessage, retry: _toggle);
+      return true;
+    }
+    final started = await recorder.start();
+    if (!started) return false;
+    if (!mounted) return true;
+    setState(() => _recording = true);
+    _show(widget.recordingHint);
+    return true;
+  }
+
+  Future<void> _finishRecording() async {
+    final recorder = _recorder;
+    final transcribe = widget.transcribe;
+    if (recorder == null || transcribe == null) {
+      setState(() => _recording = false);
+      return;
+    }
+    setState(() {
+      _recording = false;
+      _busy = true;
+    });
+    _show(widget.transcribingHint);
+    try {
+      final bytes = await recorder.stop();
+      if (bytes == null || bytes.isEmpty) {
+        if (mounted) _show(widget.fallbackFailedMessage, retry: _toggle);
+        return;
+      }
+      final text = (await transcribe(bytes)).trim();
+      if (!mounted) return;
+      if (text.isEmpty) {
+        _show(widget.fallbackFailedMessage, retry: _toggle);
+        return;
+      }
+      final next = composeDictation(_base, text);
+      widget.controller.value = TextEditingValue(
+        text: next,
+        selection: TextSelection.collapsed(offset: next.length),
+      );
+    } catch (_) {
+      if (mounted) _show(widget.fallbackFailedMessage, retry: _toggle);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final listening = _listening;
-    final label = listening ? widget.stopLabel : widget.startLabel;
+    final active = _listening || _recording;
+    final label = active ? widget.stopLabel : widget.startLabel;
     return IconButton(
       tooltip: label,
-      onPressed: widget.enabled ? _toggle : null,
+      onPressed: widget.enabled && !_busy ? _toggle : null,
       icon: Icon(
-        listening ? Icons.stop_rounded : Icons.mic_rounded,
-        color: listening ? Theme.of(context).colorScheme.error : null,
+        active ? Icons.stop_rounded : Icons.mic_rounded,
+        color: active ? Theme.of(context).colorScheme.error : null,
       ),
     );
   }

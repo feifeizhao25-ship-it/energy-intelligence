@@ -20,6 +20,13 @@ class ResourceMapStatus {
   final String approvalLabel;
   final bool tms;
 
+  static String _approvalLabel(Map<String, dynamic> json) {
+    final label = '${json['approval_label'] ?? ''}'.trim();
+    if (label.isNotEmpty) return label;
+    final no = '${json['approval_no'] ?? json['approvalNo'] ?? ''}'.trim();
+    return no.isEmpty ? '审图号未配置' : '审图号 $no';
+  }
+
   factory ResourceMapStatus.fromJson(Map<String, dynamic> json) {
     final provider = '${json['provider'] ?? ''}';
     final scheme = '${json['scheme'] ?? ''}';
@@ -28,7 +35,7 @@ class ResourceMapStatus {
       provider: provider,
       reason: '${json['reason'] ?? ''}',
       template: '${json['template'] ?? ''}',
-      approvalLabel: '${json['approval_label'] ?? '审图号未配置'}',
+      approvalLabel: _approvalLabel(json),
       tms: json['tms'] == true || scheme == 'tms' || provider == 'tencent',
     );
   }
