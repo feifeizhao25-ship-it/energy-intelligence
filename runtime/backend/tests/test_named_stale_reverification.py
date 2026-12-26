@@ -1,8 +1,10 @@
-"""A query that names a stale-excluded document must say the library record is awaiting re-verification.
+"""A query that names a stale document must disclose 待复核.
 
-That sentence is the first thing in the answer, ahead of any other document the reply cites.
-Provincial and other documents may still be shown, under their own titles. The stale record stays out of citations.
-The clock is frozen; production freshness still uses the wall clock.
+Domestic retrieval keeps the stale record, labels it 「待复核 · 上次核验 YYYY-MM-DD」,
+and states it is not a formal feasibility or report conclusion. search(exclude_stale=True)
+still drops unnamed stale rows for backward-compatible callers. International retrieval
+still excludes the stale named record. The clock is frozen; production freshness still
+uses the wall clock.
 """
 import json
 import os
@@ -21,16 +23,21 @@ SCRIPT = ROOT / "scripts" / "list_overdue_sources.py"
 REGISTRY = ROOT / "data" / "rag_sources.json"
 QUERY = "136号文 机制电价 存量 增量"
 NATIONAL_NUMBER = "发改价格〔2025〕136号"
-NOTICE_ZH = "「136号文」的资料库记录正在等待重新核验。检索到的其他文件不是该文件。"
+def _notice_zh(hits) -> str:
+    note = aa._retrieved_stale_note(hits, "cn")
+    assert note
+    return note
 
 
-def _assert_notice_leads(answer: str, titles) -> None:
-    assert answer.startswith(NOTICE_ZH)
-    assert answer.count(NOTICE_ZH) == 1
-    assert answer.index(NOTICE_ZH) < answer.index("[S1]")
-    for title in titles:
-        assert title and title not in NOTICE_ZH
-        assert answer.index(NOTICE_ZH) < answer.index(title)
+def _assert_notice_leads(answer: str, hits) -> None:
+    notice = _notice_zh(hits)
+    assert answer.startswith(notice)
+    assert answer.count(notice) == 1
+    if "[S1]" in answer:
+        assert answer.index(notice) < answer.index("[S1]")
+    for hit in hits:
+        assert hit.title
+        assert hit.title in answer
 
 
 def _load_script():
@@ -44,47 +51,45 @@ def _load_script():
 
 @pytest.mark.usefixtures("library_clock_past_review_window")
 def test_named_136_is_disclosed_and_other_documents_keep_their_titles():
-    hits = RAGService().search(QUERY, top_k=3, market="cn", exclude_stale=True).hits
-    assert hits
-    assert all(hit.source_id != "policy-cn-136" for hit in hits)
-    for hit in hits:
-        assert hit.metadata.get("doc_number") != NATIONAL_NUMBER
-        assert NATIONAL_NUMBER not in (hit.title or "")
+    excluded = RAGService().search(QUERY, top_k=3, market="cn").hits
+    assert all(hit.source_id != "policy-cn-136" for hit in excluded)
 
     labels = RAGService().named_stale_labels(QUERY, "cn")
     assert labels == ["136号文"]
 
     retrieved = aa._retrieve(QUERY, "cn")
     assert retrieved
+    named = [hit for hit in retrieved if hit.source_id == "policy-cn-136"]
+    assert named
+    assert named[0].metadata.get("review_label") == "待复核 · 上次核验 2026-10-15"
+    assert named[0].metadata.get("usable_for_conclusion") is False
     shown, evidence, _expired = aa._library_stand_in(QUERY, retrieved, "cn", None)
-    _assert_notice_leads(shown, [hit.title for hit in retrieved])
-    assert "136号文" in shown
-    assert "policy-cn-136" not in shown
-    assert NATIONAL_NUMBER not in shown
-    assert all(source.get("source_id") != "policy-cn-136" for source in evidence.get("sources") or [])
+    _assert_notice_leads(shown, retrieved)
+    assert "待复核 · 上次核验 2026-10-15" in shown
+    assert "不作为正式可研或报告结论依据" in shown
+    assert NATIONAL_NUMBER in shown
+    assert any(source.get("source_id") == "policy-cn-136" for source in evidence.get("sources") or [])
     for hit in retrieved:
         assert hit.title in shown
-        assert hit.metadata.get("doc_number") != NATIONAL_NUMBER
 
 
 @pytest.mark.usefixtures("library_clock_past_review_window")
 def test_model_path_says_the_record_is_awaiting_reverification_without_calling_a_model():
     hits = aa._retrieve(QUERY, "cn")
     prompt = aa._grounded_prompt(aa.CN_SYSTEM_PROMPT, hits, "cn", query=QUERY)
-    assert "资料库记录正在等待重新核验" in prompt
-    assert "不得把检索到的其他文件写成该文件" in prompt
-    assert "policy-cn-136" not in prompt
-    assert hits
+    notice = _notice_zh(hits)
+    assert "待复核" in prompt
+    assert "不得作为正式可研或报告结论依据" in prompt
+    assert any(hit.source_id == "policy-cn-136" for hit in hits)
     cited = "\n".join(f"[S{i}] {hit.title}" for i, hit in enumerate(hits, 1))
     shown, _expired = aa._finish_answer(f"省级文件规定了竞价办法。\n{cited}", hits, "cn", query=QUERY)
-    _assert_notice_leads(shown, [hit.title for hit in hits])
-    assert shown.index(NOTICE_ZH) < shown.index("省级文件规定了竞价办法。")
-    trailing, _expired = aa._finish_answer(f"{cited}\n\n{NOTICE_ZH}", hits, "cn", query=QUERY)
-    _assert_notice_leads(trailing, [hit.title for hit in hits])
-    assert "136号文" in shown
-    assert "policy-cn-136" not in shown
-    assert NATIONAL_NUMBER not in shown
-    assert all(hit.source_id != "policy-cn-136" for hit in hits)
+    _assert_notice_leads(shown, hits)
+    assert shown.index(notice) < shown.index("省级文件规定了竞价办法。")
+    trailing, _expired = aa._finish_answer(f"{cited}\n\n{notice}", hits, "cn", query=QUERY)
+    _assert_notice_leads(trailing, hits)
+    assert "待复核 · 上次核验" in shown
+    assert NATIONAL_NUMBER in shown
+    assert any(hit.source_id == "policy-cn-136" for hit in hits)
 
 
 @pytest.mark.usefixtures("library_clock_past_review_window")
@@ -145,8 +150,10 @@ def test_inside_the_window_a_named_document_is_not_described_as_awaiting_reverif
     assert RAGService().named_stale_labels(QUERY, "cn") == []
     shown, _evidence, _expired = aa._library_stand_in(QUERY, hits, "cn", None)
     assert "等待重新核验" not in shown
+    assert "待复核 · 上次核验" not in shown
     prompt = aa._grounded_prompt(aa.CN_SYSTEM_PROMPT, hits, "cn", query=QUERY)
     assert "等待重新核验" not in prompt
+    assert "待复核 · 上次核验" not in prompt
 
 
 @pytest.mark.usefixtures("library_clock_past_review_window")
@@ -184,9 +191,11 @@ async def test_streaming_answer_leads_with_the_named_notice(client, auth_headers
     assert hits
     script = {"text": _cited_answer(hits)}
 
+    notice = _notice_zh(hits)
+
     async def fake_stream(message, system_prompt, *, market="cn"):
         assert message == QUERY and market == "cn"
-        assert NOTICE_ZH in system_prompt
+        assert "待复核" in system_prompt
         yield script["text"]
 
     monkeypatch.setattr(aa.ai_assistant, "stream_openai", fake_stream)
@@ -194,17 +203,17 @@ async def test_streaming_answer_leads_with_the_named_notice(client, auth_headers
     assert response.status_code == 200, response.text
     events = _sse_events(response)
     assert [next(iter(event)) for event in events] == ["sources", "content", "structured"]
-    _assert_notice_leads(events[1]["content"], [hit.title for hit in hits])
-    assert events[2]["structured"]["headline"].startswith("「136号文」的资料库记录正在等待重新核验")
-    assert all(source.get("source_id") != "policy-cn-136" for source in events[0]["sources"])
-    assert NATIONAL_NUMBER not in events[1]["content"]
+    _assert_notice_leads(events[1]["content"], hits)
+    assert events[2]["structured"]["headline"].startswith(notice[:20])
+    assert any(source.get("source_id") == "policy-cn-136" for source in events[0]["sources"])
+    assert any(source.get("review_label") for source in events[0]["sources"])
 
-    script["text"] = _cited_answer(hits) + "\n\n" + NOTICE_ZH
+    script["text"] = _cited_answer(hits) + "\n\n" + notice
     again = await client.post("/api/v1/ai/chat", params={"message": QUERY}, headers=auth_headers)
     assert again.status_code == 200, again.text
     moved = _sse_events(again)
-    _assert_notice_leads(moved[1]["content"], [hit.title for hit in hits])
-    assert moved[2]["structured"]["headline"].startswith("「136号文」的资料库记录正在等待重新核验")
+    _assert_notice_leads(moved[1]["content"], hits)
+    assert moved[2]["structured"]["headline"].startswith(notice[:20])
 
 
 @pytest.mark.usefixtures("library_clock_past_review_window")
@@ -213,21 +222,23 @@ async def test_json_model_answer_leads_with_the_named_notice(client, auth_header
     hits = aa._retrieve(QUERY, "cn")
     assert hits
 
+    notice = _notice_zh(hits)
+
     async def fake_chat(message, system_prompt, *, market="cn"):
         assert message == QUERY and market == "cn"
-        assert NOTICE_ZH in system_prompt
-        return {"content": _cited_answer(hits) + "\n\n" + NOTICE_ZH, "metadata": {"provider": "test", "model": "fake"}}
+        assert "待复核" in system_prompt
+        return {"content": _cited_answer(hits) + "\n\n" + notice, "metadata": {"provider": "test", "model": "fake"}}
 
     monkeypatch.setattr(aa.ai_assistant, "chat_openai_with_metadata", fake_chat)
     response = await client.post("/api/v1/ai/chat-json", headers=auth_headers, json={"message": QUERY})
     assert response.status_code == 200, response.text
     body = response.json()
-    _assert_notice_leads(body["message"], [hit.title for hit in hits])
-    assert body["structured"]["headline"].startswith("「136号文」的资料库记录正在等待重新核验")
+    _assert_notice_leads(body["message"], hits)
+    assert body["structured"]["headline"].startswith(notice[:20])
     assert body["ai_metadata"]["provider"] == "test"
-    assert all(source.get("source_id") != "policy-cn-136" for source in body["sources"])
+    assert any(source.get("source_id") == "policy-cn-136" for source in body["sources"])
     assert [source.get("source_id") for source in body["sources"]] == [hit.source_id for hit in hits]
-    assert NATIONAL_NUMBER not in body["message"]
+    assert NATIONAL_NUMBER in body["message"]
 
 
 @pytest.mark.usefixtures("library_clock_past_review_window")
@@ -242,12 +253,14 @@ async def test_json_library_stand_in_leads_with_the_named_notice(client, auth_he
     body = response.json()
     assert body["ai_metadata"]["stand_in"] == "library_only"
     assert body["ai_metadata"]["model_called"] is False
+    hits = aa._retrieve(QUERY, "cn")
     titles = [source["title"] for source in body["sources"]]
     assert titles
-    _assert_notice_leads(body["message"], titles)
-    assert body["structured"]["headline"].startswith("「136号文」的资料库记录正在等待重新核验")
-    assert all(source.get("source_id") != "policy-cn-136" for source in body["sources"])
-    assert NATIONAL_NUMBER not in body["message"]
+    _assert_notice_leads(body["message"], hits)
+    notice = _notice_zh(hits)
+    assert body["structured"]["headline"].startswith(notice[:20])
+    assert any(source.get("source_id") == "policy-cn-136" for source in body["sources"])
+    assert NATIONAL_NUMBER in body["message"]
 
 
 @pytest.mark.usefixtures("library_clock_past_review_window")
@@ -264,12 +277,14 @@ async def test_ask_without_a_model_leads_with_the_named_notice(client, auth_head
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["model"] is None
+    hits = aa._retrieve(QUERY, "cn")
     titles = [source["title"] for source in body["sources"]]
     assert titles
-    _assert_notice_leads(body["answer"], titles)
-    assert body["structured"]["headline"].startswith("「136号文」的资料库记录正在等待重新核验")
-    assert all(source.get("source_id") != "policy-cn-136" for source in body["sources"])
-    assert NATIONAL_NUMBER not in body["answer"]
+    _assert_notice_leads(body["answer"], hits)
+    notice = _notice_zh(hits)
+    assert body["structured"]["headline"].startswith(notice[:20])
+    assert any(source.get("source_id") == "policy-cn-136" for source in body["sources"])
+    assert NATIONAL_NUMBER in body["answer"]
 
 
 def test_overdue_list_is_read_only_and_uses_the_given_day():

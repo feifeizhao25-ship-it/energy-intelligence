@@ -21,7 +21,14 @@ from app.core.subscription import (
     consume_report_quota,
 )
 from app.services.answer_export import render_answer_file, sources_are_synthetic
-from app.services.citation_record import date_lines, excerpt_of, publication_note
+from app.services.citation_record import (
+    date_lines,
+    excerpt_of,
+    publication_note,
+    review_freshness_label,
+    stale_conclusion_note,
+    usable_for_conclusion,
+)
 from app.services.evidence_envelope import envelope_from_rag
 from app.services.rag_service import RAGService
 from app.services.answer_structure import STYLES, structure_answer, style_instruction
@@ -58,9 +65,12 @@ def _llm_configured() -> bool:
 
 
 def _retrieve(query: str, market: str) -> list:
-    """先检索、后生成：只保留有词面命中、且未过期的来源；检索失败降级为空。"""
+    """先检索、后生成。国内问答保留过期条目并标注待复核；国际版仍排除过期条目。检索失败降级为空。"""
+    include_stale = market != "global"
     try:
-        hits = _RAG_SERVICE.search(query, top_k=3, market=market, exclude_stale=True).hits
+        hits = _RAG_SERVICE.search(
+            query, top_k=3, market=market, include_stale=include_stale,
+        ).hits
     except Exception:
         return []
     hits = [h for h in hits if h.score >= MIN_SOURCE_RELEVANCE]
@@ -71,8 +81,10 @@ def _retrieve(query: str, market: str) -> list:
             from app.services.rag_service import _doc_text
 
             def _pool() -> list:
-                found = _RAG_SERVICE.search(query, top_k=10, market=market, exclude_stale=True,
-                                            apply_coverage_floor=False).hits
+                found = _RAG_SERVICE.search(
+                    query, top_k=10, market=market, include_stale=True,
+                    apply_coverage_floor=False,
+                ).hits
                 return [h for h in found if h.score >= MIN_SOURCE_RELEVANCE]
 
             hits = vector_rescue.rescue(query, hits, _pool, _RAG_SERVICE._corpus, _doc_text)
@@ -108,8 +120,37 @@ def _reverification_sentence(labels: list, market: str, has_other: bool) -> str:
     return sentence
 
 
-def _reverification_note(query: str, market: str, has_other: bool) -> str:
-    if not query:
+def _stale_hits(hits: list) -> list:
+    return [hit for hit in hits or [] if (getattr(hit, "metadata", None) or {}).get("freshness_status") == "stale"]
+
+
+def _retrieved_stale_note(hits: list, market: str) -> str:
+    """Domestic answers that cite a stale record must say 待复核 and that it is not a formal conclusion."""
+    stale = _stale_hits(hits)
+    if not stale:
+        return ""
+    if market == "global":
+        bits = []
+        for hit in stale:
+            label = review_freshness_label(hit.metadata or {}, "en") or "Pending re-review"
+            bits.append(f"{hit.title}: {label}")
+        return (
+            "Retrieved records awaiting re-review: " + "; ".join(bits)
+            + ". They are not a basis for a formal feasibility study or report conclusion."
+        )
+    bits = []
+    for hit in stale:
+        md = hit.metadata or {}
+        label = md.get("review_label") or review_freshness_label(md, "zh") or "待复核"
+        bits.append(f"「{hit.title}」{label}")
+    return (
+        "；".join(bits)
+        + "。上述条目可展示，但不作为正式可研或报告结论依据。"
+    )
+
+
+def _reverification_note(query: str, market: str, has_other: bool, hits: Optional[list] = None) -> str:
+    if not query and not hits:
         return ""
     expired = _RAG_SERVICE.named_expired_notices(query, market) if market == "cn" else []
     expired_labels = {str(item.get("label") or "").casefold() for item in expired}
@@ -118,13 +159,19 @@ def _reverification_note(query: str, market: str, has_other: bool) -> str:
         if label.casefold() not in expired_labels
     ]
     parts = [str(item.get("notice") or "") for item in expired if item.get("notice")]
+    retrieved_stale = _stale_hits(hits or [])
+    if market != "global" and retrieved_stale:
+        note = _retrieved_stale_note(retrieved_stale, market)
+        if note:
+            parts.append(note)
+        return "\n\n".join(parts)
     stale = _reverification_sentence(labels, market, has_other)
     if stale:
         parts.append(stale)
     return "\n\n".join(parts)
 
 
-def _lead_with_reverification(text: str, query: str, market: str, has_other: bool) -> str:
+def _lead_with_reverification(text: str, query: str, market: str, has_other: bool, hits: Optional[list] = None) -> str:
     """Put the named-document notice ahead of any cited document.
 
     When other documents are in the answer, that sentence is the first thing the reader sees. The
@@ -132,7 +179,7 @@ def _lead_with_reverification(text: str, query: str, market: str, has_other: boo
     front once. A reply that cites nothing keeps its own opening line — the no-source status stays
     on line 1 — and the notice follows it.
     """
-    note = _reverification_note(query, market, has_other)
+    note = _reverification_note(query, market, has_other, hits=hits)
     body = text or ""
     if not note:
         return body
@@ -149,8 +196,8 @@ def _lead_with_reverification(text: str, query: str, market: str, has_other: boo
     return note + "\n\n" + body
 
 
-def _reverification_prompt(query: str, market: str, has_other: bool) -> str:
-    note = _reverification_note(query, market, has_other)
+def _reverification_prompt(query: str, market: str, has_other: bool, hits: Optional[list] = None) -> str:
+    note = _reverification_note(query, market, has_other, hits=hits)
     if not note:
         return ""
     if market == "global":
@@ -159,6 +206,13 @@ def _reverification_prompt(query: str, market: str, has_other: bool) -> str:
             f"The answer must say: {note} "
             "Do not present any other document as the named one. Keep each document under its own title. "
             "Do not cite the excluded record."
+        )
+    if _stale_hits(hits or []):
+        return (
+            "\n\n检索结果含超过复核期限的资料库记录。"
+            f"回答必须写明：{note}"
+            "这些条目可以展示并引用其已收录文字，但必须标明待复核，且不得作为正式可研或报告结论依据。"
+            "每份文件保持自己的标题。"
         )
     return (
         "\n\n用户点名的文件已超过资料库复核期限，本次不能当作已核验来源引用。"
@@ -192,7 +246,7 @@ def _structured(answer: str, hits: list, market: str, style: Optional[str]) -> d
 def _grounded_prompt(base_prompt: str, hits: list, market: str, style: Optional[str] = None, query: str = "") -> str:
     """把检索到的证据编号注入系统提示，要求模型按 [S1] 形式引用。"""
     base_prompt = base_prompt + style_instruction(market, _style_for(style, market)) + grounding.key_dates_prompt(hits, _today(), market)
-    note = _reverification_prompt(query, market, has_other=bool(hits))
+    note = _reverification_prompt(query, market, has_other=bool(hits), hits=hits)
     if market == "global":
         if not hits:
             return base_prompt + "\n\nRetrieved sources: none. Say the source library has no matching document; do not cite anything." + note
@@ -204,9 +258,11 @@ def _grounded_prompt(base_prompt: str, hits: list, market: str, style: Optional[
     lines = []
     for i, h in enumerate(hits, 1):
         md = h.metadata or {}
+        review = md.get("review_label") or review_freshness_label(md, "en" if market == "global" else "zh") or ""
+        extra = f" | {review}" if review else ""
         lines.append(
             f"[S{i}] {h.title} | {md.get('source_org') or ''} | {' '.join(date_lines(md, 'en' if market == 'global' else 'zh')) or md.get('year')} | "
-            f"{md.get('source_url') or ''}\n{h.content}"
+            f"{md.get('source_url') or ''}{extra}\n{h.content}"
         )
     return base_prompt + head + "\n" + "\n".join(lines) + note
 
@@ -219,7 +275,15 @@ def _hit_is_expired(hit) -> bool:
 def _grounding(hits: list, status: Optional[str] = None) -> dict:
     if status is None and hits and all(_hit_is_expired(hit) for hit in hits):
         status = "expired"
-    return {"status": status or ("sourced" if hits else "no_source"), "source_count": len(hits)}
+    payload = {"status": status or ("sourced" if hits else "no_source"), "source_count": len(hits)}
+    stale = _stale_hits(hits)
+    if stale:
+        payload["review_status"] = "待复核"
+        payload["usable_for_conclusion"] = False
+        payload["pending_reverification"] = True
+    elif hits:
+        payload["usable_for_conclusion"] = all(usable_for_conclusion(getattr(hit, "metadata", None) or {}) for hit in hits)
+    return payload
 
 
 def _no_source_payload(market: str, style: Optional[str], query: str = "", user_country: Optional[str] = None) -> dict:
@@ -246,7 +310,7 @@ def _finish_answer(message: str, hits: list, market: str, query: str = "") -> tu
     today = _today()
     expired = grounding.date_check(message, today)
     body = grounding.mark_expired(message, today, market) + grounding.time_note(expired, today, market)
-    body = _lead_with_reverification(body, query, market, has_other=bool(hits))
+    body = _lead_with_reverification(body, query, market, has_other=bool(hits), hits=hits)
     return body + _provenance_footer(message, hits, market, today), expired
 
 
@@ -447,7 +511,7 @@ async def chat(
                 chunks.append(chunk)
         full = _scrub_citations(enforce_bottom_line("".join(chunks), market=market), len(hits))
         if full:
-            structured = _structured(_lead_with_reverification(full, message, market, bool(hits)), hits, market, style)
+            structured = _structured(_lead_with_reverification(full, message, market, bool(hits), hits=hits), hits, market, style)
             shown, expired = _finish_answer(full, hits, market, query=message)
             yield f"data: {json.dumps({'content': shown, 'grounding': _grounding(hits), 'time_check': {'today': _today().isoformat(), 'expired_dates': expired}}, ensure_ascii=False)}\n\n"
             yield f"data: {json.dumps({'structured': structured}, ensure_ascii=False)}\n\n"
@@ -513,6 +577,12 @@ def _library_stand_in(message: str, hits: list, market: str, style: Optional[str
                 block += ("\n原文节选：" if not english else "\nExcerpt: ") + excerpt
             if limit:
                 block += "\n" + str(limit)
+            review = md.get("review_label") or review_freshness_label(md, "en" if english else "zh")
+            if review:
+                block += "\n" + review
+                reason = md.get("conclusion_block_reason") or stale_conclusion_note(md, "en" if english else "zh")
+                if reason:
+                    block += "\n" + reason
             rows.append(block)
         answer = "\n".join(rows)
     shown, expired = _finish_answer(answer, hits, market, query=message)
@@ -638,7 +708,7 @@ async def chat_json(
     await consume_ai_quota(user, db)
     _charge_cn(user_id, market)
     message = _scrub_citations(enforce_bottom_line(result["content"], market=market), len(hits))
-    structured = _structured(_lead_with_reverification(message, body.message, market, bool(hits)), hits, market, body.style)
+    structured = _structured(_lead_with_reverification(message, body.message, market, bool(hits), hits=hits), hits, market, body.style)
     evidence = _evidence_for(message, hits, market)
     message, expired = _finish_answer(message, hits, market, query=body.message)
     stored = _remember_answer(user, market, message, evidence.get("sources") or [], result["metadata"] or {})
@@ -890,7 +960,7 @@ async def ask(
                 f"[S{i}] {hit.title}（{' '.join(date_lines(hit.metadata or {}, 'en' if market == 'global' else 'zh')) or (hit.metadata or {}).get('year') or ''}）"
                 for i, hit in enumerate(hits, 1)
             )
-        answer = _lead_with_reverification(answer, body.query, market, has_other=bool(hits))
+        answer = _lead_with_reverification(answer, body.query, market, has_other=bool(hits), hits=hits)
         return {"answer": answer, "sources": _evidence_for(answer, hits, market).get("sources", []), "model": None,
                 "structured": _structured(answer, hits, market, body.style)}
     try:
@@ -905,7 +975,7 @@ async def ask(
         await consume_ai_quota(user, db)
     _charge_cn(user_id, market)
     answer = _scrub_citations(enforce_bottom_line(result["content"], market=market), len(hits))
-    structured = _structured(_lead_with_reverification(answer, body.query, market, bool(hits)), hits, market, body.style)
+    structured = _structured(_lead_with_reverification(answer, body.query, market, bool(hits), hits=hits), hits, market, body.style)
     shown, expired = _finish_answer(answer, hits, market, query=body.query)
     return {"answer": shown, "sources": _evidence_for(answer, hits, market).get("sources", []), "model": result["metadata"],
             "structured": structured, "grounding": _grounding(hits),

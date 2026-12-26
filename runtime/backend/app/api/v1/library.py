@@ -17,6 +17,7 @@ from app.core.dependencies import get_current_user_id
 from app.library import feed as fd
 from app.library import service, store
 from app.models.user import User
+from app.services.review_queue import build_review_queue
 
 router = APIRouter(prefix="/library")
 
@@ -49,6 +50,17 @@ async def _ctx(db: AsyncSession, user_id: str, tz: Optional[str]):
     wb_prefs = dict(usage.get(wb.KEY) or {})
     zone = wb._tz(user, wb_prefs, tz)
     return user, usage, wb_prefs, zone, wb
+
+
+@router.get("/review-queue")
+async def review_queue(tz: Optional[str] = Query(None), user_id: str = Depends(get_current_user_id), db: AsyncSession = Depends(get_db)):
+    """只读复核队列：过期、待审核、缺第二来源。不提供自动审批或自动通过。"""
+    user, _, _, zone, _ = await _ctx(db, user_id, tz)
+    edition = store.edition_of(user.market)
+    lang = "en" if edition == "global" else "cn"
+    payload = build_review_queue(today=_today(zone), lang=lang)
+    payload["edition"] = edition
+    return _ok(payload)
 
 
 @router.get("/entries")

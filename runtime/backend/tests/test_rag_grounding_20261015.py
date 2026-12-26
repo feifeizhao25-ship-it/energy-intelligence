@@ -44,15 +44,22 @@ def test_past_review_window_excludes_136_and_does_not_relabel_another_source(mon
 
     monkeypatch.setattr(rag_service, "date", Frozen)
     query = "136号文 机制电价 存量 增量"
-    hits = RAGService().search(query, top_k=3, market="cn", exclude_stale=True).hits
+    hits = RAGService().search(query, top_k=3, market="cn").hits
     assert all(hit.source_id != "policy-cn-136" for hit in hits)
     for hit in hits:
         assert hit.metadata.get("doc_number") != "发改价格〔2025〕136号"
         assert "发改价格〔2025〕136号" not in hit.title
-    shown, evidence, _expired = aa._library_stand_in(query, aa._retrieve(query, "cn"), "cn", None)
-    assert "policy-cn-136" not in shown
-    assert "发改价格〔2025〕136号" not in shown
-    assert all(source.get("source_id") != "policy-cn-136" for source in evidence.get("sources") or [])
+    retrieved = aa._retrieve(query, "cn")
+    shown, evidence, _expired = aa._library_stand_in(query, retrieved, "cn", None)
+    assert any(hit.source_id == "policy-cn-136" for hit in retrieved)
+    assert "待复核 · 上次核验" in shown
+    assert "不作为正式可研或报告结论依据" in shown
+    assert any(source.get("source_id") == "policy-cn-136" for source in evidence.get("sources") or [])
+    assert all(
+        source.get("usable_for_conclusion") is False
+        for source in evidence.get("sources") or []
+        if source.get("source_id") == "policy-cn-136"
+    )
 
 
 def test_136_entry_matches_primary_source():

@@ -51,9 +51,13 @@ def test_workflow_paths_exist():
     joined = "\n".join(str(step) for step in steps)
     assert "tests/test_knowledge_improvement_paths.py" in joined
     assert "scripts/knowledge_improvement_audit.py" in joined
+    assert "scripts/build_review_queue.py" in joined
+    assert "scripts/list_overdue_sources.py" in joined
     assert "--online" not in joined
     assert (REPO / "runtime/backend/scripts/knowledge_improvement_audit.py").is_file()
+    assert (REPO / "runtime/backend/scripts/build_review_queue.py").is_file()
     assert (REPO / "runtime/backend/app/services/rag_refresh.py").is_file()
+    assert (REPO / "runtime/backend/app/services/review_queue.py").is_file()
     assert (REPO / "runtime/backend/app/services/continuous_improvement.py").is_file()
 
 
