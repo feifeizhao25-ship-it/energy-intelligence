@@ -14,10 +14,10 @@ function errorOf(d,fallback){if(d&&typeof d.detail==='string')return d.detail;if
 async function postJson(url,body,headers){var r=await fetch(url,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},headers||{}),body:JSON.stringify(body)});var d=await r.json().catch(function(){return {};});return {r:r,d:d};}
 async function startCheckout(token,email){
   msg.textContent='Account created. Redirecting to checkout…';
-  var body={plan:({professional:'pro',team:'enterprise'}[plan]||plan),cycle:cycle,email:email};
-  ['utm_source','utm_medium','utm_campaign'].forEach(function(k){if(q.get(k))body[k]=q.get(k);});
+  var body={plan:({professional:'pro',team:'enterprise',premium_annual:'premium'}[plan]||plan),cycle:cycle};
+  
   try{
-    var res=await postJson('/v1/checkout/session',body,token?{'Authorization':'Bearer '+token}:{});
+    var res=await postJson('/api/v1/billing/checkout/session',body,token?{'Authorization':'Bearer '+token}:{});
     var url=res.d.checkout_url||res.d.url||(res.d.data&&(res.d.data.checkout_url||res.d.data.url));
     if(res.r.ok&&url){location.href=url;return;}
     throw new Error(errorOf(res.d,'Checkout could not be started'));
