@@ -7,7 +7,7 @@ Canonical User model.
 
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, DateTime, String
+from sqlalchemy import Boolean, Column, DateTime, String
 from sqlalchemy.orm import relationship
 from sqlalchemy.types import JSON
 
@@ -28,7 +28,8 @@ class User(Base):
     country = Column(String(100))
     market = Column(String(10), default="cn")  # cn | global
     stripe_customer_id = Column(String(255))
-    subscription_plan = Column(String(50), default="free")
+    subscription_plan = Column(String(50), default='free')
+    trial_used = Column(Boolean, default=False, nullable=False)
     usage_quota = Column(JSON, default=dict)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     updated_at = Column(
@@ -42,11 +43,13 @@ class User(Base):
     @property
     def plan(self) -> str:
         """Public API alias for the canonical subscription_plan column."""
-        return self.subscription_plan or "free"
+        raw = (self.subscription_plan or 'free').strip().lower()
+        return {'starter': 'free', 'pro': 'premium', 'enterprise': 'premium', 'team': 'premium'}.get(raw, raw if raw in ('free', 'premium') else 'free')
 
     @plan.setter
     def plan(self, value: str) -> None:
-        self.subscription_plan = value
+        raw = (value or 'free').strip().lower()
+        self.subscription_plan = {'starter': 'free', 'pro': 'premium', 'enterprise': 'premium', 'team': 'premium'}.get(raw, raw)
 
     @property
     def full_name(self) -> str:
