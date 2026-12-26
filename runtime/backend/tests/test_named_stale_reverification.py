@@ -51,7 +51,7 @@ def _load_script():
 
 @pytest.mark.usefixtures("library_clock_past_review_window")
 def test_named_136_is_disclosed_and_other_documents_keep_their_titles():
-    excluded = RAGService().search(QUERY, top_k=3, market="cn", exclude_stale=True).hits
+    excluded = RAGService().search(QUERY, top_k=3, market="cn").hits
     assert all(hit.source_id != "policy-cn-136" for hit in excluded)
 
     labels = RAGService().named_stale_labels(QUERY, "cn")

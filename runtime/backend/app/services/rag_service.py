@@ -513,10 +513,16 @@ class RAGService:
             self.__dict__["_df_cache"] = cached
         return cached
 
-    def search(self, query: str, top_k: int = 5, market: str = "cn",
-               exclude_stale: bool = True, effective_only: bool = True,
-               include_stale: bool = False,
-               apply_coverage_floor: bool = True) -> RAGResult:
+    def search(
+        self,
+        query: str,
+        top_k: int = 5,
+        market: str = "cn",
+        exclude_stale: bool = True,
+        effective_only: bool = True,
+        include_stale: bool = False,
+        apply_coverage_floor: bool = True,
+    ) -> RAGResult:
         """apply_coverage_floor=False 只给向量补召回取「不设加权覆盖率下限」的词面候选用（见 vector_rescue）；默认保持原行为。"""
         if include_stale:
             exclude_stale = False
@@ -631,7 +637,7 @@ class RAGService:
             if not any(hit.source_id == _PV_MEASURES_ID for hit in scored):
                 extra = self.search(
                     "《分布式光伏发电开发建设管理办法》", top_k=1, market="cn",
-                    exclude_stale=exclude_stale, include_stale=include_stale,
+                    include_stale=include_stale or not exclude_stale,
                     effective_only=effective_only,
                 ).hits
                 if extra:
@@ -640,7 +646,7 @@ class RAGService:
         if market == "cn" and not named_document and _storage_arbitrage_topic(query) and not scored:
             extra = self.search(
                 "新型储能", top_k=max(top_k, 3), market="cn",
-                exclude_stale=exclude_stale, include_stale=include_stale,
+                include_stale=include_stale or not exclude_stale,
                 effective_only=effective_only,
             ).hits
             scored = extra + scored

@@ -44,7 +44,7 @@ def test_past_review_window_excludes_136_and_does_not_relabel_another_source(mon
 
     monkeypatch.setattr(rag_service, "date", Frozen)
     query = "136号文 机制电价 存量 增量"
-    hits = RAGService().search(query, top_k=3, market="cn", exclude_stale=True).hits
+    hits = RAGService().search(query, top_k=3, market="cn").hits
     assert all(hit.source_id != "policy-cn-136" for hit in hits)
     for hit in hits:
         assert hit.metadata.get("doc_number") != "发改价格〔2025〕136号"

@@ -69,8 +69,7 @@ def _retrieve(query: str, market: str) -> list:
     include_stale = market != "global"
     try:
         hits = _RAG_SERVICE.search(
-            query, top_k=3, market=market,
-            exclude_stale=not include_stale, include_stale=include_stale,
+            query, top_k=3, market=market, include_stale=include_stale,
         ).hits
     except Exception:
         return []
@@ -83,7 +82,7 @@ def _retrieve(query: str, market: str) -> list:
 
             def _pool() -> list:
                 found = _RAG_SERVICE.search(
-                    query, top_k=10, market=market, exclude_stale=False, include_stale=True,
+                    query, top_k=10, market=market, include_stale=True,
                     apply_coverage_floor=False,
                 ).hits
                 return [h for h in found if h.score >= MIN_SOURCE_RELEVANCE]

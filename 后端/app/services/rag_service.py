@@ -76,12 +76,18 @@ class RAGService:
         query: str,
         top_k: int = 5,
         market: str = "cn",
+        exclude_stale: bool = True,
+        effective_only: bool = True,
         include_stale: bool = False,
         apply_coverage_floor: bool = True,
     ) -> RAGResult:
         # 与 runtime/backend 的 RAGService.search 接受同一关键字。这个副本没有加权覆盖率下限，
         # 所以 apply_coverage_floor 为 True 或 False 时命中集合相同。
+        # effective_only 仅保留签名兼容；本副本不做有效期过滤。
         del apply_coverage_floor
+        del effective_only
+        if include_stale:
+            exclude_stale = False
         lang = "cn" if market == "cn" else "en"
         countries = _detect_countries(query, market)
         query_tokens = set(re.findall(r"[a-z0-9\u4e00-\u9fff]+", query.lower()))
@@ -91,7 +97,7 @@ class RAGService:
             if doc["lang"] != lang:
                 continue  # 语言隔离：global 不返回未翻译中文
             freshness = self._freshness_of(doc)
-            if freshness == "stale" and not include_stale:
+            if freshness == "stale" and exclude_stale:
                 continue  # 生产默认 fail closed：过期资料不能进入模型上下文
             doc_tokens = set(
                 re.findall(r"[a-z0-9\u4e00-\u9fff]+", (doc["title"] + " " + doc["content"]).lower())

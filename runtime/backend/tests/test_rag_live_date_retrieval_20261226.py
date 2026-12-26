@@ -51,5 +51,5 @@ def test_five_typical_policy_questions_hit_with_pending_review_label():
 
 
 def test_search_default_still_excludes_stale_for_backward_compatible_callers():
-    hits = RAGService().search("136号文", top_k=3, market="cn", exclude_stale=True).hits
+    hits = RAGService().search("136号文", top_k=3, market="cn").hits
     assert all(hit.metadata.get("freshness_status") != "stale" for hit in hits)
