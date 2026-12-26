@@ -7,6 +7,18 @@ export interface MapTileStatus {
     enabled: boolean;
     provider: string;
     reason: string;
+    scheme?: 'xyz' | 'tms';
+    tms?: boolean;
+}
+
+/** 腾讯栅格瓦片是 TMS：Y 轴原点在南。浏览器仍按 XYZ 请求代理。 */
+export function tencentTmsY(z: number, y: number): number {
+    return (1 << z) - 1 - y;
+}
+
+function tileScheme(provider: string): Pick<MapTileStatus, 'scheme' | 'tms'> {
+    const tms = provider === 'tencent';
+    return { scheme: tms ? 'tms' : 'xyz', tms };
 }
 
 /** 审图号只从环境变量读。优先 MAP_APPROVAL_NO，兼容构建期 NEXT_PUBLIC_MAP_APPROVAL_NO。空着就写未配置。 */
@@ -31,15 +43,15 @@ export function mapTileStatus(env: NodeJS.ProcessEnv = process.env): MapTileStat
     }
     if (provider === 'tianditu' || provider === '天地图') {
         if (!tianditu) return { enabled: false, reason: 'key-unset', provider: 'tianditu' };
-        return { enabled: true, provider: 'tianditu', reason: '' };
+        return { enabled: true, provider: 'tianditu', reason: '', ...tileScheme('tianditu') };
     }
     if (provider === 'amap' || provider === 'gaode' || provider === '高德') {
         if (!gaode) return { enabled: false, reason: 'key-unset', provider: 'amap' };
-        return { enabled: true, provider: 'amap', reason: '' };
+        return { enabled: true, provider: 'amap', reason: '', ...tileScheme('amap') };
     }
     // 未写提供商时国内版默认腾讯。密钥只决定是否开启代理，不出现在返回值里。
     if (!tencent) return { enabled: false, reason: 'key-unset', provider: 'tencent' };
-    return { enabled: true, provider: 'tencent', reason: '' };
+    return { enabled: true, provider: 'tencent', reason: '', ...tileScheme('tencent') };
 }
 
 const TIANDITU = 'https://t{s}.tianditu.gov.cn/vec_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=vec&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk={key}';
@@ -54,14 +66,16 @@ export function tileUpstream(env: NodeJS.ProcessEnv, z: number, x: number, y: nu
     if (!Number.isInteger(z) || !Number.isInteger(x) || !Number.isInteger(y) || z < 0 || z > 18 || x < 0 || y < 0) return null;
     const span = 2 ** z;
     if (x >= span || y >= span) return null;
+    // 页面按 XYZ 铺瓦片；腾讯上游要 TMS 的 y。
+    const tileY = status.provider === 'tencent' ? tencentTmsY(z, y) : y;
     const quad = status.provider === 'amap' || status.provider === 'tencent';
-    const sub = String((x + y) % (quad ? 4 : 8) + (status.provider === 'amap' ? 1 : 0));
+    const sub = String((x + tileY) % (quad ? 4 : 8) + (status.provider === 'amap' ? 1 : 0));
     const template = status.provider === 'amap' ? GAODE : status.provider === 'tencent' ? TENCENT : TIANDITU;
     return template
         .replace('{s}', sub)
         .replace('{z}', String(z))
         .replace('{x}', String(x))
-        .replace('{y}', String(y))
+        .replace('{y}', String(tileY))
         .replace('{key}', (env.TIANDITU_KEY || '').trim());
 }
 

@@ -10,6 +10,7 @@ class ResourceMapStatus {
     required this.reason,
     required this.template,
     required this.approvalLabel,
+    this.tms = false,
   });
 
   final bool enabled;
@@ -17,14 +18,18 @@ class ResourceMapStatus {
   final String reason;
   final String template;
   final String approvalLabel;
+  final bool tms;
 
   factory ResourceMapStatus.fromJson(Map<String, dynamic> json) {
+    final provider = '${json['provider'] ?? ''}';
+    final scheme = '${json['scheme'] ?? ''}';
     return ResourceMapStatus(
       enabled: json['enabled'] == true,
-      provider: '${json['provider'] ?? ''}',
+      provider: provider,
       reason: '${json['reason'] ?? ''}',
       template: '${json['template'] ?? ''}',
       approvalLabel: '${json['approval_label'] ?? '审图号未配置'}',
+      tms: json['tms'] == true || scheme == 'tms' || provider == 'tencent',
     );
   }
 
@@ -81,15 +86,22 @@ double _sinh(double value) => (math.exp(value) - math.exp(-value)) / 2;
   );
 }
 
+/// 腾讯 TMS：屏幕按 XYZ 铺瓦片，请求时把 y 翻到南原点。
+int resourceTileRequestY(String provider, int z, int y, {bool tms = false}) {
+  if (tms || provider == 'tencent') return (1 << z) - 1 - y;
+  return y;
+}
+
 /// 用服务端模板拼瓦片地址。不把密钥写进地址。
-String resourceTileUrl(String template, String provider, int z, int x, int y) {
+String resourceTileUrl(String template, String provider, int z, int x, int y, {bool tms = false}) {
+  final tileY = resourceTileRequestY(provider, z, y, tms: tms);
   final quad = provider == 'amap' || provider == 'tencent';
-  final sub = ((x + y) % (quad ? 4 : 8) + (provider == 'amap' ? 1 : 0)).toString();
+  final sub = ((x + tileY) % (quad ? 4 : 8) + (provider == 'amap' ? 1 : 0)).toString();
   return template
       .replaceAll('{s}', sub)
       .replaceAll('{z}', '$z')
       .replaceAll('{x}', '$x')
-      .replaceAll('{y}', '$y')
+      .replaceAll('{y}', '$tileY')
       .replaceAll('{key}', '');
 }
 
@@ -103,6 +115,7 @@ List<({String url, double left, double top})> resourceTileLayout({
   int zoom = 6,
   double width = 320,
   double height = 280,
+  bool tms = false,
 }) {
   final origin = resourceWorldToTile(lat, lng, zoom);
   final n = 1 << zoom;
@@ -116,7 +129,7 @@ List<({String url, double left, double top})> resourceTileLayout({
     for (var x = minX; x <= maxX; x++) {
       final wrapped = ((x % n) + n) % n;
       tiles.add((
-        url: resourceTileUrl(template, provider, zoom, wrapped, y),
+        url: resourceTileUrl(template, provider, zoom, wrapped, y, tms: tms),
         left: width / 2 + (x - origin.x) * resourceMapTileSize,
         top: height / 2 + (y - origin.y) * resourceMapTileSize,
       ));
@@ -248,6 +261,7 @@ class _ResourceMapFrameState extends State<ResourceMapFrame> {
           zoom: _zoom,
           width: width,
           height: height,
+          tms: widget.status.tms,
         );
         final marker = resourceLatLngToPixel(
           centerLat: _viewLat,

@@ -26,6 +26,7 @@ describe('GET /api/map-tiles/tile', () => {
         MAP_TILE_PROVIDER: process.env.MAP_TILE_PROVIDER,
         GAODE_MAP_KEY: process.env.GAODE_MAP_KEY,
         TIANDITU_KEY: process.env.TIANDITU_KEY,
+        TENCENT_MAP_KEY: process.env.TENCENT_MAP_KEY,
     };
 
     beforeEach(() => {
@@ -83,5 +84,21 @@ describe('GET /api/map-tiles/tile', () => {
         expect(fetchImpl).toHaveBeenCalledTimes(1);
         expect(String(fetchImpl.mock.calls[0][0])).toContain('tianditu.gov.cn');
         expect(JSON.stringify(await rejected.json())).not.toContain('server-token');
+    });
+
+    it('腾讯上游按 TMS 翻转 Y，浏览器仍传 XYZ', async () => {
+        process.env.MAP_TILE_PROVIDER = 'tencent';
+        process.env.TENCENT_MAP_KEY = 'tencent-secret';
+        delete process.env.GAODE_MAP_KEY;
+        const fetchImpl = jest.fn(async () => tileResponse(PNG, 200, 'image/png'));
+        global.fetch = fetchImpl as unknown as typeof fetch;
+        const res = await GET(new NextRequest('http://x/api/map-tiles/tile?z=6&x=52&y=24'));
+        expect(res.status).toBe(200);
+        const upstream = String(fetchImpl.mock.calls[0][0]);
+        expect(upstream).toContain('map.gtimg.com');
+        expect(upstream).toContain('y=39');
+        expect(upstream).not.toContain('y=24');
+        expect(upstream).not.toContain('tencent-secret');
+        expect(upstream).not.toContain('key=');
     });
 });

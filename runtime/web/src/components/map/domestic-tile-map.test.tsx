@@ -91,4 +91,14 @@ describe('瓦片图', () => {
         expect(source).toContain('拖动平移，点击选点');
         expect(source).toContain('touch-none');
     });
+
+    it('页面按 XYZ 请求自家代理，腾讯 TMS 翻转留给服务端', () => {
+        const html = renderToStaticMarkup(
+            <DomesticTileMap frameSize={{ width: 375, height: 400 }} focus={{ lat: 39.9, lng: 116.4 }} onPick={() => undefined} />,
+        );
+        const tile = tileGrid({ lat: 39.9, lng: 116.4 }, 4, 375, 400).tiles[0];
+        expect(html).toContain(`/api/map-tiles/tile?z=4&amp;x=${tile.x}&amp;y=${tile.y}`);
+        expect(html).toContain('瓦片密钥留在服务端');
+        expect(html).not.toMatch(/[?&]key=|[?&]tk=/);
+    });
 });

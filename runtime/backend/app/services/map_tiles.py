@@ -4,6 +4,12 @@ from __future__ import annotations
 OSM_MARKERS = ("openstreetmap.org", "tile.openstreetmap")
 
 
+def tile_scheme(provider: str) -> dict:
+    """腾讯栅格瓦片是 TMS（Y 轴原点在南），天地图和高德是 XYZ。"""
+    tms = provider == "tencent"
+    return {"scheme": "tms" if tms else "xyz", "tms": tms}
+
+
 def map_tiles(settings=None) -> dict:
     from app.config import settings as default_settings
 
@@ -21,6 +27,7 @@ def map_tiles(settings=None) -> dict:
             "enabled": True,
             "provider": "tianditu",
             "template": "https://t{s}.tianditu.gov.cn/vec_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=vec&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk={key}",
+            **tile_scheme("tianditu"),
         }
     if provider in {"amap", "gaode", "高德"}:
         if not (getattr(cfg, "GAODE_MAP_KEY", None) or "").strip():
@@ -29,6 +36,7 @@ def map_tiles(settings=None) -> dict:
             "enabled": True,
             "provider": "amap",
             "template": "https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
+            **tile_scheme("amap"),
         }
     # 未指定时国内版默认腾讯。密钥不写入 template。
     if not (getattr(cfg, "TENCENT_MAP_KEY", None) or "").strip():
@@ -37,6 +45,7 @@ def map_tiles(settings=None) -> dict:
         "enabled": True,
         "provider": "tencent",
         "template": "https://rt{s}.map.gtimg.com/tile?z={z}&x={x}&y={y}&styleid=1&scene=0&version=247",
+        **tile_scheme("tencent"),
     }
 
 
@@ -65,4 +74,7 @@ def public_map_status(settings=None) -> dict:
             if text and text in template:
                 template = template.replace(text, "")
         body["template"] = template
+        scheme = raw.get("scheme") or tile_scheme(str(raw.get("provider") or ""))["scheme"]
+        body["scheme"] = scheme
+        body["tms"] = bool(raw["tms"]) if "tms" in raw else scheme == "tms"
     return body
