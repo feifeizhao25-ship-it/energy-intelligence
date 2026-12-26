@@ -115,6 +115,8 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         ctx = err.get("ctx")
         if ctx:
             err["ctx"] = {k: str(v) for k, v in ctx.items()}
+        if isinstance(err.get('input'), (bytes, bytearray)):
+            err['input'] = err['input'].decode('utf-8', 'replace')
         safe_errors.append(err)
     return JSONResponse(
         status_code=422,
