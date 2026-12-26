@@ -335,6 +335,10 @@ for mobile_root in ("android-cn/lib", "ios-cn/lib"):
     )
 require(
     "runtime/backend/app/api/v1/finance.py",
+    "storage_response",
+)
+require(
+    "runtime/backend/app/services/finance_calc.py",
     "storage-arbitrage-v1.1",
 )
 require(

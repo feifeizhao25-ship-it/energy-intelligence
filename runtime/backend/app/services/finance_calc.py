@@ -6,6 +6,8 @@ from fastapi import HTTPException
 from app.schemas.finance import StorageFinanceRequest, StorageFinanceResponse
 from app.utils.financial_utils import calc_irr, calc_npv, evaluate_power_project
 
+STORAGE_ASSUMPTION_VERSION = "storage-arbitrage-v1.1"
+
 
 def storage_model(body: StorageFinanceRequest) -> dict:
     """Auditable storage-arbitrage maths from explicit assumptions only (shared by /storage and saved models).
@@ -91,7 +93,7 @@ def storage_response(body: StorageFinanceRequest, en: bool) -> StorageFinanceRes
         annual_charged_mwh=round(m["initial_charged"], 2),
         total_capex=round(m["total_capex"], 2),
         cashflows=[round(value, 2) for value in m["cashflows"][1:]],
-        assumption_version="storage-arbitrage-v1.1",
+        assumption_version=STORAGE_ASSUMPTION_VERSION,
         assumptions={
             "source": "user_input",
             "roundtrip_efficiency": body.roundtrip_efficiency,
