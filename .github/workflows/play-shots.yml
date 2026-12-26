@@ -20,6 +20,16 @@ name: Play screenshots (EnergyIQ)
 # (Fatal, no Qt platform plugin could be initialized; libxcb-cursor0
 # missing). Install the full Qt xcb dependency set as well, and launch
 # the emulator with -no-window so it never needs a display/Qt window.
+# v6 changes: INPUT TIMING ONLY. Run #5 proved the emulator boots, but
+# login failed: with the keyboard open the page scrolls up, so the
+# double-tap at (539,1233) landed on the keyboard and the password went
+# into the Email field (polluted with keyboard junk). Now: after typing
+# the email, dismiss the keyboard (Gboard dismiss key, never Back on a
+# root page) and wait 3s for the page to settle back to the
+# keyboard-closed layout; then SINGLE-tap Password at (539,1233),
+# screenshot to confirm the Password label floats (focused), and only
+# then type the password. Verify via 02-email / 03-password shots:
+# Email must stay the pure address, Password exactly 15 dots.
 # The probe account feifeizhao25+eiq0-1225@gmail.com was registered in
 # probe round 7, so this workflow SIGNS IN with it (no re-registration).
 # Release build is preferred (the debug build shows a Flutter overflow
@@ -110,10 +120,17 @@ jobs:
           time.sleep(6)
           # Clean login page, kept as slot 08.
           shot('08-login')
-          # --- Sign in (double-tap each field; EQ single taps mis-focus) ---
+          # --- Sign in (v6 input discipline) ---
+          # Double-tap Email (works), type the email, then DISMISS the
+          # keyboard and wait for the page to settle back to the
+          # keyboard-closed layout before touching Password. Round 5
+          # proved the keyboard-open page scrolls up, so tapping
+          # (539,1233) while the keyboard is open hits the keyboard
+          # and the password lands in the Email field.
           tap2(539,1083); time.sleep(3); typ(EMAIL); shot('02-email')
-          dismiss_kb()
-          tap2(539,1233); time.sleep(2); typ(PW); shot('03-password')
+          dismiss_kb(); time.sleep(3)
+          tap(539,1233); time.sleep(2); shot('03-password-focused')
+          typ(PW); shot('03-password')
           dismiss_kb()
           tap(539,1601); time.sleep(8); shot('04-after-signin')
           if 'com.energy.global' not in fg():
