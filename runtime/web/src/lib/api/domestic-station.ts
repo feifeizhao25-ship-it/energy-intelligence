@@ -6,6 +6,7 @@ export interface DomesticStation {
     lat: number;
     lng: number;
     ghi_annual: number;
+    monthly_ghi?: number[];
     monthly_daily_ghi: number[];
     monthly_temp: number[];
     monthly_wind_100m: number[];
@@ -65,6 +66,7 @@ export function resolveDomesticStation(lat: number, lng: number): ResolvedStatio
         monthly_daily_ghi: daily,
         monthly_temp: mix((station) => station.monthly_temp),
         monthly_wind_100m: mix((station) => station.monthly_wind_100m),
+        monthly_ghi: mix((station) => station.monthly_ghi && station.monthly_ghi.length === 12 ? station.monthly_ghi : station.monthly_daily_ghi.map((value, index) => value * DAYS_IN_MONTH[index])),
         provenance: '邻近样本插值（不是该坐标实测）',
         license_note: `${seed.license_note} 数值由邻近两个省会的 NASA POWER 气候态按距离加权，不是该点实测，也不是该点的 NASA POWER 网格值。`,
         interpolated: true,

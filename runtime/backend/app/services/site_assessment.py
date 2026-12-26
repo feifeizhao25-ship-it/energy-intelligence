@@ -8,12 +8,13 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from app.services.domestic_resource import DomesticResourceNotLoaded, lookup
+from app.services.domestic_resource import DomesticResourceNotLoaded, lookup, nearest_sample
 from app.services.electricity_prices import connect, load_seed_into_db, query_policy
 
 DISCLAIMER = "初评结果仅供参考，不构成投资建议或现场勘测结论"
 UNVERIFIED_TARIFF = "待审核/请手动输入"
 RESOURCE_UPDATED = "2026-11"
+NO_COMPLIANT_SOURCE = "暂无合规数据源"
 
 _DEFAULT_PRICE_DB = Path(__file__).resolve().parents[2] / "data" / "electricity_prices.sqlite"
 
@@ -92,6 +93,8 @@ def tariff_reference(province: str | None) -> dict:
         "flats": item.get("flats") or [],
         "valleys": item.get("valleys") or [],
         "deep_valleys": item.get("deep_valleys") or [],
+        "windows_note": item.get("windows_note") or item.get("windowsNote") or "",
+        "period_summary": _period_summary(item) if verified else "",
     }
     if usable:
         payload["peak_price"] = item.get("peak_price")
@@ -103,7 +106,51 @@ def tariff_reference(province: str | None) -> dict:
     return payload
 
 
+def _window_text(windows: list) -> str:
+    parts = []
+    for window in windows or []:
+        if not isinstance(window, dict):
+            continue
+        start = window.get("start")
+        end = window.get("end")
+        if start is None or end is None:
+            continue
+        parts.append(f"{int(start)}:00–{int(end)}:00")
+    return "、".join(parts)
+
+
+def _period_summary(item: dict) -> str:
+    note = (item.get("windows_note") or item.get("windowsNote") or "").strip()
+    if note:
+        return note
+    chunks = []
+    peaks = _window_text(item.get("peaks") or [])
+    flats = _window_text(item.get("flats") or [])
+    valleys = _window_text(item.get("valleys") or [])
+    deep = _window_text(item.get("deep_valleys") or [])
+    if peaks:
+        chunks.append(f"峰 {peaks}")
+    if flats:
+        chunks.append(f"平 {flats}")
+    if valleys:
+        chunks.append(f"谷 {valleys}")
+    if deep:
+        chunks.append(f"深谷 {deep}")
+    return "；".join(chunks)
+
+
 def _resource_block(lat: float, lng: float) -> dict:
+    nearest = nearest_sample(lat, lng)
+    nearest_block = None
+    if nearest:
+        nearest_block = {
+            "province": nearest.get("province") or "",
+            "city": nearest.get("city") or "",
+            "lat": nearest.get("lat"),
+            "lng": nearest.get("lng"),
+            "distance_km": nearest.get("distance_km"),
+            "source": nearest.get("source") or "",
+        }
     try:
         row = lookup(lat, lng)
     except DomesticResourceNotLoaded as exc:
@@ -113,21 +160,28 @@ def _resource_block(lat: float, lng: float) -> dict:
             "source": "",
             "updated_at": RESOURCE_UPDATED,
             "survey": False,
+            "survey_note": "参考级数据，非现场勘测",
+            "nearest_sample": nearest_block,
         }
+    monthly_ghi = [round(float(v), 1) for v in (row.get("monthly_ghi") or [])]
+    monthly_wind = [round(float(v), 2) for v in (row.get("monthly_wind_100m") or [])]
     return {
         "available": True,
         "station_province": row.get("station_province") or "",
         "station_city": row.get("station_city") or "",
         "ghi_annual": round(float(row["ghi_annual"]), 1),
         "ghi_unit": "千瓦时/平方米·年",
+        "monthly_ghi": monthly_ghi,
         "mean_wind_100m": round(float(row["mean_wind_100m"]), 2),
         "wind_unit": "米/秒",
+        "monthly_wind_100m": monthly_wind,
         "source": row.get("data_source") or "国内省级离线样本",
         "license_note": row.get("license_note") or "",
         "station_note": row.get("station_note") or "",
         "updated_at": RESOURCE_UPDATED,
         "survey": False,
-        "survey_note": "以上为公开气候态或离线样本参考值，不是现场测风或地面辐照勘测结果",
+        "survey_note": "参考级数据，非现场勘测。以上为公开气候态或离线样本参考值，不是现场测风或地面辐照勘测结果",
+        "nearest_sample": nearest_block,
     }
 
 
@@ -161,6 +215,14 @@ def assess_site(
         },
         "resource": resource,
         "grid_tariff": tariff,
+        "grid_connection": {
+            "available": False,
+            "message": NO_COMPLIANT_SOURCE,
+        },
+        "land_use": {
+            "available": False,
+            "message": NO_COMPLIANT_SOURCE,
+        },
         "field_survey": {
             "available": False,
             "message": "本次初评不含现场勘测数值，不得当作测风塔、辐照仪或并网批复结论",

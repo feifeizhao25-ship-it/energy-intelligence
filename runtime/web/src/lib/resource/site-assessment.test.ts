@@ -20,6 +20,14 @@ describe('选址辅助初评', () => {
         expect(result.gridTariff.sourceUrl).toMatch(/^https?:/);
         expect(result.gridTariff.effectiveDate).toBeTruthy();
         expect(result.gridTariff.usableAsDefault).toBe(false);
-        expect(result.gridTariff.message).toContain('手动输入');
+        expect(result.gridTariff.message).toMatch(/手动输入|待审核/);
+        expect(result.gridTariff.periodSummary).toBeTruthy();
+        expect(result.resource.available).toBe(true);
+        if (result.resource.available) {
+            expect(result.resource.monthlyGhi).toHaveLength(12);
+            expect(result.resource.nearestSample?.distanceKm).toBeGreaterThanOrEqual(0);
+        }
+        expect(result.gridConnection.message).toBe('暂无合规数据源');
+        expect(result.landUse.message).toBe('暂无合规数据源');
     });
 });

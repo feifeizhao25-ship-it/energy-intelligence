@@ -40,8 +40,10 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('resourceLat')), '32.06');
     await t.enterText(find.byKey(const Key('resourceLng')), '118.79');
+    await t.ensureVisible(find.byKey(const Key('siteAssessButton')));
     await t.tap(find.byKey(const Key('siteAssessButton')));
     await t.pumpAndSettle();
+    await t.ensureVisible(find.text('初评结果仅供参考，不构成投资建议或现场勘测结论'));
     expect(find.text('初评结果仅供参考，不构成投资建议或现场勘测结论'), findsWidgets);
     expect(find.textContaining('不是现场测风'), findsOneWidget);
   });

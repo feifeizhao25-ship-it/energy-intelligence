@@ -217,6 +217,25 @@ class ApiService {
     });
   }
 
+  /// 辐照与风速图层。数据来自服务端离线样本，响应里没有地图密钥。
+  static Future<Map<String, dynamic>> getResourceLayers() async {
+    return await _get('/api/v1/resource/layers');
+  }
+
+  /// 地点搜索走服务端腾讯地理编码代理。密钥不出客户端。
+  static Future<Map<String, dynamic>> geocodePlace(String address) async {
+    return await _get('/api/v1/resource/geocode', {'address': address});
+  }
+
+  static Future<List<Map<String, dynamic>>> getProjectMarkers() async {
+    final resp = await _get('/api/v1/resource/project-markers');
+    final rows = resp['markers'];
+    if (rows is List) {
+      return rows.map((item) => Map<String, dynamic>.from(item as Map)).toList();
+    }
+    return [];
+  }
+
   static Future<Map<String, dynamic>> getPolicyAlerts() async {
     return await _get('/api/v1/alerts');
   }

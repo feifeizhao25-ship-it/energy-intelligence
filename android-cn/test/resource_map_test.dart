@@ -6,6 +6,12 @@ import 'package:energy_app/screens/resource/resource_screen.dart';
 const _tencentTemplate = 'https://rt{s}.map.gtimg.com/tile?z={z}&x={x}&y={y}&styleid=1&scene=0&version=247';
 
 void main() {
+  test('拖动地图会移动中心点', () {
+    final next = resourceShift(35, 105, 6, 256, 0);
+    expect(next.lng, isNot(closeTo(105, 0.01)));
+    expect(next.lat, closeTo(35, 1));
+  });
+
   test('瓦片地址来自模板，不写入密钥', () {
     final url = resourceTileUrl(_tencentTemplate, 'tencent', 6, 52, 24);
     expect(url, contains('z=6'));
@@ -21,6 +27,29 @@ void main() {
     );
     expect(tiles, isNotEmpty);
     expect(tiles.every((tile) => !tile.url.contains('secret')), isTrue);
+  });
+
+  testWidgets('地图本身可以拖动，并保留选点标记', (t) async {
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ResourceMapFrame(
+          status: const ResourceMapStatus(
+            enabled: true,
+            provider: 'tencent',
+            reason: '',
+            template: _tencentTemplate,
+            approvalLabel: '审图号未配置',
+          ),
+          lat: 35,
+          lng: 105,
+          tileBuilder: (_) => const ColoredBox(color: Color(0xFFCBD5E1)),
+        ),
+      ),
+    ));
+    await t.drag(find.byKey(const Key('resourceMapGesture')), const Offset(40, 0));
+    await t.pump();
+    expect(find.byKey(const Key('resourceMapMarker')), findsOneWidget);
+    expect(find.byTooltip('放大'), findsOneWidget);
   });
 
   testWidgets('未配置密钥时说明原因，并保留经纬度', (t) async {
@@ -40,6 +69,7 @@ void main() {
     expect(find.byKey(const Key('resourceMapFrame')), findsNothing);
     expect(find.byKey(const Key('resourceLat')), findsOneWidget);
     expect(find.byKey(const Key('resourceLng')), findsOneWidget);
+    expect(find.byKey(const Key('resourcePlaceSearch')), findsOneWidget);
     await t.enterText(find.byKey(const Key('resourceLat')), '39.9');
     await t.enterText(find.byKey(const Key('resourceLng')), '116.4');
     await t.pump();
@@ -62,6 +92,20 @@ void main() {
           urls.add(url);
           return const SizedBox.shrink();
         },
+        layersLoader: () async => {
+          'points': [
+            {'province': '北京', 'city': '北京', 'lat': 39.9, 'lng': 116.41, 'ghi_annual': 1443.1, 'mean_wind_100m': 5.38},
+          ],
+          'ghi_min': 1200,
+          'ghi_max': 2000,
+          'wind_min': 3,
+          'wind_max': 8,
+          'survey_note': '参考级数据，非现场勘测',
+          'source': '离线样本：NASA POWER 气候态月均值（省会坐标点）',
+        },
+        projectsLoader: () async => [
+          {'name': '南京光伏电站', 'lat': 32.06, 'lng': 118.79},
+        ],
       ),
     ));
     await t.pumpAndSettle();
@@ -71,6 +115,33 @@ void main() {
     expect(find.byKey(const Key('resourceLat')), findsOneWidget);
     expect(urls, isNotEmpty);
     expect(urls.every((url) => url.contains('map.gtimg.com') && !url.contains('key=')), isTrue);
+    expect(find.byKey(const Key('resourceMapGesture')), findsOneWidget);
+    expect(find.byTooltip('放大'), findsOneWidget);
+    expect(find.byKey(const Key('resourceLayerSolar')), findsOneWidget);
+    expect(find.textContaining('非现场勘测'), findsWidgets);
+    expect(find.text('电网接入与用地：暂无合规数据源'), findsOneWidget);
+  });
+
+  testWidgets('搜索地点走注入的后端代理结果并同步经纬度', (t) async {
+    await t.pumpWidget(MaterialApp(
+      home: ResourceScreen(
+        mapStatusLoader: () async => {
+          'enabled': true,
+          'provider': 'tencent',
+          'reason': '',
+          'template': _tencentTemplate,
+          'approval_label': '审图号未配置',
+        },
+        tileBuilder: (_) => const SizedBox.shrink(),
+        geocoder: (address) async => {'lat': 32.06, 'lng': 118.79, 'name': '江苏省南京市'},
+      ),
+    ));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('resourcePlaceSearch')), '南京');
+    await t.tap(find.byKey(const Key('resourcePlaceSearchButton')));
+    await t.pumpAndSettle();
+    expect(find.text('江苏省南京市'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '32.0600'), findsOneWidget);
   });
 
   testWidgets('接口失败时保留经纬度，并说明地图暂时不可用', (t) async {

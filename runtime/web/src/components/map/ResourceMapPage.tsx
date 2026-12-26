@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import ResourceMap from './ResourceMap';
 import LocationDetail from './LocationDetail';
 import {
@@ -46,6 +46,24 @@ export default function ResourceMapPage() {
     const [searchError, setSearchError] = useState<string | null>(null);
     const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | undefined>();
     const [compareAssessments, setCompareAssessments] = useState<any[]>([]);
+    const [projectMarkers, setProjectMarkers] = useState<Array<{ lat: number; lng: number; name?: string }>>([]);
+
+    useEffect(() => {
+        fetch('/api/projects')
+            .then((response) => response.json())
+            .then((body) => {
+                const rows = Array.isArray(body?.data) ? body.data : [];
+                const markers = rows.flatMap((row: any) => {
+                    const lat = Number(row.lat ?? row.latitude ?? row.location?.latitude);
+                    const lng = Number(row.lng ?? row.longitude ?? row.location?.longitude);
+                    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return [];
+                    if (Math.abs(lat) < 1e-9 && Math.abs(lng) < 1e-9) return [];
+                    return [{ lat, lng, name: String(row.name || '已保存项目') }];
+                });
+                setProjectMarkers(markers);
+            })
+            .catch(() => setProjectMarkers([]));
+    }, []);
 
     const handleSearch = async (event?: React.FormEvent) => {
         event?.preventDefault();
@@ -151,6 +169,7 @@ export default function ResourceMapPage() {
                                 </div>
                             ))}
                         </div>
+                        <p className="text-[10px] leading-4 text-slate-300">图层来自省级离线样本。参考级数据，非现场勘测。电网接入与用地：暂无合规数据源。</p>
                     </div>
                     </div>
                 </details>
@@ -230,6 +249,7 @@ export default function ResourceMapPage() {
                 layer={selectedLayer}
                 mapStyle={mapStyle}
                 focus={mapCenter}
+                projectMarkers={projectMarkers}
                 onSelectLocation={handleSelectLocation}
             />
 
