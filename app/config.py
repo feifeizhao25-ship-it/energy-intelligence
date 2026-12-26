@@ -221,6 +221,9 @@ class Settings(BaseSettings):
     STRIPE_PRO_PRICE_ID: Optional[str] = None
     STRIPE_ENTERPRISE_PRICE_ID: Optional[str] = None
     STRIPE_PRO_ANNUAL_PRICE_ID: Optional[str] = None
+    # Freemium (eq-freemium-spec): Premium Monthly $12.99 / Premium Annual $99.99.
+    STRIPE_PREMIUM_MONTHLY_PRICE_ID: Optional[str] = None
+    STRIPE_PREMIUM_ANNUAL_PRICE_ID: Optional[str] = None
     STRIPE_ENTERPRISE_ANNUAL_PRICE_ID: Optional[str] = None
     STRIPE_STARTER_PRICE_ID: Optional[str] = None
     STRIPE_SUCCESS_URL: Optional[str] = None
