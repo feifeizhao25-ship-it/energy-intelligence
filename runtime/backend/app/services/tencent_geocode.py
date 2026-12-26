@@ -35,7 +35,7 @@ def _credentials(settings=None) -> tuple[str, str]:
 
 def tencent_signature(path: str, params: dict[str, str], sk: str) -> str:
     raw = "&".join(f"{name}={params[name]}" for name in sorted(params))
-    return hashlib.md5(f"{path}?{raw}{sk}".encode("utf-8")).hexdigest()
+    return hashlib.md5(f"{path}?{raw}{sk}".encode("utf-8"), usedforsecurity=False).hexdigest()
 
 
 def tencent_url(path: str, params: dict[str, str], key: str, sk: str) -> str:
