@@ -51,7 +51,7 @@ async def export_data(
             "company": user.company,
             "country": user.country,
             "market": user.market,
-            "subscription_plan": user.subscription_plan,
+            "subscription_plan": user.plan,
             "created_at": user.created_at.isoformat() if user.created_at else None,
         },
         "projects": [
