@@ -60,7 +60,7 @@ def tap2(x, y):
     tapxy(x, y, 1); time.sleep(1); tapxy(x, y, 1)
 
 def dismiss_kb():
-    if kb_visible(): run('adb', 'shell', 'input', 'keyevent', '4', timeout=20); time.sleep(1); kb_visible() and tapxy(540, 150, 1); time.sleep(1); kb_visible() and run('adb', 'shell', 'input', 'keyevent', '4', timeout=20); time.sleep(1); kb_visible() and tapxy(980, 1800, 1); time.sleep(1)
+    if kb_visible(): run('adb', 'shell', 'input', 'keyevent', '4', timeout=20); time.sleep(1); kb_visible() and tapxy(540, 300, 1)
 
 def type_text(value):
     run('adb', 'shell', 'input', 'text', value.replace('%', '%25').replace(' ', '%s'), timeout=20); time.sleep(1)
@@ -245,8 +245,8 @@ def do_login_eq(tag=''):
             pw_ok = fill_edit(1, PW, secret=True, double_tap=True)
     print(f'LOGIN fields email_ok={email_ok} pw_ok={pw_ok}', flush=True)
     dismiss_kb()
-    print(f'LOGIN kb_visible_after_dismiss={kb_visible()}', flush=True)
-    got = tap_text(['Sign in'], 10)
+    print(f'LOGIN kb_visible_after_dismiss={kb_visible()}', flush=True); _sn = [n for n in ET.fromstring(dump() or '<hierarchy></hierarchy>').iter('node') if 'sign in' in ((n.get('text') or '') + '|' + (n.get('content-desc') or '')).lower()]; print(f"SIGNIN-BTN {[(n.get('text'), n.get('bounds'), n.get('clickable'), n.get('enabled')) for n in _sn]}", flush=True); print_ui('Llogin-signin-kb'); _sb = next((n.get('bounds') for n in _sn if (n.get('text') or '').strip() == 'Sign in'), None) or next((n.get('bounds') for n in _sn if 'sign in' in ((n.get('text') or '') + '|' + (n.get('content-desc') or '')).lower()), None); _sc = ((int(re.findall(r'\d+', _sb)[0]) + int(re.findall(r'\d+', _sb)[2])) // 2, (int(re.findall(r'\d+', _sb)[1]) + int(re.findall(r'\d+', _sb)[3])) // 2) if _sb else None
+    got = ((tapxy(_sc[0], _sc[1], 2), 'Sign in')[1] if _sc and (not kb_visible() or _sc[1] < 1100) else tap_text(['Sign in'], 10))
     print(f'LOGIN Sign in tap={got!r}', flush=True)
     if not got:
         dismiss_kb()
