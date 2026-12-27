@@ -54,7 +54,7 @@ name: Play screenshots (EnergyIQ)
 # settings/subscription entry instead. NEVER press Back on a root tab
 # page (it exits to the login page).
 
-on:
+"on":
   workflow_dispatch:
     inputs:
       probe_email:
