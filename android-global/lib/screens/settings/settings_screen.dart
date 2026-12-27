@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
@@ -53,6 +54,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _snack(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  static const _privacyPolicyUrl = 'https://energy-iq.app/privacy';
+  static const _termsOfServiceUrl = 'https://energy-iq.app/terms';
+
+  Future<void> _openLegal(String url) async {
+    if (!await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) {
+      if (mounted) _snack('Could not open this page');
+    }
+  }
 
   Future<void> _export() async {
     try {
@@ -162,6 +172,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _header('Data & privacy'),
             _tile(Icons.download_outlined, 'Export my data', 'Get a copy of your data in this app', const Key('exportData'), _export),
             _tile(Icons.delete_forever_outlined, 'Delete account', 'Permanently delete your account and data', const Key('deleteAccount'), _delete, danger: true),
+          _header('Legal'),
+          _tile(Icons.privacy_tip_outlined, 'Privacy Policy', 'How we collect and use your data', const Key('privacyPolicy'), () => _openLegal(_privacyPolicyUrl)),
+          _tile(Icons.description_outlined, 'Terms of Service', 'The terms for using EnergyIQ', const Key('termsOfService'), () => _openLegal(_termsOfServiceUrl)),
             const EnergyLibraryEntry(),
             const Divider(height: 28),
             _tile(Icons.info_outline, 'About', null, const Key('about'), () {
