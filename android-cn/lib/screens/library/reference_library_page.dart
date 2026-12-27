@@ -8,7 +8,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData, rootBundle;
+import 'package:mobile_voice/mobile_voice.dart';
 
+import '../../services/api_service.dart';
 import 'library_live.dart';
 
 const bool kShowPendingLibrary = bool.fromEnvironment('SHOW_PENDING_LIBRARY');
@@ -597,6 +599,17 @@ class _ReferenceLibraryPageState extends State<ReferenceLibraryPage> {
             const SizedBox(height: 6),
             Text(e.summary, maxLines: 3, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.5)),
             const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerRight,
+              child: SpeakAloudButton(
+                utteranceId: 'lib-${e.id}',
+                text: speakableText('${e.title}。${e.summary}'),
+                locale: VoiceLocale.chinese,
+                playLabel: '朗读',
+                stopLabel: '停止朗读',
+                cloudSpeak: ApiService.synthesizeVoice,
+              ),
+            ),
             Text('${s.sourceLabel}${s.colon}${e.source.publisher} · ${e.source.title}', maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             Text('${s.publishedLabel} ${s.formatDate(e.publishDate)} · ${s.retrievedLabel} ${s.formatDate(e.retrievedAt)}', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           ]),
@@ -678,6 +691,17 @@ class LibraryEntryPage extends StatelessWidget {
             const SizedBox(height: 12),
             Text(e.title, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, height: 1.3)),
             const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerRight,
+              child: SpeakAloudButton(
+                utteranceId: 'lib-detail-${e.id}',
+                text: speakableText('${e.title}。${e.summary} ${e.points.join(' ')}'),
+                locale: VoiceLocale.chinese,
+                playLabel: '朗读',
+                stopLabel: '停止朗读',
+                cloudSpeak: ApiService.synthesizeVoice,
+              ),
+            ),
             Text(e.summary, style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.6)),
             if (s.live != null && (e.display?.changeNote ?? '').isNotEmpty)
               Container(

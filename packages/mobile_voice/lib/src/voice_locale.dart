@@ -12,6 +12,20 @@ class VoiceLocale {
   static const english = VoiceLocale(recognitionId: 'en_US', ttsLanguage: 'en-US');
 }
 
+/// Strips Markdown so the speaker does not read hashes, stars or link URLs.
+String speakableText(String raw) {
+  var text = raw;
+  text = text.replaceAll(RegExp(r'```[\s\S]*?```'), ' ');
+  text = text.replaceAllMapped(RegExp(r'`([^`]+)`'), (m) => m[1]!);
+  text = text.replaceAll(RegExp(r'!\[[^\]]*]\([^)]*\)'), ' ');
+  text = text.replaceAllMapped(RegExp(r'\[([^\]]+)]\([^)]*\)'), (m) => m[1]!);
+  text = text.replaceAll(RegExp(r'https?://[^\s，。；）)]+'), '（网址见屏幕）');
+  text = text.replaceAll(RegExp(r'\s*\[(\d{1,2})]'), '');
+  text = text.replaceAll(RegExp(r'^#{1,6}\s+', multiLine: true), '');
+  text = text.replaceAll(RegExp(r'[*_~>#]'), '');
+  return text.replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
 /// Joins text already in the composer with the current recognition hypothesis.
 /// Partials replace the hypothesis; they do not stack on top of each other.
 String composeDictation(String base, String heard) {

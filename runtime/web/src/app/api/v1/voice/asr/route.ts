@@ -1,7 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth/auth-options';
 import { textFromWav } from '@/lib/voice/speech-wav';
+import { transcribeViaBackend } from '@/lib/voice/backend-voice';
 
 export async function POST(request: NextRequest) {
+    const session = await getServerSession(authOptions);
+    const userId = session?.user?.id;
+    if (!userId) {
+        return NextResponse.json({ success: false, text: '', message: '请先登录后再使用语音输入。', retry: false }, { status: 401 });
+    }
     const form = await request.formData();
     const hinted = String(form.get('transcript') || '').trim();
     const file = form.get('file');
@@ -13,10 +21,15 @@ export async function POST(request: NextRequest) {
     if (text) {
         return NextResponse.json({ success: true, text, engine: hinted ? 'client-transcript' : 'embedded-text' });
     }
-    return NextResponse.json({
-        success: true,
-        text: '',
-        engine: 'unavailable',
-        message: '这段录音没有可识别的文本。请使用浏览器语音输入，或先由本站朗读接口生成音频。',
-    });
+    if (!(file instanceof File)) {
+        return NextResponse.json({
+            success: false,
+            text: '',
+            engine: 'unavailable',
+            message: '没有收到录音。请重新说话，或改用键盘输入。',
+            retry: true,
+        });
+    }
+    const result = await transcribeViaBackend(userId, file);
+    return NextResponse.json(result);
 }

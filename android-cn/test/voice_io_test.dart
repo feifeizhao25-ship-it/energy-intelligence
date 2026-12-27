@@ -86,11 +86,11 @@ void main() {
     await t.pump();
     expect(speaker.events.last, contains('8.5'));
     expect(speaker.events.last, startsWith('zh-CN:'));
-    expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
+    expect(find.byTooltip('停止朗读'), findsOneWidget);
 
     await t.tap(find.byKey(const Key('voiceSpeak')));
     await t.pump();
     expect(speaker.events.last, 'stop');
-    expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
+    expect(find.byTooltip('朗读'), findsOneWidget);
   });
 }

@@ -137,12 +137,16 @@ void main() {
     await t.pump();
     final speaker = voice.speaker as _Speaker;
     expect(speaker.events.last, 'speak:zh-CN:内部收益率约 8.5%。');
-    expect(find.byIcon(Icons.stop_rounded), findsNWidgets(2));
+    expect(find.byTooltip('停止朗读'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byTooltip('停止朗读'), matching: find.byIcon(Icons.stop_rounded)),
+      findsOneWidget,
+    );
 
     await t.tap(find.byTooltip('停止朗读'));
     await t.pump();
     expect(speaker.events.last, 'stop');
-    expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
+    expect(find.byTooltip('朗读'), findsOneWidget);
   });
 
   testWidgets('recognizer unavailable falls back to recording and server transcript', (t) async {
@@ -177,4 +181,53 @@ void main() {
     await t.pumpAndSettle();
     expect(controller.text, '江苏电价');
   });
+
+  test('speakableText strips markdown before readout', () {
+    expect(speakableText('### 结论\n**8.5%** 见 [依据](https://example.com)'), '结论 8.5% 见 依据');
+  });
+
+  testWidgets('native start that never returns falls back to recording', (t) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    final recorder = _Recorder();
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: VoiceMicButton(
+          controller: controller,
+          locale: VoiceLocale.chinese,
+          voice: VoiceIo(dictation: _HangingDictation(), speaker: _Speaker()),
+          recorder: recorder,
+          transcribe: (bytes) async => '储能电站',
+          startLabel: '语音输入',
+          stopLabel: '停止语音',
+          deniedMessage: '需要麦克风权限',
+          unavailableMessage: '无法使用语音输入',
+        ),
+      ),
+    ));
+    await t.tap(find.byTooltip('语音输入'));
+    await t.pump(const Duration(milliseconds: 2900));
+    expect(recorder.started, isTrue);
+    await t.tap(find.byTooltip('停止语音'));
+    await t.pumpAndSettle();
+    await t.pump(const Duration(seconds: 8));
+  });
+}
+
+class _HangingDictation implements VoiceDictation {
+  @override
+  bool isListening = false;
+
+  @override
+  Future<bool> start({
+    required String localeId,
+    required void Function(String text) onText,
+    void Function()? onDone,
+    void Function(String code)? onError,
+  }) {
+    return Future<bool>.delayed(const Duration(seconds: 8), () => true);
+  }
+
+  @override
+  Future<void> stop() async {}
 }

@@ -250,6 +250,12 @@ class Settings(BaseSettings):
     NENGJIAN_DEEPSEEK_API_KEY: Optional[str] = None
     NENGJIAN_DASHSCOPE_API_KEY: Optional[str] = None
     NENGJIAN_GLM_API_KEY: Optional[str] = None
+    NENGJIAN_MINIMAX_CN_API_KEY: Optional[str] = None
+    MINIMAX_CN_API_KEY: Optional[str] = None
+    MINIMAX_CN_GROUP_ID: Optional[str] = None
+    MINIMAX_CN_TTS_URL: str = "https://api.minimaxi.com/v1/t2a_v2"
+    MINIMAX_CN_TTS_MODEL: str = "speech-02-hd"
+    MINIMAX_CN_TTS_VOICE: str = "female-shaonv"
     NENGJIAN_GUARDRAIL_AK_ID: Optional[str] = None
     NENGJIAN_GUARDRAIL_AK_SECRET: Optional[str] = None
     # TODO: 阿里云内容安全的地域 endpoint 以控制台为准，空值时模块保持关闭。
@@ -327,8 +333,14 @@ class Settings(BaseSettings):
     # 审图号从环境变量或 MAP_CONFIG_FILE / data/map_config.json 读。空着时接口写「审图号未配置」，不在代码里编造编号。
     MAP_APPROVAL_NO: Optional[str] = None
     MAP_CONFIG_FILE: str = ""
-    # 语音转写模型名。密钥仍走 DASHSCOPE_API_KEY，不在这里写密钥。
+    # 语音转写。密钥走 GLM_API_KEY / DASHSCOPE_API_KEY，不在这里写密钥。
+    VOICE_ASR_PROVIDER: str = "auto"
     VOICE_ASR_MODEL: str = "qwen3-asr-flash"
+    VOICE_ASR_GLM_MODEL: str = "glm-asr-2512"
+    VOICE_ASR_ENDPOINT: str = ""
+    VOICE_ASR_API_KEY: Optional[str] = None
+    VOICE_ASR_DAILY_LIMIT: int = 40
+    VOICE_TTS_DAILY_LIMIT: int = 80
     # OpenWeatherMap 仅国际路径。国内版在校验里清空。
     OPENWEATHER_API_KEY: Optional[str] = None
     CRAWLER_CONTACT_EMAIL: Optional[str] = None
@@ -394,6 +406,7 @@ class Settings(BaseSettings):
             ("NENGJIAN_DEEPSEEK_API_KEY", "DEEPSEEK_API_KEY"),
             ("NENGJIAN_DASHSCOPE_API_KEY", "DASHSCOPE_API_KEY"),
             ("NENGJIAN_GLM_API_KEY", "GLM_API_KEY"),
+            ("NENGJIAN_MINIMAX_CN_API_KEY", "MINIMAX_CN_API_KEY"),
         ):
             if getattr(self, src) and not getattr(self, dest):
                 setattr(self, dest, getattr(self, src))

@@ -1,11 +1,14 @@
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import 'voice_engines.dart';
+import 'voice_locale.dart';
 
 /// Links the OS speech recognizer and the OS speech synthesizer.
 ///
@@ -127,6 +130,8 @@ class PlatformVoiceDictation implements VoiceDictation {
 
 class PlatformVoiceSpeaker extends VoiceSpeaker {
   FlutterTts? _tts;
+  AudioPlayer? _player;
+  VoiceCloudSpeak? cloudSpeak;
   var _speaking = false;
   String? _activeId;
   String? _language;
@@ -161,14 +166,26 @@ class PlatformVoiceSpeaker extends VoiceSpeaker {
 
   @override
   Future<void> speak(String id, String text, {required String language}) async {
-    final spoken = text.trim();
+    final spoken = speakableText(text);
     if (spoken.isEmpty) return;
     if (_speaking) await stop();
-    final tts = await _engineFor(language);
     _speaking = true;
     _activeId = id;
     notifyListeners();
     final clipped = spoken.length > 3500 ? spoken.substring(0, 3500) : spoken;
+    final cloud = cloudSpeak;
+    if (cloud != null) {
+      try {
+        final bytes = await cloud(clipped);
+        if (bytes != null && bytes.isNotEmpty && _activeId == id) {
+          final player = _player ??= AudioPlayer();
+          player.onPlayerComplete.listen((_) => _clear());
+          await player.play(BytesSource(Uint8List.fromList(bytes)));
+          return;
+        }
+      } catch (_) {}
+    }
+    final tts = await _engineFor(language);
     await tts.speak(clipped);
   }
 
@@ -177,6 +194,9 @@ class PlatformVoiceSpeaker extends VoiceSpeaker {
     _speaking = false;
     _activeId = null;
     notifyListeners();
+    try {
+      await _player?.stop();
+    } catch (_) {}
     final tts = _tts;
     if (tts == null) return;
     try {
