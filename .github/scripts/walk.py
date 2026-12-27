@@ -302,13 +302,13 @@ try:
     t04b = ocr_text('04b-new-project-form')
     form_open = ('New project' in t04b) and ('step 2 of 2' not in t04b.lower()) and not is_login_page(t04b)
     if form_open:
-        FIELDS = [('30.27', 3, '30.27'), ('-97.74', 4, '-97.74'), ('Texas 20 MW', 0, 'Probe Solar 120'), ('e.g. 20', 1, '20'), ('Austin, Texas', 2, 'Austin, Texas')]
+        FIELDS = [('30.27', 3, '30.27'), ('-97.74', 4, '-97.74'), ('Texas 20 MW', 0, 'Probe Solar 120'), ('e.g. 20', 1, '20'), ('Austin, Texas', 2, 'Austin, Texas')]; lat_ok = False; lng_ok = False
         for hint, idx, val in FIELDS:
-            if idx >= 3: tap2(282,1202) if idx == 3 else tap2(797,1202); type_text(val); time.sleep(1); continue
+            if idx >= 3: _i = next((i for i, f in enumerate(edit_texts()) if (f['x'] < 540) == (idx == 3)), None); swipe_up() if _i is None else None; _i = next((i for i, f in enumerate(edit_texts()) if (f['x'] < 540) == (idx == 3)), None) if _i is None else _i; _r = fill_edit(_i, val) if _i is not None else False; _got = next((f['text'] for f in edit_texts() if (f['x'] < 540) == (idx == 3)), ''); _m = (_got == val); lat_ok = _m if idx == 3 else lat_ok; lng_ok = _m if idx == 4 else lng_ok; print(f'LAT/LNG idx={idx} side={_i} fill={_r} readback={_got!r} expected={val!r} match={_m}', flush=True); continue
             if not fill_edit_by_hint(hint, val, double_tap=True):
                 fill_edit(idx, val, double_tap=True)
-        dismiss_kb(); edit_texts(); shot('04b2-form-filled')
-        dismiss_kb(); tap_text(['Create project'], 10); time.sleep(5); shot('04c-after-create')
+        dismiss_kb(); _fs = edit_texts(); lat_ok = lat_ok or (next((f['text'] for f in _fs if f['x'] < 540), '') == '30.27'); lng_ok = lng_ok or (next((f['text'] for f in _fs if f['x'] > 540), '') == '-97.74'); print(f'FORM-FILLED lat_ok={lat_ok} lng_ok={lng_ok}', flush=True); shot('04b2-form-filled')
+        dismiss_kb(); tap_text(['Create project'], 10) if (lat_ok and lng_ok) else print('LAT/LNG readback not both ok, skipping Create', flush=True); time.sleep(5); shot('04c-after-create')
     else:
         print('New project form did not open; skipping form fill (do not type into the wrong screen)', flush=True)
         shot('04c-after-create')
@@ -342,14 +342,14 @@ try:
     usage_ok = ('Usage' in t05) or ('AI questions' in t05) or ('Projects' in t05)
     verdict('05-pricing', 'PASS' if (plan_ok and tier_ok and usage_ok and not is_login_page(t05)) else 'FAIL', f"OCR 05: '{ev_head('05-pricing')}'; 注：应用内不显示 $12.99/$99.99（页脚写明改套餐请用网站 Pricing 页）")
     ensure_logged_in('06')
-    tap_text(['Settings'], 12); time.sleep(2); shot('06a-settings')
-    legal_tap = tap_text(['Privacy', 'Terms', 'Privacy Policy', 'Terms of Service', 'Legal', 'Library', 'Energy library', 'Data & privacy'], 12)
+    tap_text(['Settings'], 12); time.sleep(2); shot('06a-settings'); run('adb', 'shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', 'https://energy-iq.app', timeout=30); time.sleep(4); shot('06-chrome-welcome'); tap_text(['Use without an account', 'No thanks', 'Skip', 'Got it', 'Continue', 'Not now'], 10); time.sleep(2); tap_text(['No thanks', 'Skip', 'Got it', 'Continue', 'Use without an account'], 10); time.sleep(2); shot('06-chrome-after'); launch(); time.sleep(2)
+    ensure_logged_in('06b'); tap_text(['Settings'], 12); time.sleep(2); legal_tap = tap_text(['Privacy', 'Terms', 'Privacy Policy', 'Terms of Service', 'Legal', 'Library', 'Energy library', 'Data & privacy'], 12)
     time.sleep(3); shot('06b-privacy-terms')
     t06a = ocr_text('06a-settings'); t06b = ocr_text('06b-privacy-terms')
     low6a = t06a.lower(); low6b = t06b.lower()
     settings_ok = ('settings' in low6a) or ('your account' in low6a)
-    legal_ok = ('privacy' in low6b) or ('terms' in low6b) or ('privacy' in low6a) or ('terms' in low6a)
-    verdict('06-settings-legal', 'INFO', f"OCR 06a: '{ev_head('06a-settings')}'; OCR 06b: '{ev_head('06b-privacy-terms')}'; legal_tap={legal_tap!r}")
+    legal_ok = ('privacy' in low6b) or ('terms' in low6b) or ('privacy' in low6a) or ('terms' in low6a); policy_ok = (legal_tap is not None) and ('your account' not in low6b) and (('privacy policy' in low6b) or ('terms of service' in low6b) or ((('privacy' in low6b) or ('terms' in low6b)) and len(t06b.strip()) > 300))
+    verdict('06-settings-legal', 'PASS' if policy_ok else ('INFO' if legal_tap is None else 'FAIL'), f"OCR 06a: '{ev_head('06a-settings')}'; OCR 06b: '{ev_head('06b-privacy-terms')}'; legal_tap={legal_tap!r}; chrome_welcome_dismissed_first=True")
     run('adb', 'shell', 'am', 'force-stop', PKG, timeout=20); time.sleep(2); launch(); time.sleep(6); shot('07b-kill-relaunch')
     t07 = ocr_text('07b-kill-relaunch')
     verdict('07-session-restore', 'PASS' if is_login_page(t07) else 'FAIL', f"OCR 07b: '{ev_head('07b-kill-relaunch')}'; 按设计判：main.dart initialRoute '/login' 固定，冷启动恒进登录页；另记 token 读写存储不一致（ApiService.init 读 SharedPreferences，register/login 写 FlutterSecureStorage）为产品缺陷候选")
