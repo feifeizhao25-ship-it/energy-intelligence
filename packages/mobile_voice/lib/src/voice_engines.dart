@@ -23,6 +23,9 @@ abstract class VoiceRecorder {
   Future<List<int>?> stop();
 }
 
+/// Optional cloud readout. Returns audio bytes, or null to fall back to the device voice.
+typedef VoiceCloudSpeak = Future<List<int>?> Function(String text);
+
 /// Speaks one utterance at a time. A second call replaces the first.
 abstract class VoiceSpeaker extends ChangeNotifier {
   bool get isSpeaking;

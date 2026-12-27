@@ -229,6 +229,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         voice: widget.voice,
         playLabel: '朗读',
         stopLabel: '停止朗读',
+        cloudSpeak: widget.voice == null ? ApiService.synthesizeVoice : null,
       ),
     );
   }
@@ -540,7 +541,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
             }
             return text;
           },
-          fallbackFailedMessage: '语音转写失败。请重试，或改用键盘输入。',
+          fallbackFailedMessage: '语音转写失败。请确认已登录，并稍后重试，或改用键盘输入。',
         ),
         IconButton.filled(
           key: const Key('aiSend'),

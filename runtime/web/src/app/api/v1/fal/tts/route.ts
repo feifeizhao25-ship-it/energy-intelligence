@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-/** 国内版朗读走浏览器本机语音。这里不再返回按字符变化的正弦音。 */
+/** 国内版朗读走 /api/v1/voice/tts 与浏览器本机语音。这里不再返回按字符变化的正弦音。 */
 export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => ({}));
     const text = String(body?.text || '').trim();

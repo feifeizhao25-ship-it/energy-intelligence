@@ -522,6 +522,19 @@ class ApiService {
     return _parse(resp);
   }
 
+  /// 云端中文朗读。未配置或失败时返回空，由客户端改用本机语音。
+  static Future<List<int>?> synthesizeVoice(String text) async {
+    try {
+      final result = await _post('/api/v1/voice/tts', body: {'text': text});
+      if (result['success'] != true) return null;
+      final raw = '${result['audio_base64'] ?? ''}';
+      if (raw.isEmpty) return null;
+      return base64Decode(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Asks the assistant. [style] is "plain" (everyday words) or "pro" (technical). Throws [ApiException] on failure
   /// so the screen can tell "quota used up" (429) from "service down".
   static Future<Map<String, dynamic>> askAssistant(String message, String style) async {

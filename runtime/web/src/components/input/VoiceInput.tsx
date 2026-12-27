@@ -8,22 +8,32 @@ import { attachLocalFirstRecognition, type LocalFirstSession, type SpeechRecogni
 
 interface VoiceInputProps {
   onTranscript: (text: string) => void;
-  /** fab: guided flows. toolbar: icon inside an existing composer. */
   appearance?: 'fab' | 'toolbar';
   disabled?: boolean;
   className?: string;
 }
 
+async function uploadRecording(blob: Blob): Promise<string> {
+  const form = new FormData();
+  form.set('file', blob, blob.type.includes('wav') ? 'speech.wav' : 'speech.webm');
+  const response = await fetch('/api/v1/voice/asr', { method: 'POST', body: form });
+  const body = await response.json().catch(() => ({}));
+  const text = String(body?.text || '').trim();
+  if (text) return text;
+  throw new Error(String(body?.message || '语音转写失败。请重试，或改用键盘输入。'));
+}
+
 /**
- * Browser speech recognition for Chinese chat composers.
- * Prefers on-device recognition when the browser exposes `processLocally`,
- * and retries once in the cloud when that mode cannot run (including
- * `language-not-supported` for zh-CN). No app speech key is stored or sent.
+ * 浏览器中文语音输入。优先 Web Speech API（zh-CN）；
+ * 不支持或识别失败时改为录音，上传国内后端转写。
  */
 export function VoiceInput({ onTranscript, appearance = 'fab', disabled = false, className }: VoiceInputProps) {
   const [isListening, setIsListening] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const recognitionRef = useRef<LocalFirstSession | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
   const onTranscriptRef = useRef(onTranscript);
   onTranscriptRef.current = onTranscript;
 
@@ -50,6 +60,9 @@ export function VoiceInput({ onTranscript, appearance = 'fab', disabled = false,
         const message = micFailureMessage(code);
         if (message) setError(message);
         setIsListening(false);
+        if (code === 'network' || code === 'language-not-supported' || code === 'service-not-allowed') {
+          void startRecording();
+        }
       },
       onIdle: () => setIsListening(false),
     });
@@ -59,10 +72,54 @@ export function VoiceInput({ onTranscript, appearance = 'fab', disabled = false,
     };
   }, []);
 
+  async function startRecording() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError('当前浏览器不能录音，请改用键盘输入');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      chunksRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) chunksRef.current.push(event.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        setIsRecording(false);
+        void uploadRecording(blob)
+          .then((text) => {
+            onTranscriptRef.current(text);
+            setError(null);
+          })
+          .catch((err: unknown) => {
+            setError(err instanceof Error ? err.message : '语音转写失败。请重试，或改用键盘输入。');
+          });
+      };
+      recorderRef.current = recorder;
+      recorder.start();
+      setIsRecording(true);
+      setError('正在录音，再点一次结束并转成文字。最长 30 秒。');
+      window.setTimeout(() => {
+        if (recorderRef.current === recorder && recorder.state === 'recording') recorder.stop();
+      }, 30000);
+    } catch {
+      setError('需要麦克风权限才能把您说的话填进输入框');
+    }
+  }
+
   const toggleListening = () => {
-    if (disabled || error === MIC_UNSUPPORTED) return;
+    if (disabled) return;
+    if (isRecording) {
+      recorderRef.current?.stop();
+      return;
+    }
     const recognition = recognitionRef.current;
-    if (!recognition) return;
+    if (!recognition) {
+      void startRecording();
+      return;
+    }
     if (isListening) {
       recognition.stop();
       setIsListening(false);
@@ -72,16 +129,14 @@ export function VoiceInput({ onTranscript, appearance = 'fab', disabled = false,
     try {
       setIsListening(recognition.start());
     } catch {
-      setError('无法开始语音输入，请改用键盘输入');
-      setIsListening(false);
+      void startRecording();
     }
   };
 
   const view = micView(error);
-  // 浏览器不支持语音识别：不显示话筒（音3），避免点了没反应
   if (view.hidden) return null;
-  const label = error ? error : isListening ? '停止语音' : '语音输入';
-  const blocked = disabled;
+  const active = isListening || isRecording;
+  const label = error ? error : active ? '停止语音' : '语音输入';
   const hint = view.visibleHint && (
     <span role="status" data-testid="voice-mic-hint" className="text-xs text-amber-500 max-w-[14rem] leading-tight">
       {view.visibleHint}
@@ -95,15 +150,15 @@ export function VoiceInput({ onTranscript, appearance = 'fab', disabled = false,
         type="button"
         data-testid="voice-mic"
         onClick={toggleListening}
-        disabled={blocked}
+        disabled={disabled}
         aria-label={label}
         title={label}
         className={cn(
           'p-2 rounded-lg transition-colors disabled:opacity-40',
-          isListening ? 'text-red-400' : (className ?? 'text-text-secondary hover:bg-background-dark hover:text-primary'),
+          active ? 'text-red-400' : (className ?? 'text-text-secondary hover:bg-background-dark hover:text-primary'),
         )}
       >
-        {isListening ? <Square className="w-4 h-4" aria-hidden /> : <Mic className="w-5 h-5" aria-hidden />}
+        {active ? <Square className="w-4 h-4" aria-hidden /> : <Mic className="w-5 h-5" aria-hidden />}
       </button>
       {hint}
       </span>
@@ -116,20 +171,20 @@ export function VoiceInput({ onTranscript, appearance = 'fab', disabled = false,
         type="button"
         data-testid="voice-mic"
         onClick={toggleListening}
-        disabled={blocked}
+        disabled={disabled}
         aria-label={label}
         title={label}
         className={cn(
           'p-3 rounded-full transition-all duration-300 disabled:opacity-40',
-          isListening ? 'bg-red-500 text-white shadow-lg shadow-red-500/30' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100',
+          active ? 'bg-red-500 text-white shadow-lg shadow-red-500/30' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100',
           className,
         )}
       >
-        {isListening ? <Square className="w-5 h-5" aria-hidden /> : <Mic className="w-5 h-5" aria-hidden />}
+        {active ? <Square className="w-5 h-5" aria-hidden /> : <Mic className="w-5 h-5" aria-hidden />}
       </button>
-      {isListening && (
+      {active && (
         <span className="absolute -top-8 left-1/2 -translate-x-1/2 text-xs font-bold text-indigo-600 whitespace-nowrap bg-white px-2 py-1 rounded shadow-sm border border-indigo-100">
-          正在听
+          {isRecording ? '正在录音' : '正在听'}
         </span>
       )}
       {hint && <div className="absolute top-full mt-1 left-1/2 -translate-x-1/2 whitespace-nowrap">{hint}</div>}

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'platform_voice.dart';
@@ -32,6 +34,7 @@ class VoiceMicButton extends StatefulWidget {
     this.recordingHint = '正在录音，再点一次结束并转成文字。',
     this.transcribingHint = '正在转写语音…',
     this.fallbackFailedMessage = '语音转写失败。请重试，或改用键盘输入。',
+    this.maxRecord = const Duration(seconds: 30),
   });
 
   final TextEditingController controller;
@@ -48,6 +51,7 @@ class VoiceMicButton extends StatefulWidget {
   final String recordingHint;
   final String transcribingHint;
   final String fallbackFailedMessage;
+  final Duration maxRecord;
 
   @override
   State<VoiceMicButton> createState() => _VoiceMicButtonState();
@@ -58,8 +62,10 @@ class _VoiceMicButtonState extends State<VoiceMicButton> {
   var _recording = false;
   var _busy = false;
   var _started = false;
+  var _heard = false;
   var _base = '';
   VoiceIo? _io;
+  Timer? _recordLimit;
 
   VoiceIo get _voice {
     if (widget.voice != null) return widget.voice!;
@@ -75,6 +81,7 @@ class _VoiceMicButtonState extends State<VoiceMicButton> {
 
   @override
   void dispose() {
+    _recordLimit?.cancel();
     if (_started) {
       _voice.dictation.stop();
     }
@@ -107,27 +114,42 @@ class _VoiceMicButtonState extends State<VoiceMicButton> {
     await voice.speaker.stop();
     _base = widget.controller.text;
     _started = true;
+    _heard = false;
     setState(() => _listening = true);
     var failedCode = 'unavailable';
-    final ok = await voice.dictation.start(
-      localeId: widget.locale.recognitionId,
-      onText: (words) {
-        if (!mounted) return;
-        final next = composeDictation(_base, words);
-        widget.controller.value = TextEditingValue(
-          text: next,
-          selection: TextSelection.collapsed(offset: next.length),
-        );
-      },
-      onDone: () {
-        if (mounted) setState(() => _listening = false);
-      },
-      onError: (code) {
-        failedCode = code;
-        if (!mounted) return;
-        setState(() => _listening = false);
-      },
-    );
+    var ok = false;
+    try {
+      ok = await voice.dictation
+          .start(
+            localeId: widget.locale.recognitionId,
+            onText: (words) {
+              if (!mounted) return;
+              _heard = true;
+              final next = composeDictation(_base, words);
+              widget.controller.value = TextEditingValue(
+                text: next,
+                selection: TextSelection.collapsed(offset: next.length),
+              );
+            },
+            onDone: () {
+              if (mounted) setState(() => _listening = false);
+            },
+            onError: (code) {
+              failedCode = code;
+              if (!mounted) return;
+              setState(() => _listening = false);
+              if (code != 'denied' && !_heard) {
+                _startFallback();
+              }
+            },
+          )
+          .timeout(const Duration(milliseconds: 2800), onTimeout: () async {
+            await voice.dictation.stop();
+            return false;
+          });
+    } catch (_) {
+      ok = false;
+    }
     if (ok) return;
     if (mounted) setState(() => _listening = false);
     if (failedCode == 'denied') {
@@ -153,6 +175,10 @@ class _VoiceMicButtonState extends State<VoiceMicButton> {
     if (!mounted) return true;
     setState(() => _recording = true);
     _show(widget.recordingHint);
+    _recordLimit?.cancel();
+    _recordLimit = Timer(widget.maxRecord, () {
+      if (mounted && _recording) _finishRecording();
+    });
     return true;
   }
 
@@ -163,6 +189,7 @@ class _VoiceMicButtonState extends State<VoiceMicButton> {
       setState(() => _recording = false);
       return;
     }
+    _recordLimit?.cancel();
     setState(() {
       _recording = false;
       _busy = true;
@@ -185,8 +212,10 @@ class _VoiceMicButtonState extends State<VoiceMicButton> {
         text: next,
         selection: TextSelection.collapsed(offset: next.length),
       );
-    } catch (_) {
-      if (mounted) _show(widget.fallbackFailedMessage, retry: _toggle);
+    } catch (error) {
+      final detail = error.toString().replaceFirst('Bad state: ', '').trim();
+      final message = RegExp(r'[\u4e00-\u9fff]').hasMatch(detail) ? detail : widget.fallbackFailedMessage;
+      if (mounted) _show(message, retry: _toggle);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -217,6 +246,7 @@ class SpeakAloudButton extends StatefulWidget {
     required this.playLabel,
     required this.stopLabel,
     this.voice,
+    this.cloudSpeak,
   });
 
   final String utteranceId;
@@ -225,6 +255,7 @@ class SpeakAloudButton extends StatefulWidget {
   final String playLabel;
   final String stopLabel;
   final VoiceIo? voice;
+  final VoiceCloudSpeak? cloudSpeak;
 
   @override
   State<SpeakAloudButton> createState() => _SpeakAloudButtonState();
@@ -262,7 +293,7 @@ class _SpeakAloudButtonState extends State<SpeakAloudButton> {
   }
 
   Future<void> _toggle() async {
-    final text = widget.text.trim();
+    final text = speakableText(widget.text);
     if (text.isEmpty) return;
     if (widget.voice == null) linkPlatformVoice();
     final voice = widget.voice ?? (_io ??= VoiceIo.platform);
@@ -275,7 +306,11 @@ class _SpeakAloudButtonState extends State<SpeakAloudButton> {
       return;
     }
     await voice.dictation.stop();
-    await voice.speaker.speak(widget.utteranceId, text, language: widget.locale.ttsLanguage);
+    final speaker = voice.speaker;
+    if (speaker is PlatformVoiceSpeaker) {
+      speaker.cloudSpeak = widget.cloudSpeak;
+    }
+    await speaker.speak(widget.utteranceId, text, language: widget.locale.ttsLanguage);
   }
 
   @override
@@ -286,7 +321,34 @@ class _SpeakAloudButtonState extends State<SpeakAloudButton> {
       tooltip: label,
       visualDensity: VisualDensity.compact,
       onPressed: widget.text.trim().isEmpty ? null : _toggle,
-      icon: Icon(playing ? Icons.stop_rounded : Icons.volume_up_rounded, size: 20),
+      icon: playing
+          ? const _PlayingSpeakerIcon()
+          : const Icon(Icons.volume_up_rounded, size: 20),
+    );
+  }
+}
+
+class _PlayingSpeakerIcon extends StatefulWidget {
+  const _PlayingSpeakerIcon();
+
+  @override
+  State<_PlayingSpeakerIcon> createState() => _PlayingSpeakerIconState();
+}
+
+class _PlayingSpeakerIconState extends State<_PlayingSpeakerIcon> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0.35, end: 1).animate(_pulse),
+      child: const Icon(Icons.volume_up_rounded, size: 20),
     );
   }
 }

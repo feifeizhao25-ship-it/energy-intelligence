@@ -70,6 +70,7 @@ export default function Sidebar() {
             label: '智库教育',
             items: [
                 { name: '专家文献', href: '/papers', icon: 'menu_book', tier: 'L2' },
+                { name: '政策文献库', href: '/library', icon: 'menu_book', tier: 'L2' },
                 { name: '文献图谱', href: '/papers/graph', icon: 'menu_book', tier: 'L2' },
                 { name: '问答社区', href: '/community', icon: 'forum', tier: 'L2' },
                 { name: '避坑指南', href: '/education/pitfalls', icon: 'error', tier: 'L2' },
