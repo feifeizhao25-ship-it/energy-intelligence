@@ -40,7 +40,7 @@ export default function P2PreviewPage() {
                     columns={[{ key: 'name', label: '名称' }, { key: 'state', label: '状态' }]}
                     rows={rows}
                 />
-                <MediaFrame alt="示例电站屋顶" src="/icons/icon-192x192.png" generated />
+                <MediaFrame alt="示例电站屋顶" src="/images/energy_preview_rooftop.jpg" generated />
                 <EmptyState title="这里还没有项目" />
             </div>
         </PageShell>

@@ -241,10 +241,9 @@ class _ResourceScreenState extends State<ResourceScreen> {
             ),
             const SizedBox(height: 16),
             const EnBanner(
-              asset: 'assets/images/energy_map_card.jpg',
+              asset: 'assets/images/energy_site_assessment.jpg',
               caption: '能源地图与选址洞察',
               chips: [(Icons.map_outlined, '省级样本'), (Icons.insights_outlined, '辅助初评')],
-              height: 156,
             ),
             const SizedBox(height: 16),
             _mapCard(context, status),

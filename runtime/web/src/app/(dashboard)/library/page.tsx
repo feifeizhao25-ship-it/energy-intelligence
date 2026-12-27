@@ -42,7 +42,7 @@ export default function CnLibraryPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 pb-16 text-slate-800">
       <HeroBanner
-        src="/images/energy_library_cover.jpg"
+        src="/images/energy_library_archive.jpg"
         alt="政策与研究文献库专题封面"
         caption="政策与研究文献库"
       />
@@ -67,6 +67,7 @@ export default function CnLibraryPage() {
         <EmptyState
           title="没有符合条件的已审核资料。"
           detail="资料通过人工核对原文后才会出现在这里。待审核条目不会公开。下一步可以先去做一次测算，或打开资源地图。"
+          imageSrc="/images/energy_empty_state.jpg"
           actionHref="/calculator/solar"
           actionLabel="去做光伏测算"
         />

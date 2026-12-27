@@ -97,6 +97,7 @@ class _PolicyAlertsScreenState extends State<PolicyAlertsScreen> {
           if (!_loading && changes.isEmpty)
             EnEmptyState(
               key: const Key('policyAlertEmpty'),
+              asset: 'assets/images/energy_empty_policy_alerts.jpg',
               title: '暂无新增政策变更',
               message: empty,
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/project.dart';
 import '../../services/api_service.dart';
+import '../../services/project_cover.dart';
 import '../../widgets/photo_widgets.dart';
 import '../../widgets/project_card.dart';
 import 'create_project_screen.dart';
@@ -23,9 +24,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   @override
   void initState() {
     super.initState();
-    _projectsFuture = (widget.loader ?? ApiService.getProjects)().then(
-      (maps) => maps.map((m) => Project.fromJson(m)).toList(),
-    );
+    _projectsFuture = _loadProjects();
   }
 
   Future<void> _create() async {
@@ -34,11 +33,17 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     );
     if (created != null && mounted) {
       setState(() {
-        _projectsFuture = (widget.loader ?? ApiService.getProjects)().then(
-          (maps) => maps.map((m) => Project.fromJson(m)).toList(),
-        );
+        _projectsFuture = _loadProjects();
       });
     }
+  }
+
+
+  Future<List<Project>> _loadProjects() async {
+    final maps = await (widget.loader ?? ApiService.getProjects)();
+    final projects = maps.map((m) => Project.fromJson(m)).toList();
+    await assignProjectCovers(projects);
+    return projects;
   }
 
   @override
@@ -71,9 +76,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   Text('项目数据暂时不可用'),
                   TextButton(
                     onPressed: () => setState(() {
-                      _projectsFuture = (widget.loader ?? ApiService.getProjects)().then(
-                        (maps) => maps.map((m) => Project.fromJson(m)).toList(),
-                      );
+                      _projectsFuture = _loadProjects();
                     }),
                     child: Text('重试'),
                   ),
@@ -129,26 +132,23 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     ? (projects.isEmpty
                           ? Center(
                               key: Key('projectsEmpty'),
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 32),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    EnEmptyState(
-                                      title: '还没有项目',
-                                      message: '点击下方“新建项目”创建第一个项目；右下角的按钮可直接做资源评估。',
-                                      actionLabel: '新建项目',
-                                      actionKey: const Key('createProjectEmptyCta'),
-                                      onAction: _create,
-                                    ),
-                                  ],
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                                child: EnEmptyState(
+                                  asset: 'assets/images/energy_empty_projects_list.jpg',
+                                  title: '还没有项目',
+                                  message: '点击下方“新建项目”创建第一个项目；右下角的按钮可直接做资源评估。',
+                                  actionLabel: '新建项目',
+                                  actionKey: const Key('createProjectEmptyCta'),
+                                  onAction: _create,
                                 ),
                               ),
                             )
                           : const Center(
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 32),
+                              child: SingleChildScrollView(
+                                padding: EdgeInsets.symmetric(horizontal: 32, vertical: 16),
                                 child: EnEmptyState(
+                                  asset: 'assets/images/energy_empty_projects_search.jpg',
                                   title: '没有找到匹配的项目',
                                   message: '换一个关键词，或把筛选改回“全部”再看看。',
                                 ),

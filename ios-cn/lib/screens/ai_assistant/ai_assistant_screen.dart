@@ -169,10 +169,9 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           const EnBanner(
-            asset: 'assets/images/energy_hero_banner.jpg',
+            asset: 'assets/images/energy_ai_assistant.jpg',
             caption: '新能源智库AI助手',
             chips: [(Icons.wb_sunny_outlined, '光伏风电'), (Icons.trending_up, '收益测算'), (Icons.battery_charging_full_outlined, '储能')],
-            height: 150,
           ),
           const SizedBox(height: 14),
           Text('有什么我可以帮助的吗？', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant, height: 1.4)),

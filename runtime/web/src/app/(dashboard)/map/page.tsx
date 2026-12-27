@@ -15,7 +15,7 @@ export default function Page() {
     return <div className="flex min-w-0 flex-col gap-4">
         <div className="order-2 md:order-1">
             <HeroBanner
-                src="/images/energy_map_card.jpg"
+                src="/images/energy_site_assessment.jpg"
                 alt="能源地图与数据洞察"
                 caption="省级离线辐照与风速样本"
             />

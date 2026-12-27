@@ -12,7 +12,7 @@ from typing import Any
 import httpx
 
 from app.services.speech_audio import text_from_wav
-from app.services.voice_guard import MAX_AUDIO_BYTES, audio_limit_error
+from app.services.voice_guard import MAX_AUDIO_BYTES, audio_limit_error, is_silent_wav
 
 ALLOWED_TYPES = {
     "audio/wav",
@@ -384,6 +384,14 @@ async def transcribe_audio(
             "message": "录音过长，请缩短后再试，或改用键盘输入。",
             "retry": True,
         }
+    if is_silent_wav(blob):
+        return {
+            "success": False,
+            "text": "",
+            "engine": "unavailable",
+            "message": "未检测到有效语音，请重试",
+            "retry": True,
+        }
     chain = asr_fallback_chain(settings)
     if not chain:
         return {
@@ -415,8 +423,17 @@ async def transcribe_audio(
         except Exception:
             continue
         if not text:
-            heard_empty = True
             last_engine = engine
+            # MiniMax 已正常返回但没有识别出文字，按静音/无效语音处理，不再降级 GLM。
+            if provider == "minimax":
+                return {
+                    "success": False,
+                    "text": "",
+                    "engine": engine,
+                    "message": "未检测到有效语音，请重试",
+                    "retry": True,
+                }
+            heard_empty = True
             continue
         result = {"success": True, "text": text, "engine": engine}
         if duration is not None:
@@ -435,7 +452,7 @@ async def transcribe_audio(
             "success": False,
             "text": "",
             "engine": last_engine,
-            "message": "没有听清这段话。请靠近麦克风重试，或改用键盘输入。",
+            "message": "未检测到有效语音，请重试",
             "retry": True,
         }
     return {

@@ -160,7 +160,6 @@ class _ReportSourcesScreenState extends State<ReportSourcesScreen> {
               asset: 'assets/images/en_sources_desk.webp',
               caption: widget.projectName,
               chips: const [(Icons.fact_check_outlined, '报告只引用你登记的来源')],
-              height: 150,
             ),
             const SizedBox(height: 12),
             Container(

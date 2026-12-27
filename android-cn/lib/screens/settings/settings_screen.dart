@@ -161,10 +161,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: EnBanner(
-                asset: 'assets/images/energy_hero_banner.jpg',
+                asset: 'assets/images/energy_account_settings.jpg',
                 caption: '我的账号',
                 chips: [(Icons.workspace_premium_outlined, '套餐'), (Icons.lock_outline, '数据与隐私')],
-                height: 130,
               ),
             ),
             Padding(

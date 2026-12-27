@@ -20,7 +20,6 @@ class OperationsScreen extends StatelessWidget {
             asset: 'assets/images/en_ops_hero.webp',
             caption: '让电站持续高效发电',
             chips: [(Icons.favorite, '健康'), (Icons.warning_amber_rounded, '故障'), (Icons.clean_hands, '清洗')],
-            height: 168,
           ),
           const SizedBox(height: 16),
           EnPhotoCard(

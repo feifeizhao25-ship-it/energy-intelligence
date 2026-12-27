@@ -83,7 +83,7 @@ export function HomeAside() {
                     <p className="text-sm tabular-nums">今日已审核更新 {policy.todayCount} 条</p>
                 ) : null}
                 {policy.phase === 'empty' ? (
-                    <EmptyState title={policyLibraryEmptyCopy().title} detail={policyLibraryEmptyCopy().detail} />
+                    <EmptyState title={policyLibraryEmptyCopy().title} detail={policyLibraryEmptyCopy().detail} imageSrc="/images/energy_empty_today_policy.jpg" />
                 ) : null}
                 <ul className="space-y-2">
                     {policy.items.map((item) => (

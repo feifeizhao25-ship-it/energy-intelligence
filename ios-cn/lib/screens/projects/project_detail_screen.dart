@@ -5,6 +5,7 @@ import '../resource/solar_resource_screen.dart';
 import '../finance/solar_finance_screen.dart';
 import '../operations/health_screen.dart';
 import '../../widgets/country_picker.dart';
+import '../../services/project_cover.dart';
 import 'report_sources_screen.dart';
 
 class ProjectDetailScreen extends StatelessWidget {
@@ -14,6 +15,7 @@ class ProjectDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cover = projectCoverAsset(project);
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -23,20 +25,15 @@ class ProjectDetailScreen extends StatelessWidget {
               background: Container(
                 decoration: BoxDecoration(
                   gradient: _getProjectGradient(),
-                  image: DecorationImage(
-                    image: AssetImage(
-                      project.projectType == 'solar_pv'
-                          ? 'assets/images/en_res_solar.webp'
-                          : project.projectType == 'wind'
-                              ? 'assets/images/en_res_wind.webp'
-                              : project.projectType == 'storage'
-                                  ? 'assets/images/en_res_storage.webp'
-                                  : 'assets/images/en_res_compare.webp',
-                    ),
-                    fit: BoxFit.cover,
-                    opacity: 0.65,
-                    colorFilter: const ColorFilter.mode(Color(0x59000000), BlendMode.darken),
-                  ),
+                  image: cover == null
+                      ? null
+                      : DecorationImage(
+                          image: AssetImage(cover),
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          opacity: 0.65,
+                          colorFilter: const ColorFilter.mode(Color(0x59000000), BlendMode.darken),
+                        ),
                 ),
                 child: Padding(
                   padding: EdgeInsets.all(20),

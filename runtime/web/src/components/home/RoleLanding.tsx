@@ -78,16 +78,16 @@ function RoleLandingBody({
         >
             <div className="space-y-4" data-testid="role-landing">
                 <HeroBanner
-                    src="/images/energy_hero_banner.jpg"
+                    src="/images/energy_role_home.jpg"
                     alt="新能源智库首页主视觉"
                     caption="按角色查看已收录的事实、数据和可复核的计算方法。"
                 />
                 <a href="/map" className="block overflow-hidden rounded-2xl border border-[var(--line)]">
-                    <Image src="/images/energy_map_card.jpg" alt="能源地图入口" width={800} height={600} className="h-36 w-full object-cover" />
+                    <Image src="/images/energy_role_map_insights.jpg" alt="能源地图入口" width={800} height={600} className="aspect-[4/3] w-full object-cover object-center" />
                     <div className="px-4 py-3 text-sm font-semibold">能源地图与数据洞察</div>
                 </a>
                 <a href="/library" className="block overflow-hidden rounded-2xl border border-[var(--line)]">
-                    <Image src="/images/energy_library_cover.jpg" alt="研究资料库封面" width={1280} height={720} className="h-36 w-full object-cover" />
+                    <Image src="/images/energy_role_library.jpg" alt="研究资料库封面" width={800} height={600} className="aspect-[4/3] w-full object-cover object-center" />
                     <div className="px-4 py-3 text-sm font-semibold">政策与研究文献库</div>
                 </a>
                 <p className="text-xs text-[var(--ink-soft)]">

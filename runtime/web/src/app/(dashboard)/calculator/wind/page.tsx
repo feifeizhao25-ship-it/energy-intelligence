@@ -13,6 +13,7 @@ import { applyWindPick } from '@/lib/map/wind-place';
 import { windRequestBody } from '@/lib/calculator/wind-request';
 import { formulaHtml } from '@/lib/ai/formula-html';
 import 'katex/dist/katex.min.css';
+import { HeroBanner } from '@/components/ui/HeroBanner';
 
 export default function WindCalculatorPage() {
     const router = useRouter();
@@ -82,6 +83,9 @@ export default function WindCalculatorPage() {
 
     return (
         <div className="min-h-screen bg-slate-950 text-slate-200 pb-20">
+            <div className="mx-auto mt-4 max-w-5xl px-4">
+                <HeroBanner src="/images/energy_finance_wind.jpg" alt="风电项目财务计算示意图" caption="风电场财务计算" />
+            </div>
             <p role="status" data-testid="wind-unverified" className="mx-auto mt-4 max-w-5xl rounded-2xl border border-amber-400/40 bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-100">
                 未核验：本页风速不是测风塔实测，也没有接入厂商功率曲线。测算使用人民币，不套用美国投资税收抵免，也不给出投资结论。
             </p>
