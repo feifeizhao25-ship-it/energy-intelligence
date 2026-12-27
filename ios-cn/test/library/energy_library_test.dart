@@ -68,7 +68,10 @@ void main() {
       expect(find.byKey(const Key('library-empty-search')), findsOneWidget);
       await tester.enterText(find.byKey(const Key('library-search')), '');
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(Key('library-card-${all.first.id}')));
+      final card = find.byKey(Key('library-card-${all.first.id}'));
+      await tester.ensureVisible(card);
+      await tester.pumpAndSettle();
+      await tester.tap(card);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('library-detail')), findsOneWidget);
       await tester.dragUntilVisible(find.byKey(const Key('library-open-source')), find.byKey(const Key('library-detail')), const Offset(0, -300));

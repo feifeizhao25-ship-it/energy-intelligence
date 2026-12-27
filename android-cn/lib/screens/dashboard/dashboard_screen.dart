@@ -134,13 +134,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         const SizedBox(height: 20),
         const EnBanner(
-          asset: 'assets/images/en_res_compare.webp',
+          asset: 'assets/images/energy_hero_banner.jpg',
           caption: '光伏、风电、储能项目统一管理',
           chips: [
             (Icons.wb_sunny_outlined, '光伏'),
             (Icons.air, '风电'),
             (Icons.battery_charging_full, '储能'),
           ],
+          height: 176,
+        ),
+        const SizedBox(height: 12),
+        EnPhotoCard(
+          asset: 'assets/images/energy_map_card.jpg',
+          title: '能源地图',
+          subtitle: '省级资源样本与选址初评',
+          icon: Icons.map_outlined,
+          height: 148,
+          onTap: () => Navigator.of(context).pushNamed('/resource'),
+        ),
+        const SizedBox(height: 12),
+        EnPhotoCard(
+          asset: 'assets/images/energy_library_cover.jpg',
+          title: '研究资料库',
+          subtitle: '只展示已审核政策与文献',
+          icon: Icons.menu_book_outlined,
+          height: 148,
+          onTap: () => Navigator.of(context).pushNamed('/library'),
         ),
         const SizedBox(height: 16),
         EiTwoColumn(
@@ -183,11 +202,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            const _Status(
-              icon: Icons.monitor_heart_outlined,
-              title: '运行指标待接入',
-              detail: '接入经过授权的监控系统与物联网数据后，才会展示发电量、收益、碳减排、健康度和告警。',
-            ),
+            if (_projects.isEmpty)
+              EnEmptyState(
+                title: '还没有项目',
+                message: '新账号可以从测算或资源地图开始，保存后就会出现在这里。',
+                actionLabel: '去新建项目',
+                actionKey: const Key('dashboard-empty-projects-cta'),
+                onAction: () => Navigator.of(context).pushNamed('/projects'),
+              )
+            else
+              const _Status(
+                icon: Icons.monitor_heart_outlined,
+                title: '运行指标待接入',
+                detail: '接入经过授权的监控系统与物联网数据后，才会展示发电量、收益、碳减排、健康度和告警。',
+              ),
           ],
           ]),
         ),

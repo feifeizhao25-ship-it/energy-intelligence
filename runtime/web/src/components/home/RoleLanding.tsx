@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import {
     Bell,
@@ -12,6 +13,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { PageShell } from '@/components/layout/PageShell';
+import { HeroBanner } from '@/components/ui/HeroBanner';
 import { AppChrome } from '@/components/layout/AppChrome';
 import { DataTable } from '@/components/ui/DataTable';
 import { HomeAside } from '@/components/home/HomeAside';
@@ -75,6 +77,19 @@ function RoleLandingBody({
             aside={<HomeAside />}
         >
             <div className="space-y-4" data-testid="role-landing">
+                <HeroBanner
+                    src="/images/energy_hero_banner.jpg"
+                    alt="新能源智库首页主视觉"
+                    caption="按角色查看已收录的事实、数据和可复核的计算方法。"
+                />
+                <a href="/map" className="block overflow-hidden rounded-2xl border border-[var(--line)]">
+                    <Image src="/images/energy_map_card.jpg" alt="能源地图入口" width={800} height={600} className="h-36 w-full object-cover" />
+                    <div className="px-4 py-3 text-sm font-semibold">能源地图与数据洞察</div>
+                </a>
+                <a href="/library" className="block overflow-hidden rounded-2xl border border-[var(--line)]">
+                    <Image src="/images/energy_library_cover.jpg" alt="研究资料库封面" width={1280} height={720} className="h-36 w-full object-cover" />
+                    <div className="px-4 py-3 text-sm font-semibold">政策与研究文献库</div>
+                </a>
                 <p className="text-xs text-[var(--ink-soft)]">
                     {current
                         ? `默认导出：${EXPORT_LABEL[current.export] || '文档'}${current.forbidden_modules?.length ? '。项目开发不展示排序模块。' : ''}`

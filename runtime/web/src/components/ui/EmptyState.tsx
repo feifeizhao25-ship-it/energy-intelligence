@@ -1,5 +1,8 @@
 'use client';
 
+import Image from 'next/image';
+import Link from 'next/link';
+
 const PREFERENCE_KEY = 'nengjian-detail-open';
 
 export function emptyNextStep(hasData: boolean): string {
@@ -16,11 +19,38 @@ export function detailOpenPreference(): boolean {
     return window.localStorage.getItem(PREFERENCE_KEY) === '1';
 }
 
-export function EmptyState({ title, detail }: { title: string; detail?: string }) {
+export function EmptyState({
+    title,
+    detail,
+    imageSrc = '/images/energy_empty_state.jpg',
+    actionHref,
+    actionLabel,
+}: {
+    title: string;
+    detail?: string;
+    imageSrc?: string;
+    actionHref?: string;
+    actionLabel?: string;
+}) {
     return (
-        <div data-testid="empty-state" className="ei-empty">
-            <p className="font-semibold">{title}</p>
+        <div data-testid="empty-state" className="ei-empty text-center">
+            <Image
+                src={imageSrc}
+                alt=""
+                width={800}
+                height={600}
+                className="mx-auto mb-4 h-40 w-full max-w-md rounded-2xl object-cover"
+            />
+            <p className="font-semibold text-[var(--ink)]">{title}</p>
             <p className="mt-1 text-sm leading-6 text-[var(--ink-soft)]">{detail || emptyNextStep(false)}</p>
+            {actionHref && actionLabel ? (
+                <Link
+                    href={actionHref}
+                    className="mt-4 inline-flex rounded-xl bg-[var(--moss)] px-4 py-2 text-sm font-semibold text-white"
+                >
+                    {actionLabel}
+                </Link>
+            ) : null}
         </div>
     );
 }

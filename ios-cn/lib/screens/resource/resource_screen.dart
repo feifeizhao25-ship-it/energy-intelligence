@@ -240,6 +240,13 @@ class _ResourceScreenState extends State<ResourceScreen> {
               style: TextStyle(color: context.eiMuted, fontSize: 14, height: 1.5),
             ),
             const SizedBox(height: 16),
+            const EnBanner(
+              asset: 'assets/images/energy_map_card.jpg',
+              caption: '能源地图与选址洞察',
+              chips: [(Icons.map_outlined, '省级样本'), (Icons.insights_outlined, '辅助初评')],
+              height: 156,
+            ),
+            const SizedBox(height: 16),
             _mapCard(context, status),
             const SizedBox(height: 24),
             _buildResourceCard(

@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { HeroBanner } from '@/components/ui/HeroBanner';
 
 export default function ProjectsPage() {
   const router = useRouter();
@@ -99,6 +101,12 @@ export default function ProjectsPage() {
 
   return (
     <div className="space-y-8 pb-20">
+      <HeroBanner
+        src="/images/energy_hero_banner.jpg"
+        alt="项目资产主视觉"
+        caption="已保存的光伏、风电与储能项目"
+      />
+
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-1">
@@ -156,6 +164,15 @@ export default function ProjectsPage() {
               </div>
             ))}
           </div>
+
+          {projects.length === 0 ? (
+            <EmptyState
+              title="还没有项目"
+              detail="新账号可以从测算开始。保存后，项目会出现在这里。下一步：先做一次光伏测算。"
+              actionHref="/calculator"
+              actionLabel="创建新项目"
+            />
+          ) : null}
 
           {/* Projects Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

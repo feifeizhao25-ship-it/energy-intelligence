@@ -84,6 +84,8 @@ async def test_voice_asr_reads_embedded_text_and_requires_auth(client, auth_head
 
 @pytest.mark.asyncio
 async def test_voice_asr_without_engine_returns_chinese_retry(monkeypatch):
+    monkeypatch.setattr("app.services.voice_asr.minimax_key", lambda settings=None: "")
+    monkeypatch.setattr("app.services.voice_asr.glm_key", lambda settings=None: "")
     monkeypatch.setattr("app.services.voice_asr.dashscope_key", lambda settings=None: "")
     result = await transcribe_audio(b"RIFF fake audio", filename="speech.wav")
     assert result["success"] is False
@@ -98,6 +100,8 @@ async def test_voice_asr_uses_configured_engine(monkeypatch):
         assert blob == b"pcm-bytes"
         return "江苏光伏电价"
 
+    monkeypatch.setattr("app.services.voice_asr.minimax_key", lambda settings=None: "")
+    monkeypatch.setattr("app.services.voice_asr.glm_key", lambda settings=None: "")
     monkeypatch.setattr("app.services.voice_asr.dashscope_key", lambda settings=None: "configured")
     monkeypatch.setattr("app.services.voice_asr.transcribe_with_dashscope", fake_dashscope)
     result = await transcribe_audio(b"pcm-bytes")

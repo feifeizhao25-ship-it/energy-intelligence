@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
+import '../../widgets/photo_widgets.dart';
 
 class ResearchScreen extends StatefulWidget {
   const ResearchScreen({super.key});
@@ -71,7 +72,15 @@ class _ResearchScreenState extends State<ResearchScreen> {
             child: _isLoading
                 ? Center(child: CircularProgressIndicator())
                 : _papers.isEmpty
-                ? Center(child: Text('没有找到相关论文'))
+                ? const Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 24),
+                      child: EnEmptyState(
+                        title: '没有找到相关论文',
+                        message: '换一个关键词再检索。这里只展示已经返回的文献结果。',
+                      ),
+                    ),
+                  )
                 : ListView.builder(
                     padding: EdgeInsets.all(16),
                     itemCount: _papers.length,

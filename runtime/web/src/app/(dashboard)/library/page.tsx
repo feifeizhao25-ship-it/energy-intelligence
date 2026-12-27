@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { BubbleSpeaker } from '@/components/ai/BubbleSpeaker';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { HeroBanner } from '@/components/ui/HeroBanner';
 
 interface Entry {
   id: string;
@@ -39,6 +41,11 @@ export default function CnLibraryPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 pb-16 text-slate-800">
+      <HeroBanner
+        src="/images/energy_library_cover.jpg"
+        alt="政策与研究文献库专题封面"
+        caption="政策与研究文献库"
+      />
       <header>
         <h1 className="text-2xl font-black">政策与研究文献库</h1>
         <p className="mt-2 text-sm leading-6 text-slate-500">只展示已审核条目。每条都写明发布机构和原文链接。待审核资料不会出现在这里。</p>
@@ -56,7 +63,14 @@ export default function CnLibraryPage() {
       </div>
       {notice && <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">{notice}</p>}
       {error && <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
-      {shown.length === 0 && !error && <p className="rounded-xl border border-slate-100 bg-white px-4 py-8 text-center text-sm text-slate-500">没有符合条件的已审核资料。</p>}
+      {shown.length === 0 && !error && (
+        <EmptyState
+          title="没有符合条件的已审核资料。"
+          detail="资料通过人工核对原文后才会出现在这里。待审核条目不会公开。下一步可以先去做一次测算，或打开资源地图。"
+          actionHref="/calculator/solar"
+          actionLabel="去做光伏测算"
+        />
+      )}
       <div className="grid gap-4">
         {shown.map((entry) => (
           <article key={entry.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

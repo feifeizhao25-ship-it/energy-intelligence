@@ -1,6 +1,7 @@
 'use client';
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
     Zap,
@@ -24,6 +25,7 @@ import type { Personalization, ModuleId } from '@/lib/dashboard/personalization'
 import { DISMISSIBLE_TIPS as DISMISSIBLE, RECENT_WORK_EMPTY, projectCountFact, recentWorkDetail, recentWorkTitle } from '@/lib/dashboard/personal-summary';
 import { policyLibraryEmptyCopy } from '@/lib/policy/empty-copy';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { HeroBanner } from '@/components/ui/HeroBanner';
 
 // ---------------------------------------------------------------------------
 // 数据来源：GET /api/dashboard —— 只包含当前登录用户自己的项目、测算、电站、额度。
@@ -215,6 +217,15 @@ function DashboardContent() {
             )}
         >
             <div className="ei-module-stack">
+                <HeroBanner
+                    src="/images/energy_hero_banner.jpg"
+                    alt="光伏、海上风电与储能主视觉"
+                    caption="光伏、风电、储能项目统一管理"
+                />
+                <a href="/map" className="block overflow-hidden rounded-2xl border border-[var(--line)]">
+                    <Image src="/images/energy_map_card.jpg" alt="能源地图与数据洞察" width={800} height={600} className="h-40 w-full object-cover" />
+                    <div className="px-4 py-3 text-sm font-semibold">打开能源地图与选址洞察</div>
+                </a>
                 {status === 'signed-out' ? (
                     <div className="ei-error flex flex-col items-center p-8 text-center">
                         <div className="font-bold text-[var(--ink)] mb-1">请先登录</div>
@@ -286,7 +297,12 @@ function DashboardContent() {
                                 <Link href="/projects" className="text-xs text-green-800 font-bold flex items-center gap-0.5">全部<ChevronRight className="w-3 h-3" /></Link>
                             </div>
                             {data.recentProjects.length === 0 ? (
-                                <p className="text-xs text-[var(--text-muted)] py-2">{RECENT_WORK_EMPTY}</p>
+                                <EmptyState
+                                    title="还没有项目"
+                                    detail={RECENT_WORK_EMPTY}
+                                    actionHref="/calculator/solar"
+                                    actionLabel="去做一次测算"
+                                />
                             ) : data.recentProjects.map(p => (
                                 <Link key={p.id} href={p.href || `/projects/${p.id}`} className="flex items-center justify-between py-2 text-sm hover:bg-slate-50 -mx-2 px-2 rounded-lg">
                                     <span className="text-slate-800 font-medium">{p.name}</span>
