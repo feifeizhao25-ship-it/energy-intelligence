@@ -70,6 +70,28 @@ void main() {
     expect(find.text('内部收益率：让项目净现值刚好为零的年化折现率。'), findsOneWidget);
   });
 
+  testWidgets('long key-number labels stay complete and wrap instead of being clipped', (t) async {
+    const label = '该 20 兆瓦光伏项目在当前电价假设下的内部收益率';
+    await t.pumpWidget(_host((m, s) async => {
+          'message': '一句话结论：内部收益率约 8.5%。',
+          'structured': {
+            'headline': '内部收益率约 8.5%。',
+            'key_numbers': [
+              {'value': '8.5%', 'label': label},
+            ],
+            'basis': [],
+            'risks': ['电价假设变化会影响测算结果。'],
+            'glossary': [],
+            'limitations': [],
+          },
+        }));
+    await t.enterText(find.byKey(const Key('aiInput')), '完整标签');
+    await t.tap(find.byKey(const Key('aiSend')));
+    await t.pumpAndSettle();
+    expect(find.text(label), findsOneWidget);
+    expect(find.text('内部收益率'), findsNothing);
+  });
+
   testWidgets('several key figures keep distinct Wrap keys and the speaker stays on the answer', (t) async {
     // One shared Key('keyNumber') used to throw "Duplicate keys found" inside the
     // answer Material as soon as structured.key_numbers had two entries. The card

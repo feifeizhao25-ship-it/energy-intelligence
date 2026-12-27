@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
+import '../../services/user_facing_error.dart';
 import '../../widgets/reading_column.dart';
 import '../../widgets/signup_source_picker.dart';
 
@@ -131,7 +132,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '验证码发送失败：$e');
+      final reason = userFacingError(e, fallback: '');
+      setState(() => _error = reason.isEmpty ? '验证码发送失败，请稍后重试。' : '验证码发送失败：$reason');
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -162,7 +164,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       Navigator.of(context).pushNamedAndRemoveUntil('/dashboard', (route) => false);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '注册没有完成：$e');
+      final reason = userFacingError(e, fallback: '');
+      setState(() => _error = reason.isEmpty ? '注册没有完成，请稍后重试。' : '注册没有完成：$reason');
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

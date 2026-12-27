@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../services/api_service.dart';
 import '../../services/display_preferences.dart';
+import '../../services/export_labels.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/photo_widgets.dart';
 import '../library/energy_library.dart';
@@ -86,19 +87,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final data = await (widget.exporter ?? ApiService.exportMyData)();
       if (!mounted) return;
-      final counts = <String, int>{
-        for (final e in data.entries)
-          if (e.value is List) e.key: (e.value as List).length,
-      };
+      final counts = exportRecordCounts(data);
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('你的数据副本'),
-          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('已生成数据副本，包含下列记录数。点“复制”后可粘贴保存。'),
-            const SizedBox(height: 10),
-            for (final e in counts.entries) Text('${e.key}: ${e.value}', style: const TextStyle(fontSize: 12)),
-          ]),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('已生成数据副本，包含下列记录数。点“复制”后可粘贴保存。'),
+              const SizedBox(height: 10),
+              for (final e in counts) Text('${e.key}：${e.value} 条', style: const TextStyle(fontSize: 12)),
+            ]),
+          ),
           actions: [
             TextButton(
               key: const Key('exportCopy'),

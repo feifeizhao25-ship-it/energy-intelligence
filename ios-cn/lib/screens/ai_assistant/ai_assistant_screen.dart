@@ -411,10 +411,18 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                 key: Key('keyNumber_$i'),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(color: scheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(10)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text('${numbers[i]['value']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                  if ('${numbers[i]['label'] ?? ''}'.isNotEmpty) Text('${numbers[i]['label']}', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
-                ]),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width - 72),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text('${numbers[i]['value']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    if ('${numbers[i]['label'] ?? ''}'.isNotEmpty)
+                      Text(
+                        '${numbers[i]['label']}',
+                        softWrap: true,
+                        style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant, height: 1.35),
+                      ),
+                  ]),
+                ),
               ),
           ],
         ),

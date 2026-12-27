@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../services/user_facing_error.dart';
 
 class CalculatorScreen extends StatefulWidget {
   const CalculatorScreen({super.key});
@@ -227,7 +228,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('计算失败: $e')));
+        ).showSnackBar(SnackBar(content: Text(userFacingError(e, fallback: '计算失败，请稍后重试。'))));
       }
     }
   }

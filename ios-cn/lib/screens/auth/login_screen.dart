@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
+import '../../services/user_facing_error.dart';
 import '../../widgets/reading_column.dart';
 import '../../widgets/signup_source_picker.dart';
 
@@ -38,10 +39,13 @@ class ConfigErrorScreen extends StatelessWidget {
 }
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this.signupSourceLoader});
+  const LoginScreen({super.key, this.signupSourceLoader, this.login, this.smsLogin, this.sendSms});
 
   /// 取注册来源题选项的函数；默认在配了服务器地址时请求 /api/v1/auth/signup-source。测试可注入。
   final Future<Object?> Function()? signupSourceLoader;
+  final Future<String> Function({required String email, required String password})? login;
+  final Future<String> Function({required String phone, required String code, required bool consent, String? signupSource})? smsLogin;
+  final Future<void> Function({required String phone, required bool consent})? sendSms;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -92,14 +96,24 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     }
   }
 
+  void _showHint(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
   void _handleLogin() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    if (email.isEmpty || password.isEmpty) {
+      _showHint(loginMissingCredentialsHint);
+      return;
+    }
     setState(() => _isLoading = true);
     try {
-      await ApiService.login(email: _emailController.text, password: _passwordController.text);
+      await (widget.login ?? ApiService.login)(email: email, password: password);
       if (mounted) Navigator.of(context).pushReplacementNamed('/dashboard');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('登录失败：${e.toString()}')));
+      _showHint(userFacingError(e, fallback: '登录没有完成，请稍后重试。', loginContext: true));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -110,8 +124,12 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('请先同意接收验证码')));
       return;
     }
+    if (_phoneController.text.trim().isEmpty) {
+      _showHint('请输入手机号');
+      return;
+    }
     try {
-      await ApiService.sendSms(phone: _phoneController.text, consent: true);
+      await (widget.sendSms ?? ApiService.sendSms)(phone: _phoneController.text, consent: true);
       setState(() => _countdownSeconds = 60);
       Future.doWhile(() async {
         await Future.delayed(const Duration(seconds: 1));
@@ -121,7 +139,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       });
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('验证码发送失败：${e.toString()}')));
+      _showHint(userFacingError(e, fallback: '验证码发送失败，请稍后重试。'));
     }
   }
 
@@ -130,9 +148,13 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('请先同意接收验证码')));
       return;
     }
+    if (_phoneController.text.trim().isEmpty || _codeController.text.trim().isEmpty) {
+      _showHint(loginMissingCredentialsHint);
+      return;
+    }
     setState(() => _isLoading = true);
     try {
-      await ApiService.loginWithSms(
+      await (widget.smsLogin ?? ApiService.loginWithSms)(
         phone: _phoneController.text,
         code: _codeController.text,
         consent: true,
@@ -141,7 +163,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       if (mounted) Navigator.of(context).pushReplacementNamed('/dashboard');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('登录失败：${e.toString()}')));
+      _showHint(userFacingError(e, fallback: '登录没有完成，请稍后重试。', loginContext: true));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

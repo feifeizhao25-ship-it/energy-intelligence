@@ -58,8 +58,10 @@ void main() {
     await t.scrollUntilVisible(find.byKey(const Key('exportData')), 200, scrollable: find.byType(Scrollable).first);
     await t.tap(find.byKey(const Key('exportData')));
     await t.pumpAndSettle();
-    expect(find.text('projects: 3'), findsOneWidget);
-    expect(find.text('reports: 0'), findsOneWidget);
+    expect(find.text('项目：3 条'), findsOneWidget);
+    expect(find.text('报告：0 条'), findsOneWidget);
+    expect(find.text('projects: 3'), findsNothing);
+    expect(find.text('reports: 0'), findsNothing);
     expect(find.text('user: 1'), findsNothing);
   });
 

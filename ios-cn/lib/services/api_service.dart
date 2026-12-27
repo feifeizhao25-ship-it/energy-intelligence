@@ -10,13 +10,14 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'project_wire.dart';
 import 'solar_finance_wire.dart';
+import 'user_facing_error.dart';
 
 class ApiException implements Exception {
   final int statusCode;
   final String message;
   ApiException(this.statusCode, this.message);
   @override
-  String toString() => 'ApiException($statusCode): $message';
+  String toString() => friendlyApiMessage(statusCode, message);
 }
 
 class ApiService {
@@ -612,7 +613,9 @@ class ApiService {
     final resp = await _client
         .delete(_uri(path), headers: _headers)
         .timeout(const Duration(seconds: 15));
-    if (resp.statusCode >= 400) throw ApiException(resp.statusCode, resp.body);
+    if (resp.statusCode >= 400) {
+      throw ApiException(resp.statusCode, messageFromApiBody(resp.statusCode, resp.body));
+    }
   }
 
   static Map<String, dynamic> _parse(http.Response resp) {
@@ -622,15 +625,6 @@ class ApiService {
       if (decoded is Map<String, dynamic>) return decoded;
       return {'data': decoded};
     }
-    String msg = resp.body;
-    try {
-      final detail = jsonDecode(resp.body)['detail'];
-      if (detail is String) {
-        msg = detail;
-      } else if (detail is Map && detail['message'] is String) {
-        msg = detail['message'] as String;
-      }
-    } catch (_) {}
-    throw ApiException(resp.statusCode, msg);
+    throw ApiException(resp.statusCode, messageFromApiBody(resp.statusCode, resp.body));
   }
 }
