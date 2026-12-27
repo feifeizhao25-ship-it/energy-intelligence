@@ -39,7 +39,7 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
     super.dispose();
   }
 
-  double _calculateIRR(List<double> cashflows) {
+  double? _calculateIRR(List<double> cashflows) { if (!cashflows.any((c) => c > 0) || !cashflows.any((c) => c < 0)) return null;
     double rate = 0.1;
     for (int i = 0; i < 100; i++) {
       double npv = 0;
@@ -50,12 +50,12 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
           npvDeriv -= year * cashflows[year] / pow(1 + rate, year + 1);
         }
       }
-      if (npvDeriv == 0) break;
+      if (npvDeriv == 0) return null;
       final newRate = rate - npv / npvDeriv;
-      if ((newRate - rate).abs() < 1e-6) return newRate * 100;
+      if (!newRate.isFinite || newRate.abs() > 10) return null; if ((newRate - rate).abs() < 1e-6) return newRate * 100;
       rate = newRate;
     }
-    return rate * 100;
+    return null;
   }
 
   void _calculate() {
@@ -70,8 +70,8 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
 
     final initialCost = capacity * capex * 1e6;
     final annualGeneration = capacity * 1500;
-    final annualRevenue = annualGeneration * 1000 * price / 1e6;
-    final annualOpex = capacity * opex * 1e3 / 1e6;
+    final annualRevenue = annualGeneration * price;
+    final annualOpex = capacity * opex * 1e3;
     final equityRatio = 1 - debtRatio / 100;
     final debtCost = initialCost * (debtRatio / 100);
     final equityCost = initialCost * equityRatio;
@@ -82,7 +82,7 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
       if (year <= 5) cf *= (1 - itc / 100);
       cf -= (debtCost / 25) * (interestRate / 100);
       cf *= (1 - taxRate / 100);
-      if (year == 25) cf += capacity * capex * 0.5 * 1e6 / 1e6;
+      if (year == 25) cf += capacity * capex * 0.5 * 1e6;
       cashflows.add(cf);
     }
 
@@ -100,8 +100,8 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
 
     setState(() {
       _results = {
-        'irr': irr.toStringAsFixed(1),
-        'npv': npv.toStringAsFixed(1),
+        'irr': irr == null ? 'n/a' : irr.toStringAsFixed(1),
+        'npv': (npv / 1e6).toStringAsFixed(1),
         'lcoe': (lcoe / 1e6).toStringAsFixed(3),
         'payback': payback.toStringAsFixed(1),
         'cashflows': cashflows,
@@ -272,7 +272,7 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
                                 Expanded(
                                   child: _ResultCard(
                                     label: 'IRR',
-                                    value: '${_results['irr']}%',
+                                    value: _results['irr'] == 'n/a' ? 'n/a' : '${_results['irr']}%',
                                     color: const Color(0xFF34D399),
                                   ),
                                 ),
@@ -328,7 +328,7 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
                                 data: List.generate(
                                   _results['cashflows'].length,
                                   (i) => (_results['cashflows'][i] as num)
-                                      .toDouble(),
+                                      .toDouble() / 1e6,
                                 ),
                                 title: '25-Year Cashflow (Equity, \$M)',
                               ),
