@@ -3,20 +3,23 @@
 stripe 为可选依赖（见 app.services.stripe_service）：库未安装或
 STRIPE_SECRET_KEY 未配置时，checkout/portal/subscription/invoices 返回 503
 而非 import 崩溃；webhook 验签失败返回 400。
-
 Freemium（eq-freemium-spec）：只售卖 premium 档位。旧档位
 （starter/pro/enterprise/team）结账请求返回 400；旧价格的 webhook 事件只记
 日志并忽略，不改动用户权益。
 """
+
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user_id
+from app.core.subscription import ENTITLEMENTS, PLAN_QUOTAS
+from app.models.database import Project
 from app.models.user import User
 from app.services.stripe_service import (
     LEGACY_PLAN_NAMES,
@@ -26,6 +29,7 @@ from app.services.stripe_service import (
     stripe_service,
     tier_for_price_id,
 )
+from app.utils.response import success
 
 router = APIRouter(prefix="/billing")
 
@@ -58,6 +62,103 @@ async def _get_user_or_404(user_id: str, db: AsyncSession) -> User:
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
     return user
+
+
+def _usage_count(user: User, category: str, period_key: str) -> int:
+    """读取 user.usage_quota 中指定类别、指定周期键的累计计数。"""
+    quota = user.usage_quota or {}
+    bucket = quota.get(category) or {}
+    if not isinstance(bucket, dict):
+        return 0
+    try:
+        return int(bucket.get(period_key) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _usage_ratio(used: int, limit: int) -> float:
+    if not limit or limit <= 0:
+        return 0.0
+    return round(used / limit, 4)
+
+
+def _warning_level(ratio: float) -> str:
+    if ratio >= 1:
+        return "exceeded"
+    if ratio >= 0.8:
+        return "warning"
+    return "normal"
+
+
+def _usage_item(category: str, used: int, limit: int, period: str) -> dict:
+    ratio = _usage_ratio(used, limit)
+    return {
+        "category": category,
+        "used": used,
+        "limit": limit,
+        "usage_ratio": ratio,
+        "warning_level": _warning_level(ratio),
+        "period": period,
+    }
+
+
+def _usage_resets(now: datetime) -> dict:
+    day_reset = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    if now.month == 12:
+        month_reset = now.replace(year=now.year + 1, month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+    else:
+        month_reset = now.replace(month=now.month + 1, day=1, hour=0, minute=0, second=0, microsecond=0)
+    return {"day": day_reset.isoformat(), "month": month_reset.isoformat()}
+
+
+@router.get("/usage")
+async def get_usage(
+    user_id: str = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """当前登录用户的套餐与用量（App Plan & usage 页）。
+
+    计数取登录用户自己的记录：AI 调用取 usage_quota["ai_calls"]
+    当日累计，报告导出取 usage_quota["report_exports"] 当月累计，
+    项目数取该用户名下的 Project 记录数；限额取 PLAN_QUOTAS /
+    ENTITLEMENTS 中当前套餐的档位，不改动定价。
+    """
+    user = await _get_user_or_404(user_id, db)
+    plan = user.plan
+    quotas = PLAN_QUOTAS.get(plan, PLAN_QUOTAS["free"])
+    max_projects = ENTITLEMENTS.get(plan, ENTITLEMENTS["free"])["max_projects"]
+
+    now = datetime.now(timezone.utc)
+    today = now.date()
+    ai_used = _usage_count(user, "ai_calls", f"daily_{today.isoformat()}")
+    report_used = _usage_count(user, "report_exports", f"monthly_{today.strftime('%Y-%m')}")
+    project_count = (
+        await db.execute(
+            select(func.count()).select_from(Project).where(Project.user_id == user.id)
+        )
+    ).scalar_one()
+
+    try:
+        from app.services.entitlements_registry import load_registry
+
+        tier = load_registry().get_tier(plan)
+        plan_features = list(tier.get("features", [])) if isinstance(tier, dict) else []
+    except Exception:
+        plan_features = []
+
+    return success(
+        {
+            "plan": plan,
+            "plan_name": plan,
+            "plan_features": plan_features,
+            "items": [
+                _usage_item("ai_queries", ai_used, quotas["ai_queries_per_day"], "day"),
+                _usage_item("report_exports", report_used, quotas["report_exports_per_month"], "month"),
+                _usage_item("projects", project_count, max_projects, "total"),
+            ],
+            "resets": _usage_resets(now),
+        }
+    )
 
 
 @router.post("/checkout/session")
