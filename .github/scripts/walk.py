@@ -156,11 +156,11 @@ def ensure_app():
         launch()
 
 def kb_visible():
-    o = subprocess.CompletedProcess([], 0, dump() or '', '')
-    for line in o.stdout.splitlines():
-        if 'com.google.android.inputmethod.latin' in line:
+    _p = f'{OUT}/_kb.png'; _q = f'{OUT}/_kb-strip.png'; _r = subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=30); open(_p, 'wb').write(_r.stdout or b''); run('ffmpeg', '-y', '-i', _p, '-vf', 'crop=1080:700:0:1220', _q, timeout=30); _o = run('tesseract', _q, 'stdout', '--psm', '6', timeout=60); _t = (_o.stdout or '').lower().replace(' ', '')
+    if any(m in _t for m in ('qwer', 'asdf', 'zxcv', 'wert', 'sdfg')):
+        if True:
             return True
-    o2 = ''
+    return False
     return False
 
 def tap_text(cands, timeout=12):
