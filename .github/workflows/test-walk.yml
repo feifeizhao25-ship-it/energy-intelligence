@@ -36,6 +36,7 @@ jobs:
       - name: Build debug APK (global flavor)
         run: |
           cd android-global
+          export ALLOW_DEBUG_RELEASE_SIGNING=true
           flutter build apk --debug
           ls -lh build/app/outputs/flutter-apk/app-debug.apk
       - name: Emulator walkthrough
