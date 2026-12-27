@@ -30,7 +30,7 @@ name: Play screenshots (EnergyIQ)
 # screenshot to confirm the Password label floats (focused), and only
 # then type the password. Verify via 02-email / 03-password shots:
 # Email must stay the pure address, Password exactly 15 dots.
-# v7 changes: HARDWARE KEYBOARD (last round). Run #6 failed with a new
+# v8 changes: 06 walks the 4-step Solar PV wizard (Continue x3, Calculate) and returns via the AppBar back arrow; 07 is taken from the dashboard root via the avatar, never the Android Back key. v7 changes: HARDWARE KEYBOARD (last round). Run #6 failed with a new
 # mechanism: the double-tap's second tap hit the keyboard toolbar's
 # settings gear and opened Gboard settings, so the automation never
 # operated in the app. Take the soft keyboard out of the equation:
@@ -156,8 +156,14 @@ jobs:
           go('03-resources',540,1785)
           # --- Finance (04, ROI calculator entry) ---
           go('04-finance',756,1785)
-          # --- ROI detail (06): first card, Solar PV Model (540,500) ---
-          go('06-roi-detail',540,500)
+          # --- ROI detail (06): Finance first card Solar PV Model, walk the 4-step wizard ---
+          go('06-wizard',540,500); exec("""for _y in (1000,1250,1450,1000,1250,1450,1000,1250,1450,900,1100,1300):
+     tap(200,_y); time.sleep(1)
+time.sleep(3)
+shot('06-roi-detail')
+tap(60,130); time.sleep(2)
+tap(60,130); time.sleep(2)
+shot('06-back-to-finance')""")
           go('04-finance',756,1785)
           # --- AI assistant (05) ---
           go('05-ai',972,1785)
