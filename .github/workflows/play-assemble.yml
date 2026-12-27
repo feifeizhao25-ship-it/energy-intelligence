@@ -8,9 +8,9 @@ name: Assemble Play screenshots (EnergyIQ)
 # - 09-nav-2: Projects (empty state), 09-nav-3: Resources,
 #   09-nav-4: Finance (ROI models), 09-nav-5: AI Assistant
 # - 11-after-back: clean login page
-# ROI calculator detail and the settings/subscription page have no real
-# image yet (they were never opened while logged in); those two slots
-# stay empty until the re-shoot fills them. Files are located by name
+# ROI detail (06) and settings (07) come from the latest successful
+# play-shots artifact (v8: Solar PV wizard walk / dashboard avatar).
+# Assemble fails if either file is missing. Files are located by name
 # with find: artifact internal layouts vary.
 
 on:
@@ -32,6 +32,10 @@ jobs:
         run: |
           mkdir -p probe7
           gh run download 51825239875 --name play-probe-energyiq --dir probe7
+        SHOTS_ID=$(gh run list --workflow play-shots.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+        echo "latest play-shots run: $SHOTS_ID"
+        gh run download "$SHOTS_ID" --name play-shots-energyiq --dir shots
+        find shots -type f | sort
           find probe7 -type f | sort
       - name: Assemble real screenshots and commit
         run: |
@@ -45,6 +49,11 @@ jobs:
           cp "$(find probe7 -name '09-nav-4.png' | head -n 1)" store-assets/play/phone/04-finance.png
           cp "$(find probe7 -name '09-nav-5.png' | head -n 1)" store-assets/play/phone/05-ai.png
           cp "$(find probe7 -name '11-after-back.png' | head -n 1)" store-assets/play/phone/08-login.png
+    # 06/07 come from the latest successful play-shots artifact (v8).
+    test -f "$(find shots -name '06-roi-detail.png' | head -n 1)"
+    test -f "$(find shots -name '07-settings.png' | head -n 1)"
+    cp "$(find shots -name '06-roi-detail.png' | head -n 1)" store-assets/play/phone/06-roi-detail.png
+    cp "$(find shots -name '07-settings.png' | head -n 1)" store-assets/play/phone/07-settings.png
           ls -l store-assets/play/phone
           git add store-assets/play/phone
           git commit -m "Assemble real Google Play phone screenshots (EnergyIQ)" || echo "nothing to commit"
