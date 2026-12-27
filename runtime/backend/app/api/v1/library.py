@@ -25,6 +25,8 @@ router = APIRouter(prefix="/library")
 
 NOT_FOUND = {"zh": "资料不存在或尚未上线", "en": "This item does not exist or is not published yet"}
 BAD_TOPIC = {"zh": "未知的主题", "en": "Unknown topic"}
+FORBIDDEN_REVIEW = {"zh": "没有权限查看未审核资料", "en": "You do not have permission to view unpublished items"}
+PENDING_LABELS = {"待审核", "Pending review", "pending_review"}
 
 
 class PrefsBody(BaseModel):
@@ -41,6 +43,16 @@ class ReviewAction(BaseModel):
 
 def _ok(data):
     return {"code": 0, "message": "success", "data": data}
+
+
+def _unpublished(entry: dict) -> bool:
+    display = entry.get("display") or {}
+    status = str(entry.get("review_status") or display.get("review_status") or "")
+    return display.get("state") == "pending" or status in PENDING_LABELS
+
+
+def _published_only(items: list[dict]) -> list[dict]:
+    return [entry for entry in items if not _unpublished(entry)]
 
 
 def _today(zone) -> date:
@@ -66,6 +78,16 @@ async def _reviewer(db: AsyncSession, user_id: str) -> tuple[User, str]:
     if not admin_review.reviewer_allowed(user.id, user.phone):
         raise HTTPException(status_code=404, detail="页面不存在或你没有访问权限")
     return user, label
+
+
+async def _require_review_queue_access(db: AsyncSession, user_id: str) -> User:
+    user = await db.scalar(select(User).where(User.id == user_id))
+    if user is None:
+        raise HTTPException(status_code=401, detail="登录已失效，请重新登录")
+    if not admin_review.reviewer_allowed(user.id, user.phone):
+        lang = store.LANG[store.edition_of(user.market)]
+        raise HTTPException(status_code=403, detail=FORBIDDEN_REVIEW[lang])
+    return user
 
 
 def _internal_reviewer(token: str | None, reviewer_id: str | None, reviewer_phone: str | None) -> str:
@@ -154,7 +176,8 @@ async def admin_reject(entry_id: str, body: ReviewAction, user_id: str = Depends
 
 @router.get("/review-queue")
 async def review_queue(tz: Optional[str] = Query(None), user_id: str = Depends(get_current_user_id), db: AsyncSession = Depends(get_db)):
-    """只读复核队列：过期、待审核、缺第二来源。不提供自动审批或自动通过。"""
+    """只读复核队列：过期、待审核、缺第二来源。仅审核员可看；不提供自动审批或自动通过。"""
+    await _require_review_queue_access(db, user_id)
     user, _, _, zone, _ = await _ctx(db, user_id, tz)
     edition = store.edition_of(user.market)
     lang = "en" if edition == "global" else "cn"
@@ -167,8 +190,8 @@ async def review_queue(tz: Optional[str] = Query(None), user_id: str = Depends(g
 async def entries(tz: Optional[str] = Query(None), user_id: str = Depends(get_current_user_id), db: AsyncSession = Depends(get_db)):
     user, usage, _, zone, _ = await _ctx(db, user_id, tz)
     edition, today = store.edition_of(user.market), _today(zone)
-    items = store.annotated(edition, today)
-    hidden = store.annotated(edition, today, include_hidden=True)
+    items = _published_only(store.annotated(edition, today, preview=False))
+    hidden = store.annotated(edition, today, include_hidden=True, preview=False)
     withheld_pending = sum(
         1 for entry in hidden
         if entry["display"].get("state") == "pending" and not entry["display"].get("visible")
@@ -193,7 +216,7 @@ async def entries(tz: Optional[str] = Query(None), user_id: str = Depends(get_cu
         "edition": edition,
         "lang": store.LANG[edition],
         "generated_for": today.isoformat(),
-        "preview_pending": store.show_pending(),
+        "preview_pending": False,
     })
 
 
@@ -201,8 +224,8 @@ async def entries(tz: Optional[str] = Query(None), user_id: str = Depends(get_cu
 async def entry_detail(entry_id: str, tz: Optional[str] = Query(None), user_id: str = Depends(get_current_user_id), db: AsyncSession = Depends(get_db)):
     user, _, _, zone, _ = await _ctx(db, user_id, tz)
     edition = store.edition_of(user.market)
-    e = store.find(edition, entry_id, _today(zone))
-    if not e:
+    e = store.find(edition, entry_id, _today(zone), preview=False)
+    if not e or _unpublished(e):
         raise HTTPException(status_code=404, detail=NOT_FOUND[store.LANG[edition]])
     return _ok(e)
 
@@ -213,6 +236,7 @@ async def feed(tz: Optional[str] = Query(None), user_id: str = Depends(get_curre
     today = _today(zone)
     facts = await wb._facts(db, user_id, zone)
     out, new_usage = service.build_feed(user_id, user.market, usage, wb._profile(user, wb_prefs, facts, zone), facts, today)
+    out["items"] = _published_only(list(out.get("items") or []))
     if new_usage != usage:
         user.usage_quota = new_usage
         await db.commit()
@@ -250,7 +274,8 @@ async def visit(tz: Optional[str] = Query(None), user_id: str = Depends(get_curr
 async def opened(entry_id: str, tz: Optional[str] = Query(None), user_id: str = Depends(get_current_user_id), db: AsyncSession = Depends(get_db)):
     user, usage, _, zone, _ = await _ctx(db, user_id, tz)
     edition, today = store.edition_of(user.market), _today(zone)
-    if not store.find(edition, entry_id, today):
+    found = store.find(edition, entry_id, today, preview=False)
+    if not found or _unpublished(found):
         raise HTTPException(status_code=404, detail=NOT_FOUND[store.LANG[edition]])
     user.usage_quota = service.record_open(usage, entry_id, today)
     await db.commit()

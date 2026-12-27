@@ -85,7 +85,7 @@ def build_feed(user_id: str, user_market: Optional[str], usage: Dict, profile, f
     """返回 (feed, 新的 usage)。record=True 时记下「今天推荐过什么」（让明天的推荐轮换）。"""
     edition = store.edition_of(user_market)
     sig = signals_for(user_market, usage, profile, facts, today)
-    items = store.annotated(edition, today, document=document, state=state)
+    items = store.annotated(edition, today, document=document, state=state, preview=False)
     out = fd.rank(items, sig, str(user_id), today, limit=limit)
     out.update({
         "topics": fd.topic_list(sig), "since": sig.last_visit.isoformat() if sig.last_visit else None, "generated_for": today.isoformat(),

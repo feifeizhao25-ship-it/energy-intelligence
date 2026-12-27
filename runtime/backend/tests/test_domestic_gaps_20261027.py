@@ -71,7 +71,9 @@ async def test_sms_development_reveal_can_login(client, monkeypatch):
     sent = await client.post("/api/v1/auth/sms/send", json={"phone": "13800138001", "consent": True})
     assert sent.status_code == 200, sent.text
     code = sent.json()["data"]["dev_code"]
-    logged = await client.post("/api/v1/auth/sms/login", json={"phone": "13800138001", "code": code, "consent": True})
+    logged = await client.post("/api/v1/auth/sms/login", json={
+        "phone": "13800138001", "code": code, "consent": True, "agreed_terms": True, "age_confirmed": True,
+    })
     assert logged.status_code == 200, logged.text
     assert logged.json()["data"]["access_token"]
     refused = await client.post("/api/v1/auth/sms/send", json={"phone": "13800138001", "consent": False})

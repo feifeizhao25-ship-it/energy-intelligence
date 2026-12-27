@@ -63,9 +63,31 @@ def test_overdue_alert_triggers_on_live_registry():
 
 
 @pytest.mark.asyncio
-async def test_review_queue_endpoint_is_read_only(client, auth_headers):
+async def test_review_queue_endpoint_is_read_only(client, auth_headers, db_session, monkeypatch):
+    from app.core.security import create_access_token
+    from app.models.user import User
+    from app.utils.security import get_password_hash
+
     before = REGISTRY_PATH.read_bytes()
-    response = await client.get("/api/v1/library/review-queue", headers=auth_headers)
+    ordinary = await client.get("/api/v1/library/review-queue", headers=auth_headers)
+    assert ordinary.status_code == 403, ordinary.text
+    ordinary_text = ordinary.text
+    assert "待审核" not in ordinary_text
+    assert "title" not in ordinary_text
+
+    reviewer = User(
+        id="reviewer-1",
+        phone="13900001111",
+        password_hash=get_password_hash("TestPass123!"),
+        name="审核员",
+        role="user",
+        market="cn",
+    )
+    db_session.add(reviewer)
+    await db_session.commit()
+    monkeypatch.setenv("POLICY_REVIEWERS", "reviewer-1")
+    headers = {"Authorization": f"Bearer {create_access_token(reviewer.id)}"}
+    response = await client.get("/api/v1/library/review-queue", headers=headers)
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["code"] == 0
@@ -74,7 +96,7 @@ async def test_review_queue_endpoint_is_read_only(client, auth_headers):
     assert data["auto_approve"] is False
     assert data["counts"]["total"] >= 1
     assert "items" in data
-    denied = await client.post("/api/v1/library/review-queue", headers=auth_headers)
+    denied = await client.post("/api/v1/library/review-queue", headers=headers)
     assert denied.status_code in {405, 404, 401}
     assert REGISTRY_PATH.read_bytes() == before
     anonymous = await client.get("/api/v1/library/review-queue")
