@@ -60,7 +60,7 @@ def tap2(x, y):
     tapxy(x, y, 1); time.sleep(1); tapxy(x, y, 1)
 
 def dismiss_kb():
-    run('adb', 'shell', 'input', 'keyevent', '111', timeout=20); time.sleep(1)
+    if kb_visible(): run('adb', 'shell', 'input', 'keyevent', '4', timeout=20); time.sleep(1); kb_visible() and tapxy(540, 300, 1)
 
 def type_text(value):
     run('adb', 'shell', 'input', 'text', value.replace('%', '%25').replace(' ', '%s'), timeout=20); time.sleep(1)
@@ -317,7 +317,7 @@ try:
             if not fill_edit_by_hint(hint, val, double_tap=True):
                 fill_edit(idx, val, double_tap=True)
         shot('04b2-form-filled')
-        tap_text(['Create project'], 10); time.sleep(5); shot('04c-after-create')
+        dismiss_kb(); tap_text(['Create project'], 10); time.sleep(5); shot('04c-after-create')
     else:
         print('New project form did not open; skipping form fill (do not type into the wrong screen)', flush=True)
         shot('04c-after-create')
