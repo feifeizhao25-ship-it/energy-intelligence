@@ -284,7 +284,7 @@ try:
     shot01 = '01-cold-start'; t01 = ocr_text('01-cold-start'); _tries = 0
 
     while not t01.strip() and _tries < 5: print('OCR 01 empty, re-shooting', flush=True); time.sleep(3); shot('01-cold-start-retry'); t01 = ocr_text('01-cold-start-retry'); shot01 = '01-cold-start-retry'; _tries += 1
-    t02 = ''; t02d = ''
+    verdict('01-cold-start', 'PASS' if is_login_page(t01) else 'FAIL', f"OCR 01: '{ev_head(shot01)}' (cold start shows login page)"); t02 = ''; t02d = ''
     home02 = is_home(t02) or is_home(t02d)
     fallback_note = ''; _anr = None
     if not home02:
