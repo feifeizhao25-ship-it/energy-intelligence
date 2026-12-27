@@ -6,10 +6,6 @@ on:
         description: 'Probe register email'
         required: true
         default: 'feifeizhao25+eiq-1226@gmail.com'
-      probe_password:
-        description: 'Probe password'
-        required: true
-        default: ''
       probe_name:
         description: 'Probe display name'
         required: false
