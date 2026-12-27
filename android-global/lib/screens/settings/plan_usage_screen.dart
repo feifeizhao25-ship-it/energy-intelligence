@@ -89,7 +89,7 @@ class _PlanUsageScreenState extends State<PlanUsageScreen> {
     final scheme = Theme.of(context).colorScheme;
     final items = [for (final i in (_data['items'] as List? ?? const [])) Map<String, dynamic>.from(i as Map)];
     final features = [for (final f in (_data['plan_features'] as List? ?? const [])) '$f'];
-    final resets = Map<String, dynamic>.from((_data['resets'] as Map?) ?? const {});
+    final resets = Map<String, dynamic>.from((_data['resets'] as Map?) ?? const {}); final planName = (_data['plan_name'] as String? ?? '').isEmpty ? '' : '${(_data['plan_name'] as String)[0].toUpperCase()}${(_data['plan_name'] as String).substring(1)}';
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -97,7 +97,7 @@ class _PlanUsageScreenState extends State<PlanUsageScreen> {
         children: [
           Semantics(
             container: true,
-            label: 'Plan & usage: ${_data['plan_name'] ?? ''}',
+            label: 'Plan & usage: $planName',
             child: Container(
               key: const Key('planCard'),
               padding: const EdgeInsets.all(18),
@@ -108,7 +108,7 @@ class _PlanUsageScreenState extends State<PlanUsageScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('Your plan and what you have used', style: TextStyle(color: Colors.white70, fontSize: 12)),
                 const SizedBox(height: 6),
-                Text('${_data['plan_name'] ?? ''}',
+                Text(planName,
                     key: const Key('planName'),
                     style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
                 if (features.isNotEmpty) ...[
