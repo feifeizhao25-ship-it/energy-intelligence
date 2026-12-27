@@ -118,7 +118,7 @@ function PolicyCard({ p }: { p: Personalization }) {
                 </div>
             )}
             {p.policies.length === 0 ? (
-                <EmptyState title={empty.title} detail={empty.detail} />
+                <EmptyState title={empty.title} detail={empty.detail} imageSrc="/images/energy_empty_dashboard_policy.jpg" />
             ) : p.policies.map(item => (
                 <div key={item.id} className="py-1 text-xs text-slate-600">
                     {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="underline">{item.title}</a> : item.title}
@@ -223,7 +223,7 @@ function DashboardContent() {
                     caption="光伏、风电、储能项目统一管理"
                 />
                 <a href="/map" className="block overflow-hidden rounded-2xl border border-[var(--line)]">
-                    <Image src="/images/energy_map_card.jpg" alt="能源地图与数据洞察" width={800} height={600} className="h-40 w-full object-cover" />
+                    <Image src="/images/energy_map_card.jpg" alt="能源地图与数据洞察" width={1152} height={864} className="aspect-[4/3] max-h-80 w-full object-cover object-top" />
                     <div className="px-4 py-3 text-sm font-semibold">打开能源地图与选址洞察</div>
                 </a>
                 {status === 'signed-out' ? (
@@ -300,6 +300,7 @@ function DashboardContent() {
                                 <EmptyState
                                     title="还没有项目"
                                     detail={RECENT_WORK_EMPTY}
+                                    imageSrc="/images/energy_empty_dashboard_projects.jpg"
                                     actionHref="/calculator/solar"
                                     actionLabel="去做一次测算"
                                 />

@@ -82,7 +82,7 @@ class _HealthScreenState extends State<HealthScreen> {
               Card(
                 child: Padding(
                   padding: EdgeInsets.all(16),
-                  child: EnEmptyState(title: '还没有项目', message: '请先在「项目」中创建电站项目，再查看健康诊断。'),
+                  child: EnEmptyState(asset: 'assets/images/energy_empty_health_project.jpg', title: '还没有项目', message: '请先在「项目」中创建电站项目，再查看健康诊断。'),
                 ),
               )
             else

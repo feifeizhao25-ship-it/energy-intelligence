@@ -141,7 +141,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             (Icons.air, '风电'),
             (Icons.battery_charging_full, '储能'),
           ],
-          height: 176,
         ),
         const SizedBox(height: 12),
         EnPhotoCard(
@@ -149,7 +148,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           title: '能源地图',
           subtitle: '省级资源样本与选址初评',
           icon: Icons.map_outlined,
-          height: 148,
+          aspectRatio: 4 / 3,
           onTap: () => Navigator.of(context).pushNamed('/resource'),
         ),
         const SizedBox(height: 12),
@@ -158,7 +157,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           title: '研究资料库',
           subtitle: '只展示已审核政策与文献',
           icon: Icons.menu_book_outlined,
-          height: 148,
           onTap: () => Navigator.of(context).pushNamed('/library'),
         ),
         const SizedBox(height: 16),
@@ -204,6 +202,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: 16),
             if (_projects.isEmpty)
               EnEmptyState(
+                asset: 'assets/images/energy_empty_dashboard_projects.jpg',
                 title: '还没有项目',
                 message: '新账号可以从测算或资源地图开始，保存后就会出现在这里。',
                 actionLabel: '去新建项目',

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../models/project.dart';
+import '../services/project_cover.dart';
 
 class ProjectCard extends StatelessWidget {
   final Project project;
@@ -15,18 +16,7 @@ class ProjectCard extends StatelessWidget {
     return place.isEmpty ? mw : '$place · $mw';
   }
 
-  String _photo() {
-    switch (project.projectType) {
-      case 'solar_pv':
-        return 'assets/images/en_res_solar.webp';
-      case 'wind':
-        return 'assets/images/en_res_wind.webp';
-      case 'storage':
-        return 'assets/images/en_res_storage.webp';
-      default:
-        return 'assets/images/en_res_compare.webp';
-    }
-  }
+  String? _photo() => projectCoverAsset(project);
 
   IconData _getTypeIcon() {
     switch (project.projectType) {
@@ -89,12 +79,23 @@ class ProjectCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Image.asset(_photo(), height: 96, width: double.infinity, fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => SizedBox(height: 96)),
-              ),
-              SizedBox(height: 12),
+              if (_photo() != null) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: LayoutBuilder(builder: (context, constraints) {
+                    final width = constraints.maxWidth;
+                    final ideal = width / (4 / 3);
+                    final height = ideal > 200 ? 200.0 : ideal;
+                    return SizedBox(
+                      width: width,
+                      height: height,
+                      child: Image.asset(_photo()!, width: width, height: height, fit: BoxFit.cover, alignment: Alignment.topCenter,
+                          errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFFE2E8F0))),
+                    );
+                  }),
+                ),
+                SizedBox(height: 12),
+              ],
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [

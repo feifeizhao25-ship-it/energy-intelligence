@@ -8,6 +8,7 @@ import { safeErrorMessage } from '@/lib/api/safe-error';
 import MonthlyGenerationBarChart from '@/components/charts/MonthlyGenerationBarChart';
 import { OfficeExportButtons } from '@/components/reports/OfficeExportButtons';
 import TariffPriceFields, { TARIFF_PROVINCES, useTariffDefaults, TariffSourcePanel } from '@/components/calculator/TariffPriceFields';
+import { HeroBanner } from '@/components/ui/HeroBanner';
 
 const fields = [
     { key: 'lat', label: '项目纬度', unit: '度，南纬为负数', placeholder: '例如 39.90', min: -90, max: 90 },
@@ -42,6 +43,7 @@ export default function SolarCalculatorPage() {
     }
     return <div className="mx-auto max-w-5xl space-y-6 pb-12 text-slate-800">
         <Link href="/calculator" className="inline-flex items-center gap-2 text-sm text-slate-500"><ArrowLeft size={16} />返回测算工具</Link>
+        <HeroBanner src="/images/energy_finance_solar.jpg" alt="光伏电站财务分析示意图" caption="光伏项目财务分析" />
         <header className="rounded-3xl bg-slate-900 p-6 text-white sm:p-8">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-amber-400/15 px-3 py-1 text-sm text-amber-200"><Sun size={16} />光伏初步估算</div>
             <h1 className="text-2xl font-bold sm:text-3xl">先算清投入，再看回收可能</h1>

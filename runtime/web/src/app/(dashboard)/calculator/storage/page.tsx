@@ -7,6 +7,7 @@ import { ArrowLeft, Battery, Calculator, Loader2 } from 'lucide-react';
 import { safeErrorMessage } from '@/lib/api/safe-error';
 import TariffPriceFields, { describePricing, TariffSourcePanel, TARIFF_PROVINCES, type PriceKey } from '@/components/calculator/TariffPriceFields';
 import type { PricingInfo } from '@/lib/pricing/tariff-defaults';
+import { HeroBanner } from '@/components/ui/HeroBanner';
 
 /**
  * 储能套利测算。
@@ -90,6 +91,9 @@ export default function StorageCalculatorPage() {
 
     return (
         <div className="min-h-screen bg-slate-950 text-slate-200 pb-20">
+            <div className="mx-auto mt-4 max-w-5xl px-4">
+                <HeroBanner src="/images/energy_finance_storage.jpg" alt="储能项目成本分析示意图" caption="储能项目成本分析" />
+            </div>
             {/* 手机上不吸顶：站点顶栏已固定在上方，两条吸顶栏会叠在一起挡住内容 */}
             <div className="sm:sticky sm:top-0 z-30 bg-slate-900/80 backdrop-blur-xl border-b border-slate-800">
                 <div className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">

@@ -26,6 +26,7 @@ import {
 import { cn } from '@/lib/utils';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { AigcLabel } from '@/components/ui/AigcLabel';
+import { assignProjectCovers, projectCoverSrc } from '@/lib/projects/cover';
 
 interface DiagnosisResult {
     summary: string;
@@ -55,6 +56,7 @@ interface ProjectDetailProps {
 export default function ProjectDetailPage(props: ProjectDetailProps) {
     const params = use(props.params);
     const [project, setProject] = useState<any>(null);
+    const [coverSrc, setCoverSrc] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [chartData, setChartData] = useState<Array<{ time: string; value: number }>>([]);
     const [alerts, setAlerts] = useState<any[]>([]);
@@ -86,6 +88,20 @@ export default function ProjectDetailPage(props: ProjectDetailProps) {
                         totalGen: p.stations?.length ? totalEnergy : null,
                         health: latestAnalysis ? Number(latestAnalysis.healthScore) : null
                     });
+                    try {
+                        const listRes = await fetch('/api/projects');
+                        const listData = await listRes.json();
+                        const rows = listData.success ? (listData.data || []) : [p];
+                        const map = assignProjectCovers(rows);
+                        setCoverSrc(projectCoverSrc({
+                            id: p.id,
+                            type: p.type,
+                            createdAt: p.createdAt,
+                            imageUrl: p.imageUrl || p.coverImage,
+                        }, map));
+                    } catch {
+                        setCoverSrc(projectCoverSrc({ id: p.id, type: p.type, createdAt: p.createdAt }));
+                    }
                     setChartData((p.dailyAnalyses || []).slice().reverse().map((item: any) => ({
                         time: new Date(item.analysisDate).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' }),
                         value: Number(item.generationActual),
@@ -197,6 +213,12 @@ export default function ProjectDetailPage(props: ProjectDetailProps) {
             </div>
 
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+                {coverSrc ? (
+                    <div className="overflow-hidden rounded-2xl border border-slate-100">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={coverSrc} alt="" className="aspect-[4/3] w-full max-h-72 object-cover object-center" />
+                    </div>
+                ) : null}
                 {/* Top Metrics Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">

@@ -23,10 +23,12 @@ import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { HeroBanner } from '@/components/ui/HeroBanner';
+import { assignProjectCovers, projectCoverSrc } from '@/lib/projects/cover';
 
 export default function ProjectsPage() {
   const router = useRouter();
   const [projects, setProjects] = useState<any[]>([]);
+  const [coverMap, setCoverMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -38,7 +40,9 @@ export default function ProjectsPage() {
       const res = await fetch('/api/projects');
       const data = await res.json();
       if (data.success) {
-        setProjects(data.data);
+        const rows = data.data || [];
+        setProjects(rows);
+        setCoverMap(assignProjectCovers(rows));
       }
     } catch (e) {
       console.error('Failed to fetch projects', e);
@@ -102,7 +106,7 @@ export default function ProjectsPage() {
   return (
     <div className="space-y-8 pb-20">
       <HeroBanner
-        src="/images/energy_hero_banner.jpg"
+        src="/images/energy_projects_overview.jpg"
         alt="项目资产主视觉"
         caption="已保存的光伏、风电与储能项目"
       />
@@ -169,6 +173,7 @@ export default function ProjectsPage() {
             <EmptyState
               title="还没有项目"
               detail="新账号可以从测算开始。保存后，项目会出现在这里。下一步：先做一次光伏测算。"
+              imageSrc="/images/energy_empty_projects_list.jpg"
               actionHref="/calculator"
               actionLabel="创建新项目"
             />
@@ -176,17 +181,25 @@ export default function ProjectsPage() {
 
           {/* Projects Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {projects.map((project) => (
+            {projects.map((project) => {
+              const cover = projectCoverSrc(project, coverMap);
+              return (
               <div key={project.id} className="group bg-white rounded-[32px] border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-slate-100 transition-all duration-300 overflow-hidden flex flex-col">
                 {/* Visual Header */}
-                <div className={cn("h-32 p-6 flex flex-col justify-between relative overflow-hidden",
-                  project.type === 'solar' ? "bg-gradient-to-br from-amber-100 to-orange-50" :
+                <div className={cn("relative overflow-hidden", cover ? "aspect-[4/3]" : "h-32 p-6 flex flex-col justify-between",
+                  !cover && (project.type === 'solar' || project.type === 'solar_pv' || project.type === 'pv' ? "bg-gradient-to-br from-amber-100 to-orange-50" :
                     project.type === 'wind' ? "bg-gradient-to-br from-cyan-100 to-blue-50" :
-                      "bg-gradient-to-br from-emerald-100 to-green-50"
+                      "bg-gradient-to-br from-emerald-100 to-green-50")
                 )}>
-                  <div className="absolute right-0 top-0 p-32 bg-white/10 blur-3xl rounded-full translate-x-1/2 -translate-y-1/2"></div>
+                  {cover ? (
+                    // 项目示意图按 cover 裁切，保持比例且主体居中。
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
+                  ) : (
+                    <div className="absolute right-0 top-0 p-32 bg-white/10 blur-3xl rounded-full translate-x-1/2 -translate-y-1/2"></div>
+                  )}
 
-                  <div className="flex justify-between items-start relative z-10">
+                  <div className={cn("flex justify-between items-start relative z-10", cover && "p-6")}>
                     <div className="p-2 bg-white/80 backdrop-blur-md rounded-xl shadow-sm">
                       {getProjectIcon(project.type)}
                     </div>
@@ -246,7 +259,8 @@ export default function ProjectsPage() {
                   </div>
                 </div>
               </div>
-            ))}
+            );
+            })}
 
             {/* Create New Card (Empty State) */}
             <Link

@@ -4,6 +4,46 @@ library;
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
+/// 按图片比例铺满宽度；宽屏超过上限时只裁底部，保住主体顶部，且不留两侧空边。
+class EnCoverFrame extends StatelessWidget {
+  const EnCoverFrame({
+    super.key,
+    required this.asset,
+    required this.aspectRatio,
+    this.maxHeight = 280,
+    this.overlay,
+  });
+
+  final String asset;
+  final double aspectRatio;
+  final double maxHeight;
+  final Widget? overlay;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final width = constraints.maxWidth.isFinite ? constraints.maxWidth : MediaQuery.sizeOf(context).width;
+      final ideal = width / aspectRatio;
+      final height = ideal > maxHeight ? maxHeight : ideal;
+      return SizedBox(
+        width: width,
+        height: height,
+        child: Stack(fit: StackFit.expand, children: [
+          Image.asset(
+            asset,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            width: width,
+            height: height,
+            errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF1E3A8A)),
+          ),
+          ?overlay,
+        ]),
+      );
+    });
+  }
+}
+
 /// 带照片背景的入口卡片内容（照片 + 深色渐变 + 文字）。
 class EnPhotoCard extends StatelessWidget {
   const EnPhotoCard({
@@ -13,7 +53,7 @@ class EnPhotoCard extends StatelessWidget {
     required this.subtitle,
     required this.icon,
     this.onTap,
-    this.height = 168,
+    this.aspectRatio = 16 / 9,
   });
 
   final String asset;
@@ -21,7 +61,7 @@ class EnPhotoCard extends StatelessWidget {
   final String subtitle;
   final IconData icon;
   final VoidCallback? onTap;
-  final double height;
+  final double aspectRatio;
 
   @override
   Widget build(BuildContext context) {
@@ -34,19 +74,18 @@ class EnPhotoCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(16),
-          child: SizedBox(
-            height: height,
-            width: double.infinity,
-            child: Stack(fit: StackFit.expand, children: [
-              const DecoratedBox(decoration: BoxDecoration(color: Color(0xFF1E3A8A))),
-              Image.asset(asset, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+          child: EnCoverFrame(
+            asset: asset,
+            aspectRatio: aspectRatio,
+            maxHeight: aspectRatio <= 1.4 ? 280 : 220,
+            overlay: Stack(fit: StackFit.expand, children: [
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Color(0x14000000), Color(0xCC0B1220)],
-                    stops: [0.25, 1.0],
+                    colors: [Color(0x14000000), Color(0xE00B1220)],
+                    stops: [0.22, 1.0],
                   ),
                 ),
               ),
@@ -86,8 +125,7 @@ class EnEmptyState extends StatelessWidget {
     super.key,
     required this.title,
     required this.message,
-    this.asset = 'assets/images/energy_empty_state.jpg',
-    this.imageHeight = 168,
+    required this.asset,
     this.actionLabel,
     this.onAction,
     this.actionKey,
@@ -96,7 +134,6 @@ class EnEmptyState extends StatelessWidget {
   final String title;
   final String message;
   final String asset;
-  final double imageHeight;
   final String? actionLabel;
   final VoidCallback? onAction;
   final Key? actionKey;
@@ -106,8 +143,7 @@ class EnEmptyState extends StatelessWidget {
     return Column(mainAxisSize: MainAxisSize.min, children: [
       ClipRRect(
         borderRadius: BorderRadius.circular(16),
-        child: Image.asset(asset, width: double.infinity, height: imageHeight, fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => SizedBox(height: imageHeight)),
+        child: EnCoverFrame(asset: asset, aspectRatio: 4 / 3, maxHeight: 200),
       ),
       const SizedBox(height: 14),
       Text(title, textAlign: TextAlign.center, style: TextStyle(fontSize: 17, height: 1.4, fontWeight: FontWeight.w700, color: context.eiStrong)),
@@ -145,7 +181,7 @@ class EnThumbRow extends StatelessWidget {
           child: Row(children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.asset(asset, width: 96, height: 72, fit: BoxFit.cover,
+              child: Image.asset(asset, width: 96, height: 72, fit: BoxFit.cover, alignment: Alignment.center,
                   errorBuilder: (_, _, _) => Container(width: 96, height: 72, color: color.withValues(alpha: 0.12), child: Icon(icon, color: color, size: 28))),
             ),
             const SizedBox(width: 14),
@@ -170,26 +206,25 @@ class EnThumbRow extends StatelessWidget {
 
 /// 页面顶部横幅：照片 + 底部渐变说明（可带若干标签）
 class EnBanner extends StatelessWidget {
-  const EnBanner({super.key, required this.asset, required this.caption, this.chips = const [], this.height = 150});
+  const EnBanner({super.key, required this.asset, required this.caption, this.chips = const [], this.aspectRatio = 16 / 9});
 
   final String asset;
   final String caption;
   final List<(IconData, String)> chips;
-  final double height;
+  final double aspectRatio;
 
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
-      child: SizedBox(
-        height: height,
-        width: double.infinity,
-        child: Stack(fit: StackFit.expand, children: [
-          const DecoratedBox(decoration: BoxDecoration(color: Color(0xFF1E3A8A))),
-          Image.asset(asset, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+      child: EnCoverFrame(
+        asset: asset,
+        aspectRatio: aspectRatio,
+        maxHeight: 220,
+        overlay: Stack(fit: StackFit.expand, children: [
           const DecoratedBox(
             decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xCC0B1220)], stops: [0.3, 1.0]),
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xE00B1220)], stops: [0.22, 1.0]),
             ),
           ),
           Positioned(

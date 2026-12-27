@@ -436,10 +436,9 @@ class _ReferenceLibraryPageState extends State<ReferenceLibraryPage> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
         const EnBanner(
-          asset: 'assets/images/energy_library_cover.jpg',
+          asset: 'assets/images/energy_library_archive.jpg',
           caption: '政策与研究文献，对照官方原文整理',
           chips: [(Icons.menu_book_outlined, '已审核'), (Icons.verified_outlined, '写明出处')],
-          height: 156,
         ),
         const SizedBox(height: 12),
         Text(s.intro, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.5)),
@@ -484,6 +483,7 @@ class _ReferenceLibraryPageState extends State<ReferenceLibraryPage> {
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(16)),
             child: EnEmptyState(
+              asset: 'assets/images/energy_empty_library_review.jpg',
               title: s.emptyReviewTitle,
               message: s.emptyReviewBody,
               actionLabel: '先去做光伏测算',
@@ -556,9 +556,9 @@ class _ReferenceLibraryPageState extends State<ReferenceLibraryPage> {
               key: const Key('library-empty-search'),
               padding: const EdgeInsets.all(24),
               child: EnEmptyState(
+                asset: 'assets/images/energy_empty_library_search.jpg',
                 title: s.emptySearchTitle,
                 message: s.emptySearchBody,
-                imageHeight: 140,
                 actionLabel: '清除筛选再试',
                 actionKey: const Key('library-empty-search-cta'),
                 onAction: () => setState(() {

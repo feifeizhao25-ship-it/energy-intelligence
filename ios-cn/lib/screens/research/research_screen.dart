@@ -76,6 +76,7 @@ class _ResearchScreenState extends State<ResearchScreen> {
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 24),
                       child: EnEmptyState(
+                        asset: 'assets/images/energy_empty_research.jpg',
                         title: '没有找到相关论文',
                         message: '换一个关键词再检索。这里只展示已经返回的文献结果。',
                       ),

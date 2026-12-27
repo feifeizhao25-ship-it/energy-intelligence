@@ -22,7 +22,7 @@ export function detailOpenPreference(): boolean {
 export function EmptyState({
     title,
     detail,
-    imageSrc = '/images/energy_empty_state.jpg',
+    imageSrc,
     actionHref,
     actionLabel,
 }: {
@@ -34,13 +34,15 @@ export function EmptyState({
 }) {
     return (
         <div data-testid="empty-state" className="ei-empty text-center">
-            <Image
-                src={imageSrc}
-                alt=""
-                width={800}
-                height={600}
-                className="mx-auto mb-4 h-40 w-full max-w-md rounded-2xl object-cover"
-            />
+            {imageSrc ? (
+                <Image
+                    src={imageSrc}
+                    alt=""
+                    width={800}
+                    height={600}
+                    className="mx-auto mb-4 aspect-[4/3] max-h-72 w-full max-w-md rounded-2xl object-cover object-top"
+                />
+            ) : null}
             <p className="font-semibold text-[var(--ink)]">{title}</p>
             <p className="mt-1 text-sm leading-6 text-[var(--ink-soft)]">{detail || emptyNextStep(false)}</p>
             {actionHref && actionLabel ? (

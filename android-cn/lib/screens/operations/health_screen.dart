@@ -88,6 +88,7 @@ class _HealthScreenState extends State<HealthScreen> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: EnEmptyState(
+                  asset: 'assets/images/energy_empty_health_project.jpg',
                   title: '还没有项目',
                   message: '请先在「项目」页新建一个项目，再回来做健康诊断。',
                 ),
@@ -125,6 +126,7 @@ class _HealthScreenState extends State<HealthScreen> {
               Padding(
                 padding: EdgeInsets.symmetric(vertical: 8),
                 child: EnEmptyState(
+                  asset: 'assets/images/energy_empty_health_report.jpg',
                   title: '暂无诊断报告',
                   message: '这个项目暂时没有可用的诊断报告。运行数据接入后会在这里生成，不会用示例数据代替。',
                 ),

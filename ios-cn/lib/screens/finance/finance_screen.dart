@@ -26,7 +26,7 @@ class FinanceScreen extends StatelessWidget {
             SizedBox(height: 24),
             _buildFinanceCard(
               context,
-              asset: 'assets/images/en_res_solar.webp',
+              asset: 'assets/images/energy_finance_solar.jpg',
               title: '光伏电站',
               subtitle: '光伏项目财务分析',
               icon: Icons.wb_sunny,
@@ -40,7 +40,7 @@ class FinanceScreen extends StatelessWidget {
             SizedBox(height: 16),
             _buildFinanceCard(
               context,
-              asset: 'assets/images/en_res_wind.webp',
+              asset: 'assets/images/energy_finance_wind.jpg',
               title: '风电项目',
               subtitle: '风电场财务计算',
               icon: Icons.cloud,
@@ -52,7 +52,7 @@ class FinanceScreen extends StatelessWidget {
             SizedBox(height: 16),
             _buildFinanceCard(
               context,
-              asset: 'assets/images/en_res_storage.webp',
+              asset: 'assets/images/energy_finance_storage.jpg',
               title: '储能系统',
               subtitle: '储能项目成本分析',
               icon: Icons.battery_charging_full,

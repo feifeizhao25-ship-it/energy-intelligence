@@ -196,7 +196,7 @@ export default function LibraryPage() {
                             </div>
                         ) : filteredPapers.length === 0 ? (
                             <div className="h-full flex flex-col items-center justify-center gap-6 p-12">
-                                <Image src="/images/energy_library_cover.jpg" alt="" width={1280} height={720} className="h-40 w-full max-w-lg rounded-2xl object-cover" />
+                                <Image src="/images/energy_papers_empty.jpg" alt="" width={800} height={600} className="aspect-[4/3] w-full max-w-lg rounded-2xl object-cover object-center" />
                                 <div className="text-center space-y-2">
                                     <h3 className="text-lg font-black text-slate-900">文献库空空如也</h3>
                                     <p className="text-sm font-medium text-slate-500">您可以上传 PDF 或在学术检索页面收藏您感兴趣的文献。下一步：先去检索一篇论文。</p>

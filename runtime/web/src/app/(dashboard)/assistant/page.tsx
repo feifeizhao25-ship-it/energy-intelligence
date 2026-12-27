@@ -240,7 +240,7 @@ export default function AssistantPage() {
                         <div className="max-w-3xl mx-auto">
                             <div className="mb-6">
                                 <HeroBanner
-                                    src="/images/energy_hero_banner.jpg"
+                                    src="/images/energy_ai_assistant.jpg"
                                     alt="AI 能源专家对话主视觉"
                                     caption="还没有历史对话时，可以从下面的快捷问题开始。"
                                 />

@@ -93,7 +93,7 @@ export default function ProfileSettingsPage() {
 
     return (
         <div className="max-w-4xl mx-auto space-y-8">
-            <Image src="/images/energy_hero_banner.jpg" alt="个人中心主视觉" width={1280} height={720} className="h-40 w-full rounded-2xl object-cover" />
+            <Image src="/images/energy_account_settings.jpg" alt="个人中心主视觉" width={960} height={540} className="aspect-[16/9] w-full rounded-2xl object-cover object-center" />
             <div>
                 <h1 className="text-3xl font-black text-slate-900 tracking-tight mb-2">个人资料</h1>
                 <p className="text-slate-500 text-sm">完善您的职业背景信息，便于工作台和报告按您的情况展示相关内容。尚未保存时，首页使用通用模板。</p>

@@ -131,6 +131,64 @@ async def test_minimax_failure_falls_back_to_glm(monkeypatch):
     assert FAKE_MINIMAX_KEY not in str(result)
 
 
+def _silent_wav(sample_rate: int = 16000, seconds: float = 0.4) -> bytes:
+    import struct
+
+    samples = [0] * int(sample_rate * seconds)
+    pcm = struct.pack("<" + "h" * len(samples), *samples)
+    fmt = struct.pack("<HHIIHH", 1, 1, sample_rate, sample_rate * 2, 2, 16)
+    data = b"data" + struct.pack("<I", len(pcm)) + pcm
+    body = b"fmt " + struct.pack("<I", 16) + fmt + data
+    return b"RIFF" + struct.pack("<I", 4 + len(body)) + b"WAVE" + body
+
+
+@pytest.mark.asyncio
+async def test_silent_wav_does_not_fall_back_from_minimax_to_glm(monkeypatch):
+    called = {"minimax": 0, "glm": 0}
+
+    async def fake_minimax(*args, **kwargs):
+        called["minimax"] += 1
+        return "", None
+
+    async def fake_glm(*args, **kwargs):
+        called["glm"] += 1
+        return "不该走到这里"
+
+    monkeypatch.setattr("app.services.voice_asr.minimax_key", lambda settings=None: FAKE_MINIMAX_KEY)
+    monkeypatch.setattr("app.services.voice_asr.glm_key", lambda settings=None: "glm-configured")
+    monkeypatch.setattr("app.services.voice_asr.dashscope_key", lambda settings=None: "")
+    monkeypatch.setattr("app.services.voice_asr.transcribe_with_minimax", fake_minimax)
+    monkeypatch.setattr("app.services.voice_asr.transcribe_with_glm", fake_glm)
+    result = await transcribe_audio(_silent_wav(), filename="speech.wav")
+    assert result["success"] is False
+    assert result["message"] == "未检测到有效语音，请重试"
+    assert called == {"minimax": 0, "glm": 0}
+    assert FAKE_MINIMAX_KEY not in str(result)
+
+
+@pytest.mark.asyncio
+async def test_minimax_empty_transcript_does_not_call_glm(monkeypatch):
+    called = {"glm": 0}
+
+    async def empty_minimax(*args, **kwargs):
+        return "", 0.8
+
+    async def fake_glm(*args, **kwargs):
+        called["glm"] += 1
+        return "不该走到这里"
+
+    monkeypatch.setattr("app.services.voice_asr.minimax_key", lambda settings=None: FAKE_MINIMAX_KEY)
+    monkeypatch.setattr("app.services.voice_asr.glm_key", lambda settings=None: "glm-configured")
+    monkeypatch.setattr("app.services.voice_asr.dashscope_key", lambda settings=None: "")
+    monkeypatch.setattr("app.services.voice_asr.transcribe_with_minimax", empty_minimax)
+    monkeypatch.setattr("app.services.voice_asr.transcribe_with_glm", fake_glm)
+    result = await transcribe_audio(b"pcm-bytes")
+    assert result["success"] is False
+    assert result["engine"] == "minimax"
+    assert result["message"] == "未检测到有效语音，请重试"
+    assert called["glm"] == 0
+
+
 @pytest.mark.asyncio
 async def test_empty_recording_still_rejected_before_minimax(monkeypatch):
     monkeypatch.setattr("app.services.voice_asr.minimax_key", lambda settings=None: FAKE_MINIMAX_KEY)
