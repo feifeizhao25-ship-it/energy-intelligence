@@ -1,7 +1,6 @@
 """2026-12-27 国内版：语音降级、朗读清洗、文献待审核与审核发布。"""
 from __future__ import annotations
 
-import json
 from datetime import date
 
 import pytest
@@ -25,6 +24,8 @@ def test_speakable_text_strips_markdown_and_citations():
     spoken = speakable_text("### 结论\n**8.5%** 见 [依据](https://example.com) [1]")
     assert spoken == "结论 8.5% 见 依据"
     assert "#" not in spoken and "*" not in spoken
+    noisy = "![" * 400
+    assert speakable_text(noisy + " 光伏") == noisy + " 光伏"
 
 
 def test_wav_duration_and_size_limits():

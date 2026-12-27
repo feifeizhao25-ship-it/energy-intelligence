@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user_id
-from app.library import admin_review, feed as fd
+from app.library import admin_review
 from app.library import service, store
 from app.models.user import User
 from app.services.review_queue import build_review_queue

@@ -138,7 +138,10 @@ void main() {
     final speaker = voice.speaker as _Speaker;
     expect(speaker.events.last, 'speak:zh-CN:内部收益率约 8.5%。');
     expect(find.byTooltip('停止朗读'), findsOneWidget);
-    expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
+    expect(
+      find.descendant(of: find.byTooltip('停止朗读'), matching: find.byIcon(Icons.stop_rounded)),
+      findsOneWidget,
+    );
 
     await t.tap(find.byTooltip('停止朗读'));
     await t.pump();

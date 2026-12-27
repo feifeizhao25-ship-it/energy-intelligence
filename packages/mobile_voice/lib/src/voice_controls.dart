@@ -348,7 +348,7 @@ class _PlayingSpeakerIconState extends State<_PlayingSpeakerIcon> with SingleTic
   Widget build(BuildContext context) {
     return FadeTransition(
       opacity: Tween<double>(begin: 0.35, end: 1).animate(_pulse),
-      child: const Icon(Icons.volume_up_rounded, size: 20),
+      child: const Icon(Icons.stop_rounded, size: 20),
     );
   }
 }
