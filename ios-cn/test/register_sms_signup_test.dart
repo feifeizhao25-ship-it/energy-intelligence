@@ -21,8 +21,14 @@ class _FakeSignupApi {
     required String code,
     required bool consent,
     String? signupSource,
+    bool agreedTerms = false,
+    bool acceptedPolicies = false,
+    bool ageConfirmed = false,
   }) async {
     expect(consent, isTrue);
+    expect(agreedTerms, isTrue);
+    expect(acceptedPolicies, isTrue);
+    expect(ageConfirmed, isTrue);
     if (verifyError != null) throw verifyError!;
     verified.add('$phone:$code');
     sources.add(signupSource);

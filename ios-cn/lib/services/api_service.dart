@@ -604,8 +604,7 @@ class ApiService {
     String style,
   ) async {
     final resp = await _client
-        .post(
-          _uri('/api/v1/ai/chat-json'),
+        .post(_uri('/api/v1/ai/chat-json'),
           headers: _headers,
           body: jsonEncode({'message': message, 'style': style}),
         )

@@ -18,6 +18,9 @@ typedef VerifySignupCodeFn =
       required String code,
       required bool consent,
       String? signupSource,
+      bool agreedTerms,
+      bool acceptedPolicies,
+      bool ageConfirmed,
     });
 
 /// 国内版注册：和网页版「手机号登录 / 注册」走同一套真实接口。
@@ -171,25 +174,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _error = null;
     });
     try {
-      final source = selectedSignupSource(_sourceOptions, _signupSource);
-      if (widget.verify != null) {
-        await widget.verify!(
-          phone: _normalizedPhone()!,
-          code: code,
-          consent: true,
-          signupSource: source,
-        );
-      } else {
-        await ApiService.loginWithSms(
-          phone: _normalizedPhone()!,
-          code: code,
-          consent: true,
-          signupSource: source,
-          agreedTerms: true,
-          acceptedPolicies: true,
-          ageConfirmed: true,
-        );
-      }
+      await (widget.verify ?? ApiService.loginWithSms)(
+        phone: _normalizedPhone()!,
+        code: code,
+        consent: true,
+        signupSource: selectedSignupSource(_sourceOptions, _signupSource),
+        agreedTerms: true,
+        acceptedPolicies: true,
+        ageConfirmed: true,
+      );
       if (!mounted) return;
       Navigator.of(
         context,
