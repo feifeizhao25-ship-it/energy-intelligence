@@ -227,6 +227,34 @@ def fill_edit_by_hint(hint, value, secret=False, double_tap=False):
             return fill_edit(i, value, secret=secret, double_tap=double_tap)
     print(f'EDIT fill hint={hint!r} NOT FOUND among {len(fields)} fields', flush=True); return False
 
+def do_login_eq(tag=''):
+    fields = edit_texts()
+    email_ok = fill_edit(0, EMAIL, double_tap=True) if len(fields) >= 1 else False
+    pw_ok = fill_edit(1, PW, secret=True, double_tap=True) if len(fields) >= 2 else False
+    print(f'LOGIN fields email_ok={email_ok} pw_ok={pw_ok}', flush=True)
+    got = tap_text(['Sign in'], 10)
+    print(f'LOGIN Sign in tap={got!r}', flush=True)
+    if not got: tapxy(540, 1594, 2)
+    time.sleep(6); shot(tag + 'login-after-signin')
+    full_ocr(tag + 'login-after-signin')
+    logcat_api('login')
+    if is_login_page(ocr_text(tag + 'login-after-signin')):
+        print('LOGIN still on login page, retrying Sign in once', flush=True)
+        tap_text(['Sign in'], 8) or tapxy(540, 1594, 2)
+        time.sleep(6); shot(tag + 'login-retry-signin')
+        full_ocr(tag + 'login-retry-signin')
+    return is_home(ocr_text(tag + 'login-after-signin')) or is_home(ocr_text(tag + 'login-retry-signin'))
+
+def ensure_logged_in(tag):
+    ok, _ = app_resumed()
+    if not ok:
+        launch()
+    shot(tag + '-ensure'); time.sleep(1)
+    if is_home(ocr_text(tag + '-ensure')): return True
+    print('NOT on home, relaunching and logging in with the probe account', flush=True)
+    run('adb', 'shell', 'am', 'force-stop', PKG, timeout=20); time.sleep(2); launch(); time.sleep(3)
+    return do_login_eq(tag=tag)
+
 def verdict(k, ok, note=''):
     V[k] = {'result': ok, 'note': note}; print(f'VERDICT {k}={ok} {note}', flush=True)
 
@@ -247,40 +275,53 @@ try:
     tapxy(788, 1066, 2); time.sleep(6); shot('02d-after-signup-retry'); logcat_diag('signup')
     t02 = ocr_text('02b-after-register'); t02d = ocr_text('02d-after-signup-retry')
     home02 = is_home(t02) or is_home(t02d)
-    verdict('02-register', 'PASS' if home02 else 'FAIL', f"OCR 02b: '{ev_head('02b-after-register')}'; OCR 02d: '{ev_head('02d-after-signup-retry')}'")
+    fallback_note = ''
+    if not home02:
+        print('REGISTER did not reach home; account may already exist, trying login with the probe account', flush=True)
+        run('adb', 'shell', 'am', 'force-stop', PKG, timeout=20); time.sleep(2); launch(); time.sleep(3); shot('02e-login-page')
+        logged_in = do_login_eq(tag='L')
+        home02 = logged_in
+        fallback_note = f"注册未完成；改用已有账号登录 {'成功' if logged_in else '失败'}（该邮箱在 #15 已注册成功，重注册应被服务端拒绝），继续走查。"
+        print(f'REGISTER-FALLBACK logged_in={logged_in}', flush=True)
+    verdict('02-register', 'PASS' if (home02 and not fallback_note) else 'FAIL', f"OCR 02b: '{ev_head('02b-after-register')}'; OCR 02d: '{ev_head('02d-after-signup-retry')}'" + (f' {fallback_note}' if fallback_note else ''))
     net_probe()
-    ensure_app()
+    ensure_logged_in('04')
     tap_text(['Projects'], 12); time.sleep(3); shot('04a-projects'); print_ui('04a')
     tap_text(['New project'], 12); time.sleep(3); shot('04b-new-project-form'); print_ui('04b')
-    FIELDS = [('Texas 20 MW', 0, 'Probe Solar 120'), ('e.g. 20', 1, '20'), ('Austin, Texas', 2, 'Austin, Texas'), ('30.27', 3, '30.27'), ('-97.74', 4, '-97.74')]
-    for hint, idx, val in FIELDS:
-        if not fill_edit_by_hint(hint, val, double_tap=True):
-            fill_edit(idx, val, double_tap=True)
-    shot('04b2-form-filled')
-    tap_text(['Create project'], 10); time.sleep(5); shot('04c-after-create')
+    t04b = ocr_text('04b-new-project-form')
+    form_open = ('New project' in t04b) and ('step 2 of 2' not in t04b.lower()) and not is_login_page(t04b)
+    if form_open:
+        FIELDS = [('Texas 20 MW', 0, 'Probe Solar 120'), ('e.g. 20', 1, '20'), ('Austin, Texas', 2, 'Austin, Texas'), ('30.27', 3, '30.27'), ('-97.74', 4, '-97.74')]
+        for hint, idx, val in FIELDS:
+            if not fill_edit_by_hint(hint, val, double_tap=True):
+                fill_edit(idx, val, double_tap=True)
+        shot('04b2-form-filled')
+        tap_text(['Create project'], 10); time.sleep(5); shot('04c-after-create')
+    else:
+        print('New project form did not open; skipping form fill (do not type into the wrong screen)', flush=True)
+        shot('04c-after-create')
     t04c = ocr_text('04c-after-create')
-    created = ('Probe Solar' in t04c) or (('Projects' in t04c) and ('Probe' in t04c))
-    verdict('04-roi-project', 'PASS' if created else 'FAIL', f"OCR 04c: '{ev_head('04c-after-create')}'")
+    low04c = t04c.lower()
+    created = ('probe solar 120' in low04c) and ('step 2 of 2' not in low04c) and not is_login_page(t04c)
+    verdict('04-roi-project', 'PASS' if (form_open and created) else 'FAIL', f"OCR 04b(form): '{ev_head('04b-new-project-form')}'; OCR 04c: '{ev_head('04c-after-create')}'")
     tap_text(['Projects'], 10); time.sleep(3); shot('04d-projects-list')
     t04d = ocr_text('04d-projects-list')
-    verdict('04-projects-list', 'PASS' if ('Probe Solar 120' in t04d) else 'FAIL', f"OCR 04d: '{ev_head('04d-projects-list')}'")
-    ensure_app()
+    low04d = t04d.lower()
+    verdict('04-projects-list', 'PASS' if (('probe solar 120' in low04d) and ('projects' in low04d) and ('step 2 of 2' not in low04d) and not is_login_page(t04d)) else 'FAIL', f"OCR 04d: '{ev_head('04d-projects-list')}'")
+    ensure_logged_in('03')
     tap_text(['Settings'], 12); time.sleep(2); shot('03a-settings'); print_ui('03a')
     swipe_up()
     tap_text(['Sign out'], 10); time.sleep(2); shot('03a2-signout-dialog')
     tap_text(['OK'], 10); time.sleep(3); shot('03b-after-logout')
     t03b = ocr_text('03b-after-logout')
     logged_out = is_login_page(t03b)
-    fill_edit(0, EMAIL, double_tap=True)
-    fill_edit(1, PW, secret=True, double_tap=True)
-    tap_text(['Sign in'], 10) or tapxy(540, 1594, 2)
-    time.sleep(6); shot('03c-after-relogin'); full_ocr('03c-after-relogin')
-    tap_text(['Sign in'], 8) or tapxy(540, 1594, 2)
-    time.sleep(4); shot('03d-retry-relogin')
-    t03c = ocr_text('03c-after-relogin'); t03d = ocr_text('03d-retry-relogin')
-    relog = is_home(t03c) or is_home(t03d)
-    verdict('03-logout-relogin', 'PASS' if (logged_out and relog) else 'FAIL', f"OCR 03b(logout): '{ev_head('03b-after-logout')}'; OCR 03c: '{ev_head('03c-after-relogin')}'; OCR 03d: '{ev_head('03d-retry-relogin')}'")
-    ensure_app()
+    relog = False
+    if logged_out:
+        relog = do_login_eq(tag='r')
+        time.sleep(2); shot('03c-after-relogin')
+    t03c = ocr_text('03c-after-relogin')
+    verdict('03-logout-relogin', 'PASS' if (logged_out and (relog or is_home(t03c))) else 'FAIL', f"OCR 03b(logout): '{ev_head('03b-after-logout')}'; OCR 03c: '{ev_head('03c-after-relogin')}'")
+    ensure_logged_in('05')
     tap_text(['Settings'], 12); time.sleep(2); shot('05a-settings')
     tap_text(['Plan & usage'], 12); time.sleep(3); shot('05-pricing')
     t05 = ocr_text('05-pricing')
@@ -288,7 +329,7 @@ try:
     tier_ok = ('Free' in t05) or ('Premium' in t05)
     usage_ok = ('Usage' in t05) or ('AI questions' in t05) or ('Projects' in t05)
     verdict('05-pricing', 'PASS' if (plan_ok and tier_ok and usage_ok and not is_login_page(t05)) else 'FAIL', f"OCR 05: '{ev_head('05-pricing')}'; 注：应用内不显示 $12.99/$99.99（页脚写明改套餐请用网站 Pricing 页）")
-    ensure_app()
+    ensure_logged_in('06')
     tap_text(['Settings'], 12); time.sleep(2); shot('06a-settings')
     legal_tap = tap_text(['Privacy', 'Terms', 'Privacy Policy', 'Terms of Service', 'Legal', 'Library', 'Energy library', 'Data & privacy'], 12)
     time.sleep(3); shot('06b-privacy-terms')
