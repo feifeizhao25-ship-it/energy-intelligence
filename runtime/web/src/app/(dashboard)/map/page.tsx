@@ -4,6 +4,7 @@ import VectorLayerPanel from '@/components/map/VectorLayerPanel';
 import MapExplanation from '@/components/map/MapExplanation';
 import { ProvinceBlockChart } from '@/components/map/ProvinceBlockChart';
 import { PageHeader } from '@/components/ui/design-system';
+import { HeroBanner } from '@/components/ui/HeroBanner';
 
 export const metadata: Metadata = {
     title: '新能源资源地图 | 新能源智库',
@@ -13,6 +14,11 @@ export const metadata: Metadata = {
 export default function Page() {
     return <div className="flex min-w-0 flex-col gap-4">
         <div className="order-2 md:order-1">
+            <HeroBanner
+                src="/images/energy_map_card.jpg"
+                alt="能源地图与数据洞察"
+                caption="省级离线辐照与风速样本"
+            />
             <MapExplanation>
                 <PageHeader
                     kicker="资源"

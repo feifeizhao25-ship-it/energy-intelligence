@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../theme/app_theme.dart';
 import '../../models/project.dart';
 import '../../services/api_service.dart';
+import '../../widgets/photo_widgets.dart';
 import '../../widgets/project_card.dart';
 import 'create_project_screen.dart';
 import 'project_detail_screen.dart';
@@ -134,41 +134,26 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(16),
-                                      child: Image.asset('assets/images/en_empty_substation.webp', height: 150, fit: BoxFit.cover,
-                                          errorBuilder: (_, _, _) => SizedBox(height: 150)),
-                                    ),
-                                    SizedBox(height: 14),
-                                    Text(
-                                      '还没有项目',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    SizedBox(height: 6),
-                                    Text(
-                                      '点击下方“新建项目”创建第一个项目；右下角的按钮可直接做资源评估。',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: context.eiMuted,
-                                        height: 1.5,
-                                      ),
-                                    ),
-                                    SizedBox(height: 16),
-                                    FilledButton.icon(
-                                      key: Key('createProjectEmptyCta'),
-                                      onPressed: _create,
-                                      icon: Icon(Icons.add),
-                                      label: Text('新建项目'),
+                                    EnEmptyState(
+                                      title: '还没有项目',
+                                      message: '点击下方“新建项目”创建第一个项目；右下角的按钮可直接做资源评估。',
+                                      actionLabel: '新建项目',
+                                      actionKey: const Key('createProjectEmptyCta'),
+                                      onAction: _create,
                                     ),
                                   ],
                                 ),
                               ),
                             )
-                          : Center(child: Text('没有找到匹配的项目')))
+                          : const Center(
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 32),
+                                child: EnEmptyState(
+                                  title: '没有找到匹配的项目',
+                                  message: '换一个关键词，或把筛选改回“全部”再看看。',
+                                ),
+                              ),
+                            ))
                     : ListView.builder(
                         padding: EdgeInsets.all(16),
                         itemCount: filtered.length,

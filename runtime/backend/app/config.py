@@ -252,7 +252,11 @@ class Settings(BaseSettings):
     NENGJIAN_GLM_API_KEY: Optional[str] = None
     NENGJIAN_MINIMAX_CN_API_KEY: Optional[str] = None
     MINIMAX_CN_API_KEY: Optional[str] = None
+    MINIMAX_API_KEY: Optional[str] = None
     MINIMAX_CN_GROUP_ID: Optional[str] = None
+    MINIMAX_CN_BASE_URL: str = "https://api.minimaxi.com"
+    MINIMAX_CN_ASR_URL: str = "https://api.minimaxi.com/v1/speech_to_text"
+    MINIMAX_CN_ASR_MODEL: str = "asr-1.0"
     MINIMAX_CN_TTS_URL: str = "https://api.minimaxi.com/v1/t2a_v2"
     MINIMAX_CN_TTS_MODEL: str = "speech-02-hd"
     MINIMAX_CN_TTS_VOICE: str = "female-shaonv"
@@ -333,7 +337,8 @@ class Settings(BaseSettings):
     # 审图号从环境变量或 MAP_CONFIG_FILE / data/map_config.json 读。空着时接口写「审图号未配置」，不在代码里编造编号。
     MAP_APPROVAL_NO: Optional[str] = None
     MAP_CONFIG_FILE: str = ""
-    # 语音转写。密钥走 GLM_API_KEY / DASHSCOPE_API_KEY，不在这里写密钥。
+    # 语音转写。国内默认优先 MiniMax asr-1.0（MINIMAX_CN_API_KEY / MINIMAX_API_KEY），
+    # 失败后再降级 GLM_API_KEY / DASHSCOPE_API_KEY。不在这里写密钥。
     VOICE_ASR_PROVIDER: str = "auto"
     VOICE_ASR_MODEL: str = "qwen3-asr-flash"
     VOICE_ASR_GLM_MODEL: str = "glm-asr-2512"

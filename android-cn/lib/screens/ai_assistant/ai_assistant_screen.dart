@@ -169,7 +169,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           const EnBanner(
-            asset: 'assets/images/en_ai_control.webp',
+            asset: 'assets/images/energy_hero_banner.jpg',
             caption: '新能源智库AI助手',
             chips: [(Icons.wb_sunny_outlined, '光伏风电'), (Icons.trending_up, '收益测算'), (Icons.battery_charging_full_outlined, '储能')],
             height: 150,

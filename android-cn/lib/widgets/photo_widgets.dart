@@ -80,20 +80,26 @@ class EnPhotoCard extends StatelessWidget {
   }
 }
 
-/// 空状态：照片 + 标题 + 说明
+/// 空状态：照片 + 标题 + 说明 + 可选快捷引导按钮
 class EnEmptyState extends StatelessWidget {
   const EnEmptyState({
     super.key,
     required this.title,
     required this.message,
-    this.asset = 'assets/images/en_empty_substation.webp',
-    this.imageHeight = 150,
+    this.asset = 'assets/images/energy_empty_state.jpg',
+    this.imageHeight = 168,
+    this.actionLabel,
+    this.onAction,
+    this.actionKey,
   });
 
   final String title;
   final String message;
   final String asset;
   final double imageHeight;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final Key? actionKey;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +113,10 @@ class EnEmptyState extends StatelessWidget {
       Text(title, textAlign: TextAlign.center, style: TextStyle(fontSize: 17, height: 1.4, fontWeight: FontWeight.w700, color: context.eiStrong)),
       const SizedBox(height: 6),
       Text(message, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.6, color: context.eiMuted)),
+      if (actionLabel != null && onAction != null) ...[
+        const SizedBox(height: 16),
+        FilledButton(key: actionKey, onPressed: onAction, child: Text(actionLabel!)),
+      ],
     ]);
   }
 }

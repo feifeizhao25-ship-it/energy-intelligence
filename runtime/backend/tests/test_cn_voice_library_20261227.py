@@ -54,6 +54,7 @@ async def test_asr_prefers_glm_when_configured(monkeypatch):
         assert blob == b"pcm-bytes"
         return "江苏电价"
 
+    monkeypatch.setattr("app.services.voice_asr.minimax_key", lambda settings=None: "")
     monkeypatch.setattr("app.services.voice_asr.glm_key", lambda settings=None: "configured")
     monkeypatch.setattr("app.services.voice_asr.dashscope_key", lambda settings=None: "")
     monkeypatch.setattr("app.services.voice_asr.transcribe_with_glm", fake_glm)
@@ -64,6 +65,7 @@ async def test_asr_prefers_glm_when_configured(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_asr_without_any_engine_mentions_keys_and_keyboard(monkeypatch):
+    monkeypatch.setattr("app.services.voice_asr.minimax_key", lambda settings=None: "")
     monkeypatch.setattr("app.services.voice_asr.dashscope_key", lambda settings=None: "")
     monkeypatch.setattr("app.services.voice_asr.glm_key", lambda settings=None: "")
     result = await transcribe_audio(b"RIFF fake audio", filename="speech.wav")

@@ -17,6 +17,7 @@ import { citationText, dateLines } from '@/lib/assistant/citation-text';
 import { ASSISTANT_UNREACHABLE_ZH, visibleAssistantError } from '@/lib/assistant/chat-failure';
 import { applyAssistantStreamEvent, runAssistantRequest, settleAssistantMessages } from '@/lib/assistant/live-turn';
 import type { StoredSource } from '@/lib/assistant/answer-store';
+import { HeroBanner } from '@/components/ui/HeroBanner';
 
 interface Message {
     id: string;
@@ -237,6 +238,13 @@ export default function AssistantPage() {
                 <div className="flex-1 overflow-y-auto p-6 space-y-6 pb-32">
                     {messages.length === 1 && (
                         <div className="max-w-3xl mx-auto">
+                            <div className="mb-6">
+                                <HeroBanner
+                                    src="/images/energy_hero_banner.jpg"
+                                    alt="AI 能源专家对话主视觉"
+                                    caption="还没有历史对话时，可以从下面的快捷问题开始。"
+                                />
+                            </div>
                             <div className="grid grid-cols-2 gap-3 mb-8">
                                 {quickPrompts.map((prompt, i) => (
                                     <button

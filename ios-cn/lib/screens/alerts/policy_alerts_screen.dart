@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/photo_widgets.dart';
 import '../../services/api_service.dart';
 
 class PolicyAlertsScreen extends StatefulWidget {
@@ -93,7 +94,12 @@ class _PolicyAlertsScreenState extends State<PolicyAlertsScreen> {
           for (final row in subscriptions) Text('${row['province']} · ${row['tech'] ?? row['topic'] ?? ''}'),
           const SizedBox(height: 16),
           if (_loading) const LinearProgressIndicator(),
-          if (!_loading && changes.isEmpty) Text(empty, key: const Key('policyAlertEmpty')),
+          if (!_loading && changes.isEmpty)
+            EnEmptyState(
+              key: const Key('policyAlertEmpty'),
+              title: '暂无新增政策变更',
+              message: empty,
+            ),
           for (final item in changes) ...[
             Text('${item['title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
             Text('生效日期：${item['effective_date'] ?? item['effectiveDate'] ?? '未标注'}'),

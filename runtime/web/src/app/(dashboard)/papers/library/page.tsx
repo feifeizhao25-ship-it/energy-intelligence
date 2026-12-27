@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import Image from 'next/image';
 import {
     Folder,
     MoreVertical,
@@ -194,13 +195,12 @@ export default function LibraryPage() {
                                 <p className="text-xs font-black uppercase tracking-widest">正在索引云端库...</p>
                             </div>
                         ) : filteredPapers.length === 0 ? (
-                            <div className="h-full flex flex-col items-center justify-center text-slate-200 gap-6 p-12">
-                                <div className="w-24 h-24 rounded-[40px] bg-slate-50 flex items-center justify-center">
-                                    <BookOpen className="w-12 h-12" />
-                                </div>
+                            <div className="h-full flex flex-col items-center justify-center gap-6 p-12">
+                                <Image src="/images/energy_library_cover.jpg" alt="" width={1280} height={720} className="h-40 w-full max-w-lg rounded-2xl object-cover" />
                                 <div className="text-center space-y-2">
                                     <h3 className="text-lg font-black text-slate-900">文献库空空如也</h3>
-                                    <p className="text-sm font-medium text-slate-400">您可以上传 PDF 或在学术检索页面收藏您感兴趣的文献。</p>
+                                    <p className="text-sm font-medium text-slate-500">您可以上传 PDF 或在学术检索页面收藏您感兴趣的文献。下一步：先去检索一篇论文。</p>
+                                    <Link href="/papers" className="inline-flex rounded-xl bg-green-600 px-4 py-2 text-sm font-bold text-white">去检索文献</Link>
                                 </div>
                             </div>
                         ) : (

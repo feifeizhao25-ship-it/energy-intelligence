@@ -11,6 +11,7 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData, rootBundle
 import 'package:mobile_voice/mobile_voice.dart';
 
 import '../../services/api_service.dart';
+import '../../widgets/photo_widgets.dart';
 import 'library_live.dart';
 
 const bool kShowPendingLibrary = bool.fromEnvironment('SHOW_PENDING_LIBRARY');
@@ -434,6 +435,13 @@ class _ReferenceLibraryPageState extends State<ReferenceLibraryPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
+        const EnBanner(
+          asset: 'assets/images/energy_library_cover.jpg',
+          caption: '政策与研究文献，对照官方原文整理',
+          chips: [(Icons.menu_book_outlined, '已审核'), (Icons.verified_outlined, '写明出处')],
+          height: 156,
+        ),
+        const SizedBox(height: 12),
         Text(s.intro, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.5)),
         if (widget.showPending)
           Container(
@@ -475,13 +483,13 @@ class _ReferenceLibraryPageState extends State<ReferenceLibraryPage> {
             margin: const EdgeInsets.only(top: 32),
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(16)),
-            child: Column(children: [
-              Icon(Icons.fact_check_outlined, size: 40, color: theme.colorScheme.primary),
-              const SizedBox(height: 12),
-              Text(s.emptyReviewTitle, style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              Text(s.emptyReviewBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.5)),
-            ]),
+            child: EnEmptyState(
+              title: s.emptyReviewTitle,
+              message: s.emptyReviewBody,
+              actionLabel: '先去做光伏测算',
+              actionKey: const Key('library-empty-review-cta'),
+              onAction: () => Navigator.of(context).pushNamed('/finance'),
+            ),
           )
         else ...[
           const SizedBox(height: 12),
@@ -547,13 +555,18 @@ class _ReferenceLibraryPageState extends State<ReferenceLibraryPage> {
             Container(
               key: const Key('library-empty-search'),
               padding: const EdgeInsets.all(24),
-              child: Column(children: [
-                Icon(Icons.search_off, size: 36, color: theme.colorScheme.outline),
-                const SizedBox(height: 8),
-                Text(s.emptySearchTitle, style: theme.textTheme.titleSmall),
-                const SizedBox(height: 4),
-                Text(s.emptySearchBody, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-              ]),
+              child: EnEmptyState(
+                title: s.emptySearchTitle,
+                message: s.emptySearchBody,
+                imageHeight: 140,
+                actionLabel: '清除筛选再试',
+                actionKey: const Key('library-empty-search-cta'),
+                onAction: () => setState(() {
+                  _query = '';
+                  _category = null;
+                  _status = null;
+                }),
+              ),
             )
           else
             for (final e in shown) _card(context, s, e),
