@@ -6,7 +6,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 import 'project_wire.dart';
 
 class ApiException implements Exception {
@@ -31,8 +30,8 @@ class ApiService {
     if (_baseUrl.isEmpty || !_baseUrl.startsWith('https://')) {
       throw StateError('API_BASE_URL must be supplied as an HTTPS URL');
     }
-    final prefs = await SharedPreferences.getInstance();
-    _token = prefs.getString('energy_token');
+    _token = await _secureStorage.read(key: 'energy_token');
+    // Token is read from FlutterSecureStorage above, the same store login()/register() write to.
   }
 
   static void setToken(String token) => _token = token;
