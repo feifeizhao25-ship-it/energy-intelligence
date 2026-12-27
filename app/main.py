@@ -216,6 +216,7 @@ from app.api.v1 import privacy as v1_privacy  # noqa: E402
 from app.api.v1 import research as v1_research  # noqa: E402
 from app.api.v1 import resource as v1_resource  # noqa: E402
 from app.api.v1 import users as v1_users  # noqa: E402
+from app.api.v1 import workbench as v1_workbench  # noqa: E402
 from app.core.subscription import QuotaExceeded  # noqa: E402
 from app.routers import misc, personalization, projects, skills_executor  # noqa: E402
 
@@ -249,6 +250,7 @@ app.include_router(v1_market.router, prefix="/api/v1", tags=["market"])
 app.include_router(v1_alerts.router, prefix="/api/v1", tags=["alerts"])
 app.include_router(v1_analytics.router, prefix="/api/v1", tags=["analytics"])
 app.include_router(v1_billing.router, prefix="/api/v1", tags=["billing"])
+app.include_router(v1_workbench.router, prefix="/api/v1", tags=["home"])
 app.include_router(projects.router, prefix="/api/v1", tags=["projects"])
 app.include_router(misc.router, prefix="/api/v1", tags=["misc"])
 app.include_router(personalization.router, prefix="/api/v1", tags=["personalization"])
