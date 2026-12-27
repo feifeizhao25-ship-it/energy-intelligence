@@ -205,10 +205,12 @@ def fill_edit(idx, value, secret=False, double_tap=False):
     if idx >= len(fields):
         print(f'EDIT fill idx={idx} FAILED: only {len(fields)} EditTexts', flush=True); return False
     f = fields[idx]
+    tapxy(f['x'], f['y'], 2)
     if double_tap:
-        tapxy(f['x'], f['y'], 1); time.sleep(1); tapxy(f['x'], f['y'], 1)
-    else:
-        tapxy(f['x'], f['y'], 2)
+        fields2 = edit_texts()
+        if idx < len(fields2):
+            f2 = fields2[idx]
+            tapxy(f2['x'], f2['y'], 1)
     time.sleep(1)
     type_text(value)
     time.sleep(1)
@@ -230,17 +232,36 @@ def fill_edit_by_hint(hint, value, secret=False, double_tap=False):
 def do_login_eq(tag=''):
     fields = edit_texts()
     email_ok = fill_edit(0, EMAIL, double_tap=True) if len(fields) >= 1 else False
+    if not email_ok:
+        cur = edit_texts()
+        if len(cur) >= 1 and not (cur[0]['text'] or '').strip():
+            print('LOGIN email field empty after fill, retrying once', flush=True)
+            email_ok = fill_edit(0, EMAIL, double_tap=True)
     pw_ok = fill_edit(1, PW, secret=True, double_tap=True) if len(fields) >= 2 else False
+    if not pw_ok:
+        cur = edit_texts()
+        if len(cur) >= 2 and not (cur[1]['text'] or '').strip():
+            print('LOGIN password field empty after fill, retrying once', flush=True)
+            pw_ok = fill_edit(1, PW, secret=True, double_tap=True)
     print(f'LOGIN fields email_ok={email_ok} pw_ok={pw_ok}', flush=True)
+    dismiss_kb()
+    print(f'LOGIN kb_visible_after_dismiss={kb_visible()}', flush=True)
     got = tap_text(['Sign in'], 10)
     print(f'LOGIN Sign in tap={got!r}', flush=True)
-    if not got: tapxy(540, 1594, 2)
+    if not got:
+        dismiss_kb()
+        got = tap_text(['Sign in'], 8)
+        print(f'LOGIN Sign in tap2={got!r}', flush=True)
+    if not got and not kb_visible():
+        tapxy(540, 1594, 2)
     time.sleep(6); shot(tag + 'login-after-signin')
     full_ocr(tag + 'login-after-signin')
     logcat_api('login')
     if is_login_page(ocr_text(tag + 'login-after-signin')):
         print('LOGIN still on login page, retrying Sign in once', flush=True)
-        tap_text(['Sign in'], 8) or tapxy(540, 1594, 2)
+        dismiss_kb()
+        tap_text(['Sign in'], 8)
+        if not kb_visible(): tapxy(540, 1594, 2)
         time.sleep(6); shot(tag + 'login-retry-signin')
         full_ocr(tag + 'login-retry-signin')
     return is_home(ocr_text(tag + 'login-after-signin')) or is_home(ocr_text(tag + 'login-retry-signin'))
