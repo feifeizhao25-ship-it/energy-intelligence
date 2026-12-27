@@ -428,7 +428,7 @@ class ApiService {
 
   /// Plan name, features, real usage and reset dates (GET /api/v1/billing/usage).
   static Future<Map<String, dynamic>> getUsage() async {
-    return await _get('/api/v1/billing/usage');
+    final resp = await _get('/api/v1/billing/usage'); return resp['data'] is Map ? Map<String, dynamic>.from(resp['data'] as Map) : resp;
   }
 
   /// Asks the assistant. [style] is "plain" (everyday words) or "pro" (technical). Throws [ApiException] on failure
