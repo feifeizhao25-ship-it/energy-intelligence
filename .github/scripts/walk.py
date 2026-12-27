@@ -156,12 +156,12 @@ def ensure_app():
         launch()
 
 def kb_visible():
-    o = run('adb', 'shell', 'dumpsys', 'input_method', timeout=30)
+    o = subprocess.CompletedProcess([], 0, dump() or '', '')
     for line in o.stdout.splitlines():
-        if 'mInputMethodWindowVisible' in line:
-            return 'true' in line.lower()
-    o2 = run('adb', 'shell', 'dumpsys', 'window', 'windows', timeout=30)
-    return 'InputMethod' in o2.stdout
+        if 'com.google.android.inputmethod.latin' in line:
+            return True
+    o2 = ''
+    return False
 
 def tap_text(cands, timeout=12):
     end = time.time() + timeout
@@ -281,7 +281,7 @@ def verdict(k, ok, note=''):
 
 try:
     t0 = time.time(); launch(); time.sleep(3); shot('01-cold-start')
-    shot01 = '01-cold-start'; t01 = ocr_text('01-cold-start'); _tries = 0
+    shot01 = '01-cold-start'; t01 = ocr_text('01-cold-start'); _tries = 0; _cal = os.environ.get('WALK_CALIB') == '1'; _la = len([n for n in ET.fromstring(dump() or '<x/>').iter('node') if (n.get('package') or '') == 'com.google.android.inputmethod.latin']) if _cal else -1; print(f'CALIB-A-OFF dump_latin={_la} kb={kb_visible()}', flush=True) if _cal else None; full_ocr('01-cold-start') if _cal else None; _ca = edit_texts() if _cal else []; time.sleep(3) if (_cal and not _ca) else None; _ca = edit_texts() if (_cal and not _ca) else _ca; (tapxy(_ca[0]['x'], _ca[0]['y'], 2) if _ca else None) if _cal else None; shot('calib-b-on') if _cal else None; _lb = len([n for n in ET.fromstring(dump() or '<x/>').iter('node') if (n.get('package') or '') == 'com.google.android.inputmethod.latin']) if _cal else -1; print(f'CALIB-B-ON dump_latin={_lb} kb={kb_visible()}', flush=True) if _cal else None; full_ocr('calib-b-on') if _cal else None; print('CALIB-B-WIN ' + ' | '.join([l.strip() for l in run('adb', 'shell', 'dumpsys', 'window', 'windows', timeout=30).stdout.splitlines() if 'InputMethod' in l][:6]), flush=True) if _cal else None; (run('adb', 'shell', 'input', 'keyevent', '4', timeout=20), time.sleep(2)) if _cal else None; shot('calib-c-back') if _cal else None; _lc = len([n for n in ET.fromstring(dump() or '<x/>').iter('node') if (n.get('package') or '') == 'com.google.android.inputmethod.latin']) if _cal else -1; print(f'CALIB-C-BACK dump_latin={_lc} kb={kb_visible()}', flush=True) if _cal else None; exit(0) if _cal else None
 
     while len(t01.strip()) < 50 and _tries < 5: print('OCR 01 empty, re-shooting', flush=True); time.sleep(3); shot('01-cold-start-retry'); t01 = ocr_text('01-cold-start-retry'); shot01 = '01-cold-start-retry'; _tries += 1
     verdict('01-cold-start', 'PASS' if is_login_page(t01) else 'FAIL', f"OCR 01: '{ev_head(shot01)}' (cold start shows login page)"); t02 = ''; t02d = ''
@@ -307,8 +307,8 @@ try:
             if idx >= 3: _i = next((i for i, f in enumerate(edit_texts()) if ((f['x'] < 540) if idx == 3 else (f['x'] > 540))), None); dismiss_kb() if _i is None else None; _i = next((i for i, f in enumerate(edit_texts()) if ((f['x'] < 540) if idx == 3 else (f['x'] > 540))), None) if _i is None else _i; _r = fill_edit(_i, val) if _i is not None else False; _got = next((f['text'] for f in edit_texts() if ((f['x'] < 540) if idx == 3 else (f['x'] > 540))), ''); _m = (_got == val); lat_ok = _m if idx == 3 else lat_ok; lng_ok = _m if idx == 4 else lng_ok; print(f'LAT/LNG idx={idx} side={_i} fill={_r} readback={_got!r} expected={val!r} match={_m}', flush=True); continue
             if not (dismiss_kb(), time.sleep(1), fill_edit_by_hint(hint, val, double_tap=True))[2]:
                 fill_edit(idx, val, double_tap=True)
-        dismiss_kb(); _fs = sorted(edit_texts(), key=lambda e: e['y']); lat_ok = lat_ok or (next((f['text'] for f in _fs if f['x'] < 540), '') == '30.27'); lng_ok = lng_ok or (next((f['text'] for f in _fs if f['x'] > 540), '') == '-97.74'); print(f'FORM-FILLED lat_ok={lat_ok} lng_ok={lng_ok}', flush=True); _pos_ok = (len(_fs) >= 3 and _fs[0]['text'] == 'Probe Solar 120' and _fs[1]['text'] == '20' and 'Austin' in _fs[2]['text']); print(f"FORM-POS pos_ok={_pos_ok} {[(e['x'], e['y'], e['text']) for e in _fs]}", flush=True); shot('04b2-form-filled')
-        _kbA = kb_visible(); (run('adb', 'shell', 'input', 'keyevent', '66', timeout=20), time.sleep(2)) if _kbA else None; _kb3 = kb_visible() if _kbA else _kbA; print(f'KB3 after ENTER-66 kb_visible={_kb3}', flush=True) if _kbA else None; (run('adb', 'shell', 'input', 'swipe', '540', '1100', '540', '500', '300', timeout=20), time.sleep(2)) if _kb3 else None; _cbn2 = [n for n in ET.fromstring(dump() or '<x/>').iter('node') if (n.get('text') or '') == 'Create project']; _cbm2 = _cbn2[0].get('bounds') if _cbn2 else None; _cbxy2 = center(_cbm2) if _cbm2 else None; _cbot2 = int(re.findall(r'\d+', _cbm2)[3]) if _cbm2 else 9999; print(f"CREATE-XY2 {_cbxy2} bounds={[_cbm2]} bottom={_cbot2} kb={_kb3}", flush=True); tapxy(_cbxy2[0], _cbxy2[1], 2) if (lat_ok and lng_ok and _cbxy2 and (not _kb3 or _cbot2 < 1250)) else print(f'CREATE-BLOCKED button bottom={_cbot2} kb={_kb3} not tapping Create', flush=True); time.sleep(5); shot('04c-after-create')
+        dismiss_kb(); _fs = sorted(edit_texts(), key=lambda e: e['y']); lat_ok = lat_ok or (next((f['text'] for f in _fs if f['x'] < 540), '') == '30.27'); lng_ok = lng_ok or (next((f['text'] for f in _fs if f['x'] > 540), '') == '-97.74'); print(f'FORM-FILLED lat_ok={lat_ok} lng_ok={lng_ok}', flush=True); _pos_ok = (len(_fs) >= 3 and _fs[0]['text'] == 'Probe Solar 120' and _fs[1]['text'] == '20' and 'Austin' in _fs[2]['text']); print(f"FORM-POS pos_ok={_pos_ok} {[(e['x'], e['y'], e['text']) for e in _fs]}", flush=True); shot('04b2-form-filled'); _cr = ('pixel is starting' in ocr_text('04b2-form-filled').lower()) or (len(_fs) == 0); print(f'CRASH-04 crash={_cr}', flush=True); (launch(), ensure_logged_in('04'), tap_text(['Projects'], 12), time.sleep(3), tap_text(['New project'], 12), time.sleep(3), shot('04b-retry-form')) if _cr else None; _rr = [(fill_edit_by_hint(h, v, double_tap=True) or fill_edit(i, v, double_tap=True)) for h, i, v in FIELDS] if _cr else []; lat_ok = lat_ok or (len(_rr) > 0 and _rr[0]) if _cr else lat_ok; lng_ok = lng_ok or (len(_rr) > 1 and _rr[1]) if _cr else lng_ok; print(f'FORM-RETRY lat_ok={lat_ok} lng_ok={lng_ok}', flush=True) if _cr else None
+        _kbA = kb_visible(); (run('adb', 'shell', 'input', 'keyevent', '66', timeout=20), time.sleep(2)) if _kbA else None; _kb3 = kb_visible() if _kbA else _kbA; print(f'KB3 after ENTER-66 kb_visible={_kb3}', flush=True) if _kbA else None; print('NO-SWIPE keyboard present, not swiping Create out of tree', flush=True) if _kb3 else None; _cbn2 = [n for n in ET.fromstring(dump() or '<x/>').iter('node') if (n.get('text') or '') == 'Create project']; _cbm2 = _cbn2[0].get('bounds') if _cbn2 else None; _cbxy2 = center(_cbm2) if _cbm2 else None; _cbot2 = int(re.findall(r'\d+', _cbm2)[3]) if _cbm2 else 9999; print(f"CREATE-XY2 {_cbxy2} bounds={[_cbm2]} bottom={_cbot2} kb={_kb3}", flush=True); tapxy(_cbxy2[0], _cbxy2[1], 2) if (lat_ok and lng_ok and _cbxy2 and (not _kb3 or _cbot2 < 1250)) else print(f'CREATE-BLOCKED button bottom={_cbot2} kb={_kb3} not tapping Create', flush=True); time.sleep(5); shot('04c-after-create')
     else:
         print('New project form did not open; skipping form fill (do not type into the wrong screen)', flush=True)
         shot('04c-after-create')
