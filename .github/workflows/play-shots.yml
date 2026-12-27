@@ -159,12 +159,12 @@ jobs:
           # --- ROI detail (06): Finance first card Solar PV Model, walk the 4-step wizard ---
           go('06-wizard',540,500); exec("""for _y in (1000,1250,1450,1000,1250,1450,1000,1250,1450,900,1100,1300):
      tap(200,_y); time.sleep(1)
-time.sleep(3)
-shot('06-roi-detail')
-tap(60,130); time.sleep(2)
-tap(60,130); time.sleep(2)
-shot('06-back-to-finance')""")
-          go('04-finance',756,1785)
+      time.sleep(3)
+      shot('06-roi-detail')
+      tap(60,130); time.sleep(2)
+      tap(60,130); time.sleep(2)
+      shot('06-back-to-finance')""")
+                go('04-finance',756,1785)
           # --- AI assistant (05) ---
           go('05-ai',972,1785)
           # --- Settings / subscription (07): avatar on the dashboard ---
