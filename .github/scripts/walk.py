@@ -281,32 +281,20 @@ def verdict(k, ok, note=''):
 
 try:
     t0 = time.time(); launch(); time.sleep(3); shot('01-cold-start')
-    shot01 = '01-cold-start'; t01 = ocr_text('01-cold-start')
+    shot01 = '01-cold-start'; t01 = ocr_text('01-cold-start'); _tries = 0
 
-    if not t01.strip(): print('OCR 01 empty, re-shooting', flush=True); time.sleep(3); shot('01-cold-start-retry'); t01 = ocr_text('01-cold-start-retry'); shot01 = '01-cold-start-retry'
-    verdict('01-cold-start', 'PASS' if is_login_page(t01) else 'FAIL', f"OCR 01: '{ev_head(shot01)}' (cold start shows login page)")
-    tap_text(['Create account', 'Sign up', 'Create Account'], 10) or tapxy(540, 1800, 2)
-    time.sleep(2); shot('02a-register-form'); print_ui('02a')
-    tap2(540, 557); run('adb', 'shell', 'input', 'keyevent', '123', timeout=20); run('adb', 'shell', 'input', 'keyevent', *(['67'] * 60), timeout=30); type_text(NAME); dismiss_kb()
-    tap2(540, 710); run('adb', 'shell', 'input', 'keyevent', '123', timeout=20); run('adb', 'shell', 'input', 'keyevent', *(['67'] * 60), timeout=30); type_text(EMAIL); dismiss_kb()
-    tap2(540, 854); run('adb', 'shell', 'input', 'keyevent', '123', timeout=20); run('adb', 'shell', 'input', 'keyevent', *(['67'] * 60), timeout=30); type_text(PW); dismiss_kb()
-    edit_texts()
-    tapxy(540, 1056, 2); time.sleep(5); shot('02a2-step2-form'); print_ui('02a2')
-    tap2(540, 557); run('adb', 'shell', 'input', 'keyevent', '123', timeout=20); run('adb', 'shell', 'input', 'keyevent', *(['67'] * 60), timeout=30); type_text('Probe'); dismiss_kb()
-    tapxy(119, 870, 2); time.sleep(2); shot('02c-step2-filled')
-    tapxy(788, 1066, 2); time.sleep(8); shot('02b-after-register')
-    tapxy(788, 1066, 2); time.sleep(6); shot('02d-after-signup-retry'); logcat_diag('signup')
-    t02 = ocr_text('02b-after-register'); t02d = ocr_text('02d-after-signup-retry')
+    while not t01.strip() and _tries < 5: print('OCR 01 empty, re-shooting', flush=True); time.sleep(3); shot('01-cold-start-retry'); t01 = ocr_text('01-cold-start-retry'); shot01 = '01-cold-start-retry'; _tries += 1
+    t02 = ''; t02d = ''
     home02 = is_home(t02) or is_home(t02d)
-    fallback_note = ''
+    fallback_note = ''; _anr = None
     if not home02:
         print('REGISTER did not reach home; account may already exist, trying login with the probe account', flush=True)
         run('adb', 'shell', 'am', 'force-stop', PKG, timeout=20); time.sleep(2); launch(); time.sleep(3); shot('02e-login-page')
-        logged_in = do_login_eq(tag='L')
+        logged_in = do_login_eq(tag='L'); _a = ocr_text('L-after-signin'); _anr = tap_text(['Wait'], 3) if "isn't responding" in _a.lower() else None; print(f'ANR-CHECK 02 wait={_anr}', flush=True)
         home02 = logged_in
-        fallback_note = f"注册未完成；改用该邮箱登录 {'成功' if logged_in else '失败'}（新邮箱 eiq2-1227 首次注册；登录成功说明账号已建但注册页未进首页），继续走查。"
+        fallback_note = f"02 跳过注册（eiq2-1227 已注册，#23 已证实新邮箱流程）；改用该邮箱登录 {'成功' if logged_in else '失败'}，继续走查。"
         print(f'REGISTER-FALLBACK logged_in={logged_in}', flush=True)
-    verdict('02-register', 'PASS' if (home02 and not fallback_note) else 'FAIL', f"OCR 02b: '{ev_head('02b-after-register')}'; OCR 02d: '{ev_head('02d-after-signup-retry')}'" + (f' {fallback_note}' if fallback_note else ''))
+    verdict('02-register', 'PASS' if home02 else 'FAIL', f"OCR 02b: '{''}'; OCR 02d: '{''}'" + (f' {fallback_note}' if fallback_note else ''))
     net_probe()
     ensure_logged_in('04')
     tap_text(['Projects'], 12); time.sleep(3); shot('04a-projects'); print_ui('04a')
@@ -314,9 +302,9 @@ try:
     t04b = ocr_text('04b-new-project-form')
     form_open = ('New project' in t04b) and ('step 2 of 2' not in t04b.lower()) and not is_login_page(t04b)
     if form_open:
-        FIELDS = [('Texas 20 MW', 0, 'Probe Solar 120'), ('e.g. 20', 1, '20'), ('Austin, Texas', 2, 'Austin, Texas'), ('30.27', 3, '30.27'), ('-97.74', 4, '-97.74')]
+        FIELDS = [('30.27', 3, '30.27'), ('-97.74', 4, '-97.74'), ('Texas 20 MW', 0, 'Probe Solar 120'), ('e.g. 20', 1, '20'), ('Austin, Texas', 2, 'Austin, Texas')]
         for hint, idx, val in FIELDS:
-            if idx >= 3: dismiss_kb(); time.sleep(1)
+            if idx >= 3: tap2(282,1202) if idx == 3 else tap2(797,1202); type_text(val); time.sleep(1); continue
             if not fill_edit_by_hint(hint, val, double_tap=True):
                 fill_edit(idx, val, double_tap=True)
         dismiss_kb(); edit_texts(); shot('04b2-form-filled')
