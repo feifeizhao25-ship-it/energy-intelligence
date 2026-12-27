@@ -11,6 +11,11 @@ class RegisterRequest(BaseModel):
     country: Optional[str] = None
     market: Literal["cn", "global"] = "cn"
     data_transfer_consent: bool = False
+    # 国内版注册必须明确同意服务协议与隐私政策；accepted_policies 为同义字段
+    agreed_terms: bool = False
+    accepted_policies: bool = False
+    # 国内版年龄门槛：须确认已年满现有草稿阈值（16 周岁）
+    age_confirmed: bool = False
     # 国内版注册来源题（可跳过）：只认九个枚举代码，其余在服务端丢掉；不进账号表
     signup_source: Optional[str] = Field(None, max_length=32)
     tech_focus: Optional[List[str]] = None

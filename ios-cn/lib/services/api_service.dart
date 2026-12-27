@@ -50,9 +50,11 @@ class ApiService {
   static Map<String, String> get _headers {
     final h = <String, String>{
       'Content-Type': 'application/json',
-      'X-App-Market': 'cn', // lets the server count wrong-language responses per edition
+      'X-App-Market':
+          'cn', // lets the server count wrong-language responses per edition
     };
-    if (_token != null) h['Authorization'] = 'Bearer $_token'; // zh-gate:allow HTTP 头
+    if (_token != null)
+      h['Authorization'] = 'Bearer $_token'; // zh-gate:allow HTTP 头
     return h;
   }
 
@@ -68,6 +70,8 @@ class ApiService {
     required String password,
     String? company,
     String? role,
+    required bool agreedTerms,
+    required bool ageConfirmed,
   }) async {
     final resp = await _post(
       '/api/v1/auth/register',
@@ -78,6 +82,9 @@ class ApiService {
         'company': ?company,
         'role': ?role,
         'market': 'cn',
+        'agreed_terms': agreedTerms,
+        'accepted_policies': agreedTerms,
+        'age_confirmed': ageConfirmed,
       },
     );
     final token = resp['access_token'] as String;
@@ -100,8 +107,14 @@ class ApiService {
     return token;
   }
 
-  static Future<void> sendSms({required String phone, required bool consent}) async {
-    await _post('/api/v1/auth/sms/send', body: {'phone': phone, 'consent': consent});
+  static Future<void> sendSms({
+    required String phone,
+    required bool consent,
+  }) async {
+    await _post(
+      '/api/v1/auth/sms/send',
+      body: {'phone': phone, 'consent': consent},
+    );
   }
 
   static Future<String> loginWithSms({
@@ -109,14 +122,23 @@ class ApiService {
     required String code,
     required bool consent,
     String? signupSource,
+    bool agreedTerms = false,
+    bool acceptedPolicies = false,
+    bool ageConfirmed = false,
   }) async {
-    final resp = await _post('/api/v1/auth/sms/login', body: {
-      'phone': phone,
-      'code': code,
-      'consent': consent,
-      // 注册来源题（可跳过）：只有这次登录新建账号时服务端才记录，只认枚举代码
-      'signup_source': ?signupSource,
-    });
+    final resp = await _post(
+      '/api/v1/auth/sms/login',
+      body: {
+        'phone': phone,
+        'code': code,
+        'consent': consent,
+        'agreed_terms': agreedTerms,
+        'accepted_policies': acceptedPolicies,
+        'age_confirmed': ageConfirmed,
+        // 注册来源题（可跳过）：只有这次登录新建账号时服务端才记录，只认枚举代码
+        'signup_source': ?signupSource,
+      },
+    );
     final token = _accessToken(resp);
     _token = token;
     await _secureStorage.write(key: 'energy_token', value: token);
@@ -133,7 +155,8 @@ class ApiService {
 
   static String _accessToken(Map<String, dynamic> resp) {
     final data = resp['data'];
-    if (data is Map && data['access_token'] is String) return data['access_token'] as String;
+    if (data is Map && data['access_token'] is String)
+      return data['access_token'] as String;
     return resp['access_token'] as String;
   }
 
@@ -166,13 +189,21 @@ class ApiService {
   }
 
   /// Creates a project. [body] comes from ProjectWire.toWire (the server's contract).
-  static Future<Map<String, dynamic>> createProject(Map<String, dynamic> body) async {
+  static Future<Map<String, dynamic>> createProject(
+    Map<String, dynamic> body,
+  ) async {
     return await _post('/api/v1/projects', body: body);
   }
 
   /// Sets (or, with null, clears and re-recognises from the address) the project's country.
-  static Future<Map<String, dynamic>> updateProjectCountry(String id, String? code) async {
-    return await _put('/api/v1/projects/$id/country', body: {'country_code': code});
+  static Future<Map<String, dynamic>> updateProjectCountry(
+    String id,
+    String? code,
+  ) async {
+    return await _put(
+      '/api/v1/projects/$id/country',
+      body: {'country_code': code},
+    );
   }
 
   static Future<void> deleteProject(String id) async {
@@ -210,13 +241,16 @@ class ApiService {
     String province = '',
     String city = '',
   }) async {
-    return await _post('/api/v1/resource/site-assessment', body: {
-      'lat': lat,
-      'lng': lng,
-      'name': name,
-      'province': province,
-      'city': city,
-    });
+    return await _post(
+      '/api/v1/resource/site-assessment',
+      body: {
+        'lat': lat,
+        'lng': lng,
+        'name': name,
+        'province': province,
+        'city': city,
+      },
+    );
   }
 
   /// 辐照与风速图层。数据来自服务端离线样本，响应里没有地图密钥。
@@ -233,7 +267,9 @@ class ApiService {
     final resp = await _get('/api/v1/resource/project-markers');
     final rows = resp['markers'];
     if (rows is List) {
-      return rows.map((item) => Map<String, dynamic>.from(item as Map)).toList();
+      return rows
+          .map((item) => Map<String, dynamic>.from(item as Map))
+          .toList();
     }
     return [];
   }
@@ -242,25 +278,33 @@ class ApiService {
     return await _get('/api/v1/alerts');
   }
 
-  static Future<Map<String, dynamic>> subscribePolicyAlert(String province, String tech) async {
-    return await _post('/api/v1/alerts/subscriptions', body: {
-      'province': province,
-      'tech': tech,
-      'topic': tech,
-    });
+  static Future<Map<String, dynamic>> subscribePolicyAlert(
+    String province,
+    String tech,
+  ) async {
+    return await _post(
+      '/api/v1/alerts/subscriptions',
+      body: {'province': province, 'tech': tech, 'topic': tech},
+    );
   }
 
   static Future<Map<String, dynamic>> getSettings() async {
     return await _get('/api/v1/settings');
   }
 
-  static Future<Map<String, dynamic>> calcFinanceSensitivity(Map<String, dynamic> body) async {
+  static Future<Map<String, dynamic>> calcFinanceSensitivity(
+    Map<String, dynamic> body,
+  ) async {
     return await _post('/api/v1/finance/sensitivity', body: body);
   }
 
   static Future<List<int>> exportOfficeFile(Map<String, dynamic> body) async {
     final resp = await _client
-        .post(_uri('/api/v1/exports/office'), headers: _headers, body: jsonEncode(body))
+        .post(
+          _uri('/api/v1/exports/office'),
+          headers: _headers,
+          body: jsonEncode(body),
+        )
         .timeout(const Duration(seconds: 30));
     if (resp.statusCode >= 400) {
       throw ApiException(resp.statusCode, '测算表格导出没有完成');
@@ -268,9 +312,15 @@ class ApiService {
     return resp.bodyBytes;
   }
 
-  static Future<List<int>> exportFeasibilityDraft(Map<String, dynamic> body) async {
+  static Future<List<int>> exportFeasibilityDraft(
+    Map<String, dynamic> body,
+  ) async {
     final resp = await _client
-        .post(_uri('/api/v1/exports/feasibility'), headers: _headers, body: jsonEncode(body))
+        .post(
+          _uri('/api/v1/exports/feasibility'),
+          headers: _headers,
+          body: jsonEncode(body),
+        )
         .timeout(const Duration(seconds: 20));
     if (resp.statusCode >= 400) {
       throw ApiException(resp.statusCode, '可研初稿导出没有完成');
@@ -480,9 +530,7 @@ class ApiService {
     final resp = await _get('/api/v1/research/papers', params);
     final rows = resp['items'] ?? resp['data'] ?? resp['papers'];
     if (rows is List) {
-      return rows
-          .map((e) => Map<String, dynamic>.from(e as Map))
-          .toList();
+      return rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
     }
     return [];
   }
@@ -500,8 +548,14 @@ class ApiService {
   }
 
   /// Replaces the registered sources. The server validates and answers in the account's language.
-  static Future<Map<String, dynamic>> putReportSources(String projectId, List<Map<String, String>> sources) async {
-    return await _put('/api/v1/finance/data-sources/$projectId', body: {'sources': sources});
+  static Future<Map<String, dynamic>> putReportSources(
+    String projectId,
+    List<Map<String, String>> sources,
+  ) async {
+    return await _put(
+      '/api/v1/finance/data-sources/$projectId',
+      body: {'sources': sources},
+    );
   }
 
   // ── Plan & usage, assistant, privacy ─────────────────────────────────────
@@ -512,12 +566,20 @@ class ApiService {
   }
 
   /// 把录音交给后端转写。无谷歌服务的设备在本机识别失败时走这条路径。
-  static Future<Map<String, dynamic>> transcribeVoice(List<int> bytes, {String filename = 'speech.wav'}) async {
+  static Future<Map<String, dynamic>> transcribeVoice(
+    List<int> bytes, {
+    String filename = 'speech.wav',
+  }) async {
     final req = http.MultipartRequest('POST', _uri('/api/v1/voice/asr'));
-    if (_token != null) req.headers['Authorization'] = 'Bearer $_token'; // zh-gate:allow HTTP 头
+    if (_token != null)
+      req.headers['Authorization'] = 'Bearer $_token'; // zh-gate:allow HTTP 头
     req.headers['X-App-Market'] = 'cn';
-    req.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
-    final streamed = await _client.send(req).timeout(const Duration(seconds: 60));
+    req.files.add(
+      http.MultipartFile.fromBytes('file', bytes, filename: filename),
+    );
+    final streamed = await _client
+        .send(req)
+        .timeout(const Duration(seconds: 60));
     final resp = await http.Response.fromStream(streamed);
     return _parse(resp);
   }
@@ -537,9 +599,15 @@ class ApiService {
 
   /// Asks the assistant. [style] is "plain" (everyday words) or "pro" (technical). Throws [ApiException] on failure
   /// so the screen can tell "quota used up" (429) from "service down".
-  static Future<Map<String, dynamic>> askAssistant(String message, String style) async {
+  static Future<Map<String, dynamic>> askAssistant(
+    String message,
+    String style,
+  ) async {
     final resp = await _client
-        .post(_uri('/api/v1/ai/chat-json'), headers: _headers, body: jsonEncode({'message': message, 'style': style}))
+        .post(_uri('/api/v1/ai/chat-json'),
+          headers: _headers,
+          body: jsonEncode({'message': message, 'style': style}),
+        )
         .timeout(const Duration(seconds: 90));
     return _parse(resp);
   }
@@ -591,14 +659,19 @@ class ApiService {
   }
 
   static Future<void> setWorkbenchEnabled(bool enabled) async {
-    await _put('/api/v1/home/workbench/preferences', body: {'enabled': enabled});
+    await _put(
+      '/api/v1/home/workbench/preferences',
+      body: {'enabled': enabled},
+    );
   }
 
   // ── Library (policy & data reference) ──────────────────────────────────────
 
-  static Future<Map<String, dynamic>> getLibraryEntries() async => await _get('/api/v1/library/entries', {'tz': _utcOffset()});
+  static Future<Map<String, dynamic>> getLibraryEntries() async =>
+      await _get('/api/v1/library/entries', {'tz': _utcOffset()});
 
-  static Future<Map<String, dynamic>> getLibraryFeed() async => await _get('/api/v1/library/feed', {'tz': _utcOffset()});
+  static Future<Map<String, dynamic>> getLibraryFeed() async =>
+      await _get('/api/v1/library/feed', {'tz': _utcOffset()});
 
   static Future<void> setLibraryPrefs(Map<String, dynamic> body) async {
     await _put('/api/v1/library/preferences', body: body);
@@ -609,7 +682,10 @@ class ApiService {
   }
 
   static Future<void> libraryOpened(String id) async {
-    await _post('/api/v1/library/opened/${Uri.encodeComponent(id)}', body: const {});
+    await _post(
+      '/api/v1/library/opened/${Uri.encodeComponent(id)}',
+      body: const {},
+    );
   }
 
   static Future<Map<String, dynamic>> _put(
@@ -627,7 +703,10 @@ class ApiService {
         .delete(_uri(path), headers: _headers)
         .timeout(const Duration(seconds: 15));
     if (resp.statusCode >= 400) {
-      throw ApiException(resp.statusCode, messageFromApiBody(resp.statusCode, resp.body));
+      throw ApiException(
+        resp.statusCode,
+        messageFromApiBody(resp.statusCode, resp.body),
+      );
     }
   }
 
@@ -638,6 +717,9 @@ class ApiService {
       if (decoded is Map<String, dynamic>) return decoded;
       return {'data': decoded};
     }
-    throw ApiException(resp.statusCode, messageFromApiBody(resp.statusCode, resp.body));
+    throw ApiException(
+      resp.statusCode,
+      messageFromApiBody(resp.statusCode, resp.body),
+    );
   }
 }

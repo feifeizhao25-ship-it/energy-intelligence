@@ -45,7 +45,14 @@ async def _rows(db_session):
 
 
 def _register_body(**extra):
-    return {"email": f"u{uuid.uuid4().hex[:8]}@example.com", "password": "SecurePass123!", "name": "测试用户", **extra}
+    return {
+        "email": f"u{uuid.uuid4().hex[:8]}@example.com",
+        "password": "SecurePass123!",
+        "name": "测试用户",
+        "agreed_terms": True,
+        "age_confirmed": True,
+        **extra,
+    }
 
 
 @pytest.mark.asyncio
@@ -105,7 +112,14 @@ async def test_sms_first_login_records_once(client, db_session, monkeypatch):
 
     monkeypatch.setattr(auth_api, "_read_sms_code", fake_read)
     monkeypatch.setattr(auth_api, "_drop_sms_code", fake_drop)
-    body = {"phone": "13912345678", "code": "123456", "consent": True, "signup_source": "xiaohongshu"}
+    body = {
+        "phone": "13912345678",
+        "code": "123456",
+        "consent": True,
+        "signup_source": "xiaohongshu",
+        "agreed_terms": True,
+        "age_confirmed": True,
+    }
     r = await client.post("/api/v1/auth/sms/login", json=body)
     assert r.status_code == 200, r.text
     assert [row.source for row in await _rows(db_session)] == ["xiaohongshu"]

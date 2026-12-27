@@ -73,9 +73,29 @@ from app.services.signup_source import public_options as signup_source_options, 
 router = APIRouter(prefix="/auth")
 
 
+def _terms_accepted(*, agreed_terms: bool = False, accepted_policies: bool = False) -> bool:
+    return agreed_terms is True or accepted_policies is True
+
+
+def _require_cn_signup_gates(*, market: str, agreed_terms: bool, accepted_policies: bool, age_confirmed: bool) -> None:
+    """国内版开户必须同时满足协议同意与现有年龄门槛；国际版保持原校验。"""
+    if market != "cn":
+        return
+    if not _terms_accepted(agreed_terms=agreed_terms, accepted_policies=accepted_policies):
+        raise HTTPException(status_code=400, detail="请先阅读并同意《用户协议》和《隐私政策》")
+    if age_confirmed is not True:
+        raise HTTPException(status_code=400, detail="请先确认已年满 16 周岁")
+
+
 @router.post("/register", response_model=SuccessResponse[TokenResponse], status_code=201)
 async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)):
     """Register new user account."""
+    _require_cn_signup_gates(
+        market=body.market,
+        agreed_terms=body.agreed_terms,
+        accepted_policies=body.accepted_policies,
+        age_confirmed=body.age_confirmed,
+    )
     # Check if email already exists
     result = await db.execute(select(User).where(User.email == body.email))
     existing = result.scalar_one_or_none()
@@ -373,6 +393,9 @@ class SmsLoginBody(BaseModel):
     code: str | None = None
     # 国内版注册来源题（可跳过）：只在这次登录新建账号时记录；只认枚举代码
     signup_source: str | None = Field(None, max_length=32)
+    agreed_terms: bool = False
+    accepted_policies: bool = False
+    age_confirmed: bool = False
 
 
 @router.get("/signup-source")
@@ -463,6 +486,12 @@ async def sms_login(body: SmsLoginBody, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.phone == phone))
     user = result.scalar_one_or_none()
     if user is None:
+        _require_cn_signup_gates(
+            market="cn",
+            agreed_terms=body.agreed_terms,
+            accepted_policies=body.accepted_policies,
+            age_confirmed=body.age_confirmed,
+        )
         now = datetime.now(timezone.utc)
         user = User(
             id=str(uuid.uuid4()),

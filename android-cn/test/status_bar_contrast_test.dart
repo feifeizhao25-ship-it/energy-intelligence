@@ -1,3 +1,5 @@
+import 'package:energy_app/screens/auth/login_screen.dart';
+import 'package:energy_app/theme/app_theme.dart';
 import 'package:energy_app/theme/system_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,8 +28,25 @@ void main() {
         ),
       ),
     );
-    final region = t.widget<AnnotatedRegion<SystemUiOverlayStyle>>(find.byType(AnnotatedRegion<SystemUiOverlayStyle>));
+    final region = t.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+      find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+    );
     expect(region.value.statusBarIconBrightness, Brightness.dark);
     expect(region.value.statusBarBrightness, Brightness.light);
+  });
+
+  testWidgets('登录页深色背景使用浅色状态栏图标', (t) async {
+    await t.pumpWidget(
+      MaterialApp(theme: AppTheme.buildTheme(), home: const LoginScreen()),
+    );
+    await t.pump();
+    final region = t.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+      find.descendant(
+        of: find.byType(LoginScreen),
+        matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+      ),
+    );
+    expect(region.value.statusBarIconBrightness, Brightness.light);
+    expect(region.value.statusBarBrightness, Brightness.dark);
   });
 }

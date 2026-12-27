@@ -31,6 +31,8 @@ async def _register(client: AsyncClient, prefix: str = "pytest") -> str:
         "password": "Test1234!",
         "company": "Pytest Corp",
         "role": "developer",
+        "agreed_terms": True,
+        "age_confirmed": True,
     })
     assert response.status_code == 201, response.text
     body = response.json()
@@ -53,7 +55,7 @@ async def test_register_returns_tokens_inside_the_envelope(client):
 
 async def test_register_duplicate_is_conflict(client):
     email = f"dup_{uuid.uuid4().hex[:8]}@test.com"
-    payload = {"name": "Dup", "email": email, "password": "Test1234!"}
+    payload = {"name": "Dup", "email": email, "password": "Test1234!", "agreed_terms": True, "age_confirmed": True}
     assert (await client.post("/api/v1/auth/register", json=payload)).status_code == 201
     again = await client.post("/api/v1/auth/register", json=payload)
     assert again.status_code == 409
@@ -62,7 +64,7 @@ async def test_register_duplicate_is_conflict(client):
 async def test_login_success_and_wrong_password(client):
     email = f"login_{uuid.uuid4().hex[:8]}@test.com"
     assert (await client.post("/api/v1/auth/register", json={
-        "name": "Login", "email": email, "password": "Test1234!",
+        "name": "Login", "email": email, "password": "Test1234!", "agreed_terms": True, "age_confirmed": True,
     })).status_code == 201
     ok = await client.post("/api/v1/auth/login", json={"email": email, "password": "Test1234!"})
     assert ok.status_code == 200
