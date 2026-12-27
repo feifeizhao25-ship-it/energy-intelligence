@@ -76,41 +76,70 @@ async def search_arxiv(q: str, max_results: int = 10) -> list:
     except Exception:
         return []
 
+def resolve_research_query(q: Optional[str], query: Optional[str]) -> str:
+    for candidate in (q, query):
+        text = (candidate or "").strip()
+        if text:
+            return text
+    return ""
+
+
+def resolve_page_size(page_size: Optional[int], pageSize: Optional[int]) -> int:
+    raw = page_size if page_size is not None else pageSize
+    if raw is None:
+        return 20
+    return raw
+
+
 @router.get('/papers')
 async def search_papers(
-    q: str = Query(..., min_length=2, description='Search query'),
+    q: Optional[str] = Query(None, description='Search query'),
+    query: Optional[str] = Query(None, description='Alias of q for mobile clients'),
     year_from: Optional[int] = Query(None, ge=2000, le=2030),
     year_to: Optional[int] = Query(None, ge=2000, le=2030),
     page: int = Query(1, ge=1),
-    page_size: int = Query(10, ge=1, le=50),
+    page_size: Optional[int] = Query(None, ge=1, le=50),
+    pageSize: Optional[int] = Query(None, ge=1, le=50),
     user_id: str = Depends(get_current_user_id),
 ):
-    papers = await search_arxiv(q, max_results=30)
-    source = 'arxiv'
+    term = resolve_research_query(q, query)
+    size = resolve_page_size(page_size, pageSize)
+    papers: list = []
+    source = 'domestic-cache'
     notice = None
-    if not papers:
-        from app.api.v1.research_new import search_domestic_corpus
-        domestic = search_domestic_corpus(q)
-        if domestic:
-            papers = domestic
-            source = 'domestic-cache'
-        elif not overseas_live_allowed():
-            source = 'domestic-cache'
-            notice = '未配置国内学术源/未开启境外'
+    if len(term) >= 2:
+        papers = await search_arxiv(term, max_results=30)
+        source = 'arxiv'
+        if not papers:
+            from app.api.v1.research_new import search_domestic_corpus
+            domestic = search_domestic_corpus(term)
+            if domestic:
+                papers = domestic
+                source = 'domestic-cache'
+            elif not overseas_live_allowed():
+                source = 'domestic-cache'
+                notice = '未配置国内学术源/未开启境外'
+    else:
+        from app.api.v1.research_new import list_domestic_corpus
+        papers = list_domestic_corpus()
+        source = 'domestic-cache'
+        if not papers:
+            notice = '暂无已入库文献。请输入至少两个字检索。'
     if year_from:
         papers = [p for p in papers if p['year'] >= year_from]
     if year_to:
         papers = [p for p in papers if p['year'] <= year_to]
     papers.sort(key=lambda x: x.get('citations', 0), reverse=True)
     total = len(papers)
-    start = (page - 1) * page_size
-    items = papers[start: start + page_size]
+    start = (page - 1) * size
+    items = papers[start: start + size]
     return {
         'items': items,
         'total': total,
         'page': page,
-        'page_size': page_size,
-        'pages': max(1, (total + page_size - 1) // page_size),
+        'page_size': size,
+        'pageSize': size,
+        'pages': max(1, (total + size - 1) // size) if size else 1,
         'source': source,
         **({'notice': notice} if notice else {}),
     }

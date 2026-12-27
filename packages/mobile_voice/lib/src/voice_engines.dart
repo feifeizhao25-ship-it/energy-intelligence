@@ -16,6 +16,13 @@ abstract class VoiceDictation {
   Future<void> stop();
 }
 
+/// Records a short clip when the OS speech recognizer is missing.
+abstract class VoiceRecorder {
+  Future<bool> hasPermission();
+  Future<bool> start();
+  Future<List<int>?> stop();
+}
+
 /// Speaks one utterance at a time. A second call replaces the first.
 abstract class VoiceSpeaker extends ChangeNotifier {
   bool get isSpeaking;

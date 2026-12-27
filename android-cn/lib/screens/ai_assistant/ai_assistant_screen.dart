@@ -524,6 +524,15 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           stopLabel: '停止语音',
           deniedMessage: '需要麦克风和语音识别权限，才能把您说的话填进输入框。请在系统设置里允许。',
           unavailableMessage: '当前设备无法使用语音输入，请改用键盘。',
+          transcribe: (bytes) async {
+            final result = await ApiService.transcribeVoice(bytes);
+            final text = '${result['text'] ?? ''}'.trim();
+            if (text.isEmpty) {
+              throw StateError('${result['message'] ?? '语音转写失败'}');
+            }
+            return text;
+          },
+          fallbackFailedMessage: '语音转写失败。请重试，或改用键盘输入。',
         ),
         IconButton.filled(
           key: const Key('aiSend'),

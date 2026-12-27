@@ -27,6 +27,12 @@ class FinancialModel {
     required this.annualCashflow,
   });
 
+  static double _num(dynamic value) {
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value) ?? 0.0;
+    return 0.0;
+  }
+
   factory FinancialModel.fromJson(Map<String, dynamic> json) {
     return FinancialModel(
       id: json['id'] ?? '',
@@ -36,10 +42,10 @@ class FinancialModel {
       capexTotal: (json['capexTotal'] ?? 0.0).toDouble(),
       opexAnnual: (json['opexAnnual'] ?? 0.0).toDouble(),
       electricityPrice: (json['electricityPrice'] ?? 0.0).toDouble(),
-      irrEquity: (json['irrEquity'] ?? 0.0).toDouble(),
-      npv: (json['npv'] ?? 0.0).toDouble(),
-      lcoe: (json['lcoe'] ?? 0.0).toDouble(),
-      paybackStatic: (json['paybackStatic'] ?? 0.0).toDouble(),
+      irrEquity: _num(json['irrEquity'] ?? json['irr'] ?? json['irr_equity']),
+      npv: _num(json['npv'] ?? json['equity_npv']),
+      lcoe: _num(json['lcoe']),
+      paybackStatic: _num(json['paybackStatic'] ?? json['payback_years'] ?? json['payback']),
       annualCashflow: List<double>.from(
         (json['annualCashflow'] ?? []).map((v) => (v as num).toDouble()),
       ),

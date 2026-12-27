@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import 'voice_engines.dart';
@@ -178,5 +182,55 @@ class PlatformVoiceSpeaker extends VoiceSpeaker {
     try {
       await tts.stop();
     } catch (_) {}
+  }
+}
+
+/// Native microphone capture. Does not need Google speech services.
+class PlatformVoiceRecorder implements VoiceRecorder {
+  AudioRecorder? _recorder;
+  String? _path;
+
+  AudioRecorder get _engine => _recorder ??= AudioRecorder();
+
+  @override
+  Future<bool> hasPermission() async {
+    try {
+      return await _engine.hasPermission();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> start() async {
+    try {
+      if (!await hasPermission()) return false;
+      final dir = await getTemporaryDirectory();
+      _path = '${dir.path}/ei_voice_${DateTime.now().millisecondsSinceEpoch}.wav';
+      await _engine.start(
+        const RecordConfig(encoder: AudioEncoder.wav, sampleRate: 16000, numChannels: 1),
+        path: _path!,
+      );
+      return await _engine.isRecording();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<List<int>?> stop() async {
+    try {
+      final path = await _engine.stop() ?? _path;
+      if (path == null) return null;
+      final file = File(path);
+      if (!await file.exists()) return null;
+      final bytes = await file.readAsBytes();
+      try {
+        await file.delete();
+      } catch (_) {}
+      return bytes;
+    } catch (_) {
+      return null;
+    }
   }
 }

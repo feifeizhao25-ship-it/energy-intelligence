@@ -5,12 +5,14 @@ import base64
 import time
 import uuid
 
-from fastapi import APIRouter, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+from app.core.dependencies import get_current_user_id
 from app.core.market import request_market
-from app.services.speech_audio import speech_wav, text_from_wav
+from app.services.speech_audio import speech_wav
+from app.services.voice_asr import transcribe_audio
 
 router = APIRouter()
 _CLIPS: dict[str, bytes] = {}
@@ -72,17 +74,20 @@ async def transcribe(
     request: Request,
     file: UploadFile | None = File(default=None),
     transcript: str = Form(default=""),
+    user_id: str = Depends(get_current_user_id),
 ):
-    market = request_market(request)
-    hinted = transcript.strip()
     blob = await file.read() if file is not None else b""
-    recovered = text_from_wav(blob) if blob else ""
-    text = hinted or recovered
-    if text:
-        return {"success": True, "text": text, "engine": "embedded-text" if recovered and not hinted else "client-transcript"}
-    message = (
-        "No on-device speech model is configured for this recording."
-        if market == "global"
-        else "这段录音没有可识别的文本。请使用浏览器语音输入，或先由本站朗读接口生成音频。"
+    filename = (file.filename if file is not None else None) or "speech.wav"
+    content_type = (file.content_type if file is not None else None) or "audio/wav"
+    result = await transcribe_audio(
+        blob,
+        filename=filename,
+        content_type=content_type,
+        hinted=transcript,
     )
-    return {"success": True, "text": "", "engine": "unavailable", "message": message}
+    if result.get("success") and result.get("text"):
+        return result
+    # 国内版失败时给出中文说明，客户端据此展示重试。
+    if request_market(request) == "global" and not result.get("message"):
+        result["message"] = "Speech recognition is unavailable for this recording."
+    return result

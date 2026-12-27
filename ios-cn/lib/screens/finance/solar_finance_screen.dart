@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
+import '../../services/solar_finance_wire.dart';
 import '../../models/financial_model.dart';
 import '../../widgets/bar_chart.dart';
 import '../../widgets/reading_column.dart';
@@ -70,16 +71,24 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
           'electricityPrice': elecPrice,
         },
       );
+      final apiBody = solarLegacyToApi({
+        'capacityMwp': capMw,
+        'ghiAnnual': double.parse(_ghiController.text),
+        'pr': pr,
+        'capexTotal': capexTotal,
+        'opexAnnual': opexAnnual,
+        'electricityPrice': elecPrice,
+      });
       final office = {
         'kind': 'solar',
         'name': '光伏测算项目',
         'province': _provinceController.text.trim(),
         'solar': {
           'capacity_mw': capMw,
-          'capex_per_w': capexTotal > 0 && capMw > 0 ? capexTotal / (capMw * 1e6) : 4.85,
-          'opex_per_kw_yr': capMw > 0 ? opexAnnual / (capMw * 1000) : 287.5,
+          'capex_per_w': apiBody['capex_per_w'],
+          'opex_per_kw_yr': apiBody['opex_per_kw_yr'],
           'electricity_price': elecPrice,
-          'capacity_factor': (pr > 1 ? pr / 100.0 : pr).clamp(0.10, 0.35),
+          'capacity_factor': apiBody['capacity_factor'],
           'currency': 'CNY',
           'project_life': 25,
         },
@@ -95,8 +104,16 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
         sensitivityError = '敏感性分析暂时不可用';
       }
       if (!mounted) return;
+      final model = FinancialModel.fromJson(result);
+      if (!solarMetricsLookReasonable(irrPct: model.irrEquity, lcoe: model.lcoe, npvYuan: model.npv)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('测算结果超出合理区间，请核对装机容量和投资单位后重试')),
+        );
+        setState(() => _isCalculating = false);
+        return;
+      }
       setState(() {
-        _result = FinancialModel.fromJson(result);
+        _result = model;
         _officeBody = office;
         _sensitivity = sensitivity;
         _sensitivityError = sensitivityError;
@@ -288,12 +305,12 @@ class _SolarFinanceScreenState extends State<SolarFinanceScreen> {
           children: [
             _buildResultCard(
               '内部收益率',
-              '${_result!.irrEquity.toStringAsFixed(2)}%',
+              formatIrrPct(_result!.irrEquity),
               Color(0xFF10B981),
             ),
             _buildResultCard(
               '净现值',
-              '¥${_result!.npv.toStringAsFixed(1)}M',
+              formatNpvWan(_result!.npv),
               Color(0xFF3B82F6),
             ),
             _buildResultCard(

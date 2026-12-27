@@ -1,7 +1,43 @@
 """国内地图瓦片。未配置密钥时关闭。不使用 OpenStreetMap。"""
 from __future__ import annotations
 
+import json
+import os
+from pathlib import Path
+
 OSM_MARKERS = ("openstreetmap.org", "tile.openstreetmap")
+
+
+def _default_map_config_path() -> Path:
+    return Path(__file__).resolve().parents[2] / "data" / "map_config.json"
+
+
+def approval_from_config_file(path: str | os.PathLike | None = None) -> str:
+    """从配置文件读审图号。文件不存在、损坏或字段为空时返回空串，不编造编号。"""
+    target = Path(path) if path else _default_map_config_path()
+    try:
+        payload = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, TypeError):
+        return ""
+    if not isinstance(payload, dict):
+        return ""
+    return str(payload.get("approval_no") or payload.get("MAP_APPROVAL_NO") or "").strip()
+
+
+def resolve_map_approval_no(settings=None) -> str:
+    """审图号读取顺序：环境变量、Settings、配置文件。任何一步有正式编号即采用。"""
+    env = (os.environ.get("MAP_APPROVAL_NO") or "").strip()
+    if env:
+        return env
+    cfg_value = ""
+    config_file = ""
+    if settings is not None:
+        cfg_value = (getattr(settings, "MAP_APPROVAL_NO", None) or "").strip()
+        config_file = (getattr(settings, "MAP_CONFIG_FILE", None) or "").strip()
+    if cfg_value:
+        return cfg_value
+    file_env = (os.environ.get("MAP_CONFIG_FILE") or config_file).strip()
+    return approval_from_config_file(file_env or None)
 
 
 def tile_scheme(provider: str) -> dict:
@@ -55,7 +91,7 @@ def public_map_status(settings=None) -> dict:
 
     cfg = settings or default_settings
     raw = map_tiles(cfg)
-    approval = (getattr(cfg, "MAP_APPROVAL_NO", None) or "").strip()
+    approval = resolve_map_approval_no(cfg)
     secrets = [
         getattr(cfg, name, None)
         for name in ("TENCENT_MAP_KEY", "TENCENT_MAP_SK", "TIANDITU_KEY", "GAODE_MAP_KEY")
