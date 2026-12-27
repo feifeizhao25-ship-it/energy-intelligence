@@ -283,7 +283,7 @@ try:
     t0 = time.time(); launch(); time.sleep(3); shot('01-cold-start')
     shot01 = '01-cold-start'; t01 = ocr_text('01-cold-start'); _tries = 0
 
-    while not t01.strip() and _tries < 5: print('OCR 01 empty, re-shooting', flush=True); time.sleep(3); shot('01-cold-start-retry'); t01 = ocr_text('01-cold-start-retry'); shot01 = '01-cold-start-retry'; _tries += 1
+    while len(t01.strip()) < 50 and _tries < 5: print('OCR 01 empty, re-shooting', flush=True); time.sleep(3); shot('01-cold-start-retry'); t01 = ocr_text('01-cold-start-retry'); shot01 = '01-cold-start-retry'; _tries += 1
     verdict('01-cold-start', 'PASS' if is_login_page(t01) else 'FAIL', f"OCR 01: '{ev_head(shot01)}' (cold start shows login page)"); t02 = ''; t02d = ''
     home02 = is_home(t02) or is_home(t02d)
     fallback_note = ''; _anr = None
@@ -298,21 +298,21 @@ try:
     net_probe()
     ensure_logged_in('04')
     tap_text(['Projects'], 12); time.sleep(3); shot('04a-projects'); print_ui('04a')
-    tap_text(['New project'], 12); time.sleep(3); shot('04b-new-project-form'); print_ui('04b')
+    tap_text(['New project'], 12); time.sleep(3); shot('04b-new-project-form'); print_ui('04b'); _cbn = [n for n in ET.fromstring(dump() or '<hierarchy></hierarchy>').iter('node') if 'create project' in ((n.get('text') or '') + '|' + (n.get('content-desc') or '')).lower()]; _cbm = re.search(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', _cbn[0].get('bounds', '') if _cbn else ''); _cbxy = ((int(_cbm.group(1)) + int(_cbm.group(3))) // 2, (int(_cbm.group(2)) + int(_cbm.group(4))) // 2) if _cbm else (540, 1582); print(f"CREATE-XY {_cbxy} bounds={[n.get('bounds') for n in _cbn]}", flush=True)
     t04b = ocr_text('04b-new-project-form')
     form_open = ('New project' in t04b) and ('step 2 of 2' not in t04b.lower()) and not is_login_page(t04b)
     if form_open:
         FIELDS = [('30.27', 3, '30.27'), ('-97.74', 4, '-97.74'), ('Texas 20 MW', 0, 'Probe Solar 120'), ('e.g. 20', 1, '20'), ('Austin, Texas', 2, 'Austin, Texas')]; lat_ok = False; lng_ok = False
         for hint, idx, val in FIELDS:
-            if idx >= 3: _i = next((i for i, f in enumerate(edit_texts()) if (f['x'] < 540) == (idx == 3)), None); swipe_up() if _i is None else None; _i = next((i for i, f in enumerate(edit_texts()) if (f['x'] < 540) == (idx == 3)), None) if _i is None else _i; _r = fill_edit(_i, val) if _i is not None else False; _got = next((f['text'] for f in edit_texts() if (f['x'] < 540) == (idx == 3)), ''); _m = (_got == val); lat_ok = _m if idx == 3 else lat_ok; lng_ok = _m if idx == 4 else lng_ok; print(f'LAT/LNG idx={idx} side={_i} fill={_r} readback={_got!r} expected={val!r} match={_m}', flush=True); continue
+            if idx >= 3: _i = next((i for i, f in enumerate(edit_texts()) if (f['x'] < 540) == (idx == 3)), None); dismiss_kb() if _i is None else None; _i = next((i for i, f in enumerate(edit_texts()) if (f['x'] < 540) == (idx == 3)), None) if _i is None else _i; _r = fill_edit(_i, val) if _i is not None else False; _got = next((f['text'] for f in edit_texts() if (f['x'] < 540) == (idx == 3)), ''); _m = (_got == val); lat_ok = _m if idx == 3 else lat_ok; lng_ok = _m if idx == 4 else lng_ok; print(f'LAT/LNG idx={idx} side={_i} fill={_r} readback={_got!r} expected={val!r} match={_m}', flush=True); continue
             if not fill_edit_by_hint(hint, val, double_tap=True):
                 fill_edit(idx, val, double_tap=True)
-        dismiss_kb(); _fs = edit_texts(); lat_ok = lat_ok or (next((f['text'] for f in _fs if f['x'] < 540), '') == '30.27'); lng_ok = lng_ok or (next((f['text'] for f in _fs if f['x'] > 540), '') == '-97.74'); print(f'FORM-FILLED lat_ok={lat_ok} lng_ok={lng_ok}', flush=True); shot('04b2-form-filled')
-        dismiss_kb(); swipe_up() if (lat_ok and lng_ok) else None; swipe_up() if (lat_ok and lng_ok) else None; _cn = [n for n in ET.fromstring(dump() or '<hierarchy></hierarchy>').iter('node') if 'create project' in ((n.get('text') or '') + '|' + (n.get('content-desc') or '')).lower()] if (lat_ok and lng_ok) else []; print(f"CREATE-BTN {[(n.get('text'), n.get('bounds'), n.get('clickable'), n.get('enabled')) for n in _cn]}", flush=True) if (lat_ok and lng_ok) else None; tap_text(['Create project'], 10) if (lat_ok and lng_ok) else print('LAT/LNG readback not both ok, skipping Create', flush=True); time.sleep(5); shot('04c-after-create')
+        dismiss_kb(); _fs = sorted(edit_texts(), key=lambda e: e['y']); lat_ok = lat_ok or (next((f['text'] for f in _fs if f['x'] < 540), '') == '30.27'); lng_ok = lng_ok or (next((f['text'] for f in _fs if f['x'] > 540), '') == '-97.74'); print(f'FORM-FILLED lat_ok={lat_ok} lng_ok={lng_ok}', flush=True); _pos_ok = (len(_fs) >= 3 and _fs[0]['text'] == 'Probe Solar 120' and _fs[1]['text'] == '20' and 'Austin' in _fs[2]['text']); print(f"FORM-POS pos_ok={_pos_ok} {[(e['x'], e['y'], e['text']) for e in _fs]}", flush=True); shot('04b2-form-filled')
+        dismiss_kb(); print(f"CREATE-KB kb_visible={kb_visible()} xy={_cbxy}", flush=True); tapxy(_cbxy[0], _cbxy[1], 2) if (lat_ok and lng_ok) else print('LAT/LNG readback not both ok, skipping Create', flush=True); time.sleep(5); shot('04c-after-create')
     else:
         print('New project form did not open; skipping form fill (do not type into the wrong screen)', flush=True)
         shot('04c-after-create')
-    t04c = ocr_text('04c-after-create'); low04c = t04c.lower(); _still = ('new project' in low04c and 'project name' in low04c); print_ui('04c-still-form') if _still else None; edit_texts() if _still else None; swipe_up() if _still else None; tap_text(['Create project'], 10) if _still else None; time.sleep(5) if _still else None; shot('04c2-after-retry') if _still else None; t04c = ocr_text('04c2-after-retry') if _still else t04c; low04c = t04c.lower()
+    t04c = ocr_text('04c-after-create'); low04c = t04c.lower(); _still = ('new project' in low04c and 'project name' in low04c); print_ui('04c-still-form') if _still else None; edit_texts() if _still else None; dismiss_kb() if _still else None; tapxy(_cbxy[0], _cbxy[1], 2) if _still else None; time.sleep(5) if _still else None; shot('04c2-after-retry') if _still else None; t04c = ocr_text('04c2-after-retry') if _still else t04c; low04c = t04c.lower(); full_ocr('04c2-after-retry') if _still else None
     low04c = t04c.lower()
     created = ('probe solar 120' in low04c) and ('project name' not in low04c) and ('capacity (mw)' not in low04c) and ('step 2 of 2' not in low04c) and not is_login_page(t04c)
     verdict('04-roi-project', 'PASS' if (form_open and created) else 'FAIL', f"OCR 04b(form): '{ev_head('04b-new-project-form')}'; OCR 04c: '{ev_head('04c-after-create')}'")
@@ -336,9 +336,9 @@ try:
     ensure_logged_in('05')
     tap_text(['Settings'], 12); time.sleep(2); shot('05a-settings')
     tap_text(['Plan & usage'], 12); time.sleep(3); shot('05-pricing')
-    t05 = ocr_text('05-pricing'); logcat_api('05'); _n05 = t05.lower().replace(' ', '')
-    plan_ok = ('plan&usage' in _n05) or ('currentplan' in _n05) or ((('free' in _n05) or ('premium' in _n05)) and ('usage' in _n05))
-    tier_ok = ('free' in _n05) or ('premium' in _n05)
+    t05 = ocr_text('05-pricing'); logcat_api('05'); _n05 = t05.lower().replace(' ', ''); run('ffmpeg', '-y', '-i', f'{OUT}/05-pricing.png', '-vf', 'crop=1080:600:0:0', f'{OUT}/05-pricing-top.png', timeout=30); _o5t = run('tesseract', f'{OUT}/05-pricing-top.png', 'stdout', '--psm', '6', timeout=60); _t05 = _o5t.stdout or ''; print(f"OCR-TOP 05-pricing-top chars={len(_t05)}: {_t05!r}", flush=True); run('ffmpeg', '-y', '-i', f'{OUT}/05-pricing.png', '-vf', 'crop=1080:600:0:0,negate', f'{OUT}/05-pricing-top-inv.png', timeout=30); _o5i = run('tesseract', f'{OUT}/05-pricing-top-inv.png', 'stdout', '--psm', '6', timeout=60); _i05 = _o5i.stdout or ''; print(f"OCR-TOP-INV 05-pricing-top-inv chars={len(_i05)}: {_i05!r}", flush=True)
+    plan_ok = ('plan&usage' in _n05) or ('currentplan' in _n05) or ((('free' in _n05) or ('premium' in _n05)) and ('usage' in _n05)) or ('plan&usage' in _t05.lower().replace(' ', '')) or ('plan&usage' in _i05.lower().replace(' ', ''))
+    tier_ok = ('free' in _n05) or ('premium' in _n05) or ('free' in _t05.lower()) or ('premium' in _t05.lower()) or ('free' in _i05.lower()) or ('premium' in _i05.lower())
     usage_ok = ('aiquestions' in _n05) or ('projects' in _n05) or ('resets' in _n05); print(f"OCR-FULL 05-pricing chars={len(t05)}: {t05!r}", flush=True); print(f'PLAN-FLAGS plan_ok={plan_ok} tier_ok={tier_ok} usage_ok={usage_ok}', flush=True)
     verdict('05-pricing', 'PASS' if (plan_ok and tier_ok and usage_ok and not is_login_page(t05)) else 'FAIL', f"OCR 05: '{ev_head('05-pricing')}'; 注：应用内不显示 $12.99/$99.99（页脚写明改套餐请用网站 Pricing 页）")
     ensure_logged_in('06')
