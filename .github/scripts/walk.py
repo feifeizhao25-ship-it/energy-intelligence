@@ -245,8 +245,8 @@ def do_login_eq(tag=''):
             pw_ok = fill_edit(1, PW, secret=True, double_tap=True)
     print(f'LOGIN fields email_ok={email_ok} pw_ok={pw_ok}', flush=True)
     dismiss_kb()
-    kb_visible() and run('adb', 'shell', 'input', 'keyevent', '111', timeout=20); time.sleep(1); print(f'LOGIN kb_after_esc={kb_visible()}', flush=True); _sn = [n for n in ET.fromstring(dump() or '<hierarchy></hierarchy>').iter('node') if 'sign in' in ((n.get('text') or '') + '|' + (n.get('content-desc') or '')).lower()]; print(f"SIGNIN-BTN {[(n.get('text'), n.get('bounds'), n.get('clickable'), n.get('enabled')) for n in _sn]}", flush=True); print_ui('Llogin-signin-kb'); _sb = next((n.get('bounds') for n in _sn if n.get('clickable') == 'true'), None) or next((n.get('bounds') for n in _sn if 'sign in' in ((n.get('text') or '') + '|' + (n.get('content-desc') or '')).lower()), None); _sc = ((int(re.findall(r'\d+', _sb)[0]) + int(re.findall(r'\d+', _sb)[2])) // 2, (int(re.findall(r'\d+', _sb)[1]) + int(re.findall(r'\d+', _sb)[3])) // 2) if _sb else None
-    got = ((tapxy(_sc[0], _sc[1], 2), 'Sign in')[1] if _sc and not kb_visible() else (run('adb', 'shell', 'input', 'keyevent', '66', timeout=20), 'Sign in')[1] if kb_visible() else tap_text(['Sign in'], 10))
+    print(f'LOGIN kb_visible_after_dismiss={kb_visible()}', flush=True)
+    got = tap_text(['Sign in'], 10)
     print(f'LOGIN Sign in tap={got!r}', flush=True)
     if not got:
         dismiss_kb()
