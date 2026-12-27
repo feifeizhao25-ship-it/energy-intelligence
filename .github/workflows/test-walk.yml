@@ -47,7 +47,7 @@ jobs:
           ls -lh build/app/outputs/flutter-apk/app-debug.apk
       - name: Emulator walkthrough
         env:
-        PROBE_PASSWORD: ${{ secrets.PROBE_PASSWORD }}
+          PROBE_PASSWORD: ${{ secrets.PROBE_PASSWORD }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
