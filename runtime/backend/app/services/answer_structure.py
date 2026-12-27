@@ -21,6 +21,13 @@ _MD = re.compile(r"(\*\*|__|`|^#{1,6}\s*|^\s*[-*]\s+)", re.M)
 
 _RISK_WORDS_ZH = ("风险", "不确定", "假设", "注意", "可能", "波动", "限制")
 _RISK_WORDS_EN = ("risk", "uncertain", "assum", "caveat", "may ", "volatil", "limitation")
+# 国内版只把真正的风险/免责句放进风险区；「可能」「假设」会出现在正文解释里，不能当风险标记。
+_RISK_WORDS_ZH_STRICT = ("风险", "不确定", "免责", "仅供参考", "不构成", "请谨慎", "无法保证", "不能保证", "不承诺")
+_RISK_HEADER_ZH = re.compile(
+    r"(?:^|\n)\s*(?:[#>\-*\s]*)(?:\*\*)?(风险提示|风险说明|注意事项|免责声明)(?:\*\*)?\s*[:：]",
+    re.I,
+)
+_LABEL_SPLIT = re.compile(r"[，,：:；;]")
 
 # term -> (Chinese plain explanation, English plain explanation). Standard textbook definitions only.
 GLOSSARY: Dict[str, tuple] = {
@@ -71,7 +78,15 @@ def extract_headline(text: str) -> tuple:
     return _CITE.sub("", _first_sentence(text)).strip(), (text or "").strip()
 
 
-def extract_key_numbers(text: str, limit: int = 4) -> List[Dict[str, str]]:
+def _number_label(sentence: str, start: int, complete: bool) -> str:
+    prefix = sentence[:start].strip(" ，,：:；;（()）")
+    if complete:
+        parts = [p.strip() for p in _LABEL_SPLIT.split(prefix) if p.strip()]
+        return parts[-1] if parts else prefix
+    return prefix[-24:].strip() if len(prefix) > 24 else prefix
+
+
+def extract_key_numbers(text: str, limit: int = 4, complete_labels: bool = False) -> List[Dict[str, str]]:
     out: List[Dict[str, str]] = []
     seen = set()
     for sentence in filter(None, (s.strip() for s in _SENT_END.split(_clean(_CITE.sub("", text or ""))))):
@@ -79,8 +94,7 @@ def extract_key_numbers(text: str, limit: int = 4) -> List[Dict[str, str]]:
             value = f"{m.group('num')}{'' if m.group('unit') in ('%', '$') else ' '}{m.group('unit')}".strip()
             if value in seen:
                 continue
-            label = sentence[: m.start()].strip(" ，,：:；;（()）")
-            label = label[-24:].strip() if len(label) > 24 else label
+            label = _number_label(sentence, m.start(), complete_labels)
             out.append({"value": value, "label": label})
             seen.add(value)
             if len(out) >= limit:
@@ -100,12 +114,31 @@ def basis_from_citations(text: str, sources: Sequence[Dict[str, Any]]) -> List[D
     return items
 
 
+def _risk_section_zh(text: str) -> str:
+    match = _RISK_HEADER_ZH.search(text or "")
+    if not match:
+        return ""
+    return (text or "")[match.end():]
+
+
 def extract_risks(text: str, en: bool, limit: int = 3) -> List[str]:
-    words = _RISK_WORDS_EN if en else _RISK_WORDS_ZH
+    source = text or ""
+    section_only = False
+    if en:
+        words = _RISK_WORDS_EN
+    else:
+        section = _risk_section_zh(source)
+        if section.strip():
+            source = section
+            section_only = True
+            words = ()
+        else:
+            words = _RISK_WORDS_ZH_STRICT
     out: List[str] = []
-    for sentence in filter(None, (s.strip() for s in _SENT_END.split(_clean(_CITE.sub("", text or ""))))):
+    for sentence in filter(None, (s.strip() for s in _SENT_END.split(_clean(_CITE.sub("", source))))):
         low = sentence.lower()
-        if any(w in low for w in words) and 10 <= len(sentence) <= 200 and sentence not in out:
+        matched = section_only or any(w in low for w in words)
+        if matched and 10 <= len(sentence) <= 200 and sentence not in out:
             out.append(sentence)
         if len(out) >= limit:
             break
@@ -150,7 +183,7 @@ def structure_answer(text: str, market: str, sources: Sequence[Dict[str, Any]], 
     return {
         "style": style,
         "headline": headline,
-        "key_numbers": extract_key_numbers(body),
+        "key_numbers": extract_key_numbers(body, complete_labels=not en),
         "basis": basis_from_citations(text, sources),
         "risks": extract_risks(body, en),
         "limitations": list(limitations),
