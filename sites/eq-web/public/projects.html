@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Projects — EnergyIQ</title>
+<meta name="description" content="Your EnergyIQ projects and their finance reports. Download a PDF report for any project with a saved financial model.">
+<link rel="canonical" href="https://energy-iq.app/projects">
+<style>
+:root{--accent:#e8a33d;--card:#22263a;--muted:#9aa0ba}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0b0e1a;color:#e8eaf2}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 6vw;border-bottom:1px solid #22263a}
+.logo{font-weight:800;font-size:20px;color:var(--accent);text-decoration:none}
+nav a{color:#aab0c8;text-decoration:none;margin-left:20px;font-weight:600;font-size:15px}
+main{max-width:920px;margin:0 auto;padding:48px 6vw}
+h1{font-size:clamp(26px,4vw,34px);line-height:1.2;margin-bottom:10px}
+.intro{color:#c6cadb;font-size:16px;margin-bottom:28px}
+.card{background:var(--card);border-radius:12px;padding:18px 20px;margin-bottom:14px}
+.card h2{font-size:18px;margin-bottom:4px}
+.card p{color:var(--muted);font-size:14px;margin-bottom:4px}
+.card .metrics{color:#e8eaf2;font-size:15px;margin:10px 0}
+.card .metrics b{color:var(--accent)}
+.btn{display:inline-block;background:var(--accent);color:#0b0e1a;padding:10px 22px;border-radius:30px;text-decoration:none;font-weight:700;border:0;cursor:pointer;font-size:15px}
+.btn[disabled]{background:#3a3f57;color:#9aa0ba;cursor:not-allowed}
+.note{color:var(--muted);font-size:13px;margin-top:6px}
+#status{color:#c6cadb;margin-bottom:16px}
+footer{padding:30px 6vw;border-top:1px solid #22263a;color:var(--muted);font-size:13px;text-align:center}
+footer a{color:var(--accent);text-decoration:none}
+@media(max-width:640px){nav a{margin-left:12px;font-size:14px}}
+</style>
+</head>
+<body>
+<header><a class="logo" href="/">EnergyIQ</a><nav><a href="/blog/">Blog</a><a href="/projects">My Projects</a><a href="/pricing">Pricing</a><a href="/login">Sign in</a></nav></header>
+<main>
+<h1>My Projects</h1>
+<p class="intro">Your saved projects. Download a PDF finance report for any project with a saved financial model.</p>
+<p id="status">Loading your projects...</p>
+<div id="list"></div>
+</main>
+<footer>&copy; 2026 EnergyIQ &middot; <a href="/pricing">Pricing</a> &middot; <a href="/terms">Terms</a> &middot; <a href="/privacy">Privacy</a> &middot; <a href="/methodology/">Methodology</a></footer>
+<script>
+(function () {
+  var statusEl = document.getElementById('status');
+  var listEl = document.getElementById('list');
+  var token = localStorage.getItem('auth_token');
+  if (!token) {
+    statusEl.innerHTML = 'Please <a href="/login.html" style="color:var(--accent)">sign in</a> to view your projects.';
+    return;
+  }
+  function api(path, accept) {
+    return fetch(path, {
+      headers: {
+        'Authorization': 'Bearer ' + token,
+        'Accept': accept || 'application/json'
+      }
+    });
+  }
+  function fmtMoney(v) {
+    if (v === null || v === undefined) return '-';
+    return '$' + Number(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  }
+  function fmtPct(v) {
+    if (v === null || v === undefined) return '-';
+    return Number(v).toFixed(4) + '%';
+  }
+  function fmtLcoe(v) {
+    if (v === null || v === undefined) return '-';
+    return '$' + Number(v).toFixed(4) + '/kWh';
+  }
+  api('/api/v1/projects').then(function (res) {
+    if (res.status === 401) { window.location.href = '/login.html'; return null; }
+    if (!res.ok) throw new Error('Failed to load projects (' + res.status + ')');
+    return res.json();
+  }).then(function (projects) {
+    if (!projects) return;
+    if (!projects.length) {
+      statusEl.textContent = 'You have no projects yet.';
+      return;
+    }
+    statusEl.textContent = '';
+    projects.forEach(function (project) {
+      var card = document.createElement('div');
+      card.className = 'card';
+      var title = document.createElement('h2');
+      title.textContent = project.name || 'Unnamed project';
+      card.appendChild(title);
+      var meta = document.createElement('p');
+      var cap = project.capacity_mw ? Number(project.capacity_mw).toFixed(3) + ' MW' : '-';
+      meta.textContent = (project.technology || '-') + ' · ' + (project.location || '-') + ' · ' + cap;
+      card.appendChild(meta);
+      var metrics = document.createElement('p');
+      metrics.className = 'metrics';
+      metrics.textContent = 'Loading model...';
+      card.appendChild(metrics);
+      var btn = document.createElement('button');
+      btn.className = 'btn';
+      btn.textContent = 'Download PDF report';
+      btn.disabled = true;
+      card.appendChild(btn);
+      var note = document.createElement('p');
+      note.className = 'note';
+      card.appendChild(note);
+      api('/api/v1/finance/models/' + encodeURIComponent(project.id)).then(function (res) {
+        if (!res.ok) {
+          metrics.textContent = 'No saved financial model yet.';
+          note.textContent = 'Save a model first, then download the report.';
+          return null;
+        }
+        return res.json();
+      }).then(function (data) {
+        if (!data || !data.models || !data.models.length) {
+          metrics.textContent = 'No saved financial model yet.';
+          note.textContent = 'Save a model first, then download the report.';
+          return;
+        }
+        var m = data.models[0];
+        var yrs = Math.round(m.payback_years);
+        var payback = (m.payback_years === null || m.payback_years === undefined) ? '-' : (m.payback_years >= 99 ? '99 years (not reached)' : yrs + (yrs === 1 ? ' year' : ' years'));
+        metrics.innerHTML = '';
+        var parts = [
+          ['IRR', fmtPct(m.irr)],
+          ['NPV', fmtMoney(m.npv)],
+          ['LCOE', fmtLcoe(m.lcoe)],
+          ['Payback', payback]
+        ];
+        parts.forEach(function (pair, i) {
+          if (i) metrics.appendChild(document.createTextNode(' · '));
+          var b = document.createElement('b');
+          b.textContent = pair[0] + ' ';
+          metrics.appendChild(b);
+          metrics.appendChild(document.createTextNode(pair[1]));
+        });
+        btn.disabled = false;
+        btn.addEventListener('click', function () {
+          btn.disabled = true;
+          btn.textContent = 'Preparing...';
+          api('/api/v1/projects/' + encodeURIComponent(project.id) + '/report.pdf', 'application/pdf').then(function (res) {
+            if (res.status === 401) { window.location.href = '/login.html'; return null; }
+            if (!res.ok) throw new Error('Report download failed (' + res.status + ')');
+            return res.blob();
+          }).then(function (blob) {
+            if (!blob) return;
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'energyiq-project-' + project.id + '-report.pdf';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            btn.disabled = false;
+            btn.textContent = 'Download PDF report';
+          }).catch(function (err) {
+            note.textContent = err.message;
+            btn.disabled = false;
+            btn.textContent = 'Download PDF report';
+          });
+        });
+      }).catch(function () {
+        metrics.textContent = 'Could not load the saved model.';
+      });
+      listEl.appendChild(card);
+    });
+  }).catch(function (err) {
+    statusEl.textContent = err.message;
+  });
+})();
+</script>
+</body>
+</html>
