@@ -155,8 +155,10 @@ class AIAssistant:
             raise
         self._reset_openrouter_circuit(market)
         usage = response.usage
+        route = self.route_of(provider, response)
         return {"content": content, "metadata": {
-            "provider": provider, "market": market, "model": response.model,
+            "provider": route["provider"], "gateway": route["gateway"], "upstream_provider": route["upstream_provider"],
+            "market": market, "model": response.model, "requested_model": model,
             "tokens_input": usage.prompt_tokens if usage else 0,
             "tokens_output": usage.completion_tokens if usage else 0,
             "tokens_total": usage.total_tokens if usage else 0,
@@ -164,6 +166,23 @@ class AIAssistant:
             "finish_reason": finish_reason or None,
             "incomplete": incomplete,
         }}
+
+    @staticmethod
+    def route_of(provider: str, response) -> dict:
+        """Who actually answered. Diagnosis report U-05: through OpenRouter the label said "openrouter"
+        while the request was served by another company (e.g. DeepSeek). OpenRouter is a gateway; the
+        upstream is its response "provider" field, else the vendor prefix of the returned model id."""
+        if provider != "openrouter":
+            return {"provider": provider, "gateway": None, "upstream_provider": provider}
+        upstream = getattr(response, "provider", None)
+        if not upstream:
+            extra = getattr(response, "model_extra", None) or {}
+            upstream = extra.get("provider") if isinstance(extra, dict) else None
+        if not upstream:
+            returned = str(getattr(response, "model", "") or "")
+            upstream = returned.split("/", 1)[0] if "/" in returned else None
+        upstream = str(upstream).strip().lower() if upstream else None
+        return {"provider": upstream or "openrouter", "gateway": "openrouter", "upstream_provider": upstream}
 
     async def stream_openai(self, message: str, system_prompt: str, *, market: str = "cn", user_id: str | None = None):
         market = self._normalize_market(market)
