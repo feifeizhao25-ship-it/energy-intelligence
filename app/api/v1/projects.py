@@ -9,8 +9,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user_id
-from app.models.database import Project
+from app.models.database import FinancialModel, Project
 from app.schemas.project import ProjectCreate, ProjectResponse, ProjectUpdate
+from fastapi.responses import Response
+from app.api.v1.finance import solar_finance, wind_finance
+from app.schemas.finance import SolarFinanceRequest, WindFinanceRequest
+from app.services.project_report_pdf import build_project_finance_report_pdf
 
 router = APIRouter(prefix="/projects")
 
@@ -129,4 +133,91 @@ async def delete_project(
     await _get_project_or_404(project_id, user_id, db)  # ownership check
     await db.execute(
         delete(Project).where(Project.id == project_id, Project.user_id == user_id)
+    )
+
+
+# ---------------------------------------------------------------------------
+# GET /projects/{project_id}/report.pdf
+# ---------------------------------------------------------------------------
+@router.get("/{project_id}/report.pdf")
+async def project_report_pdf(
+    project_id: str,
+    user_id: str = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """Download a PDF finance report for one of the current user's projects.
+
+    The numbers come from the saved FinancialModel: the inputs are rebuilt
+    from the stored model and recomputed by the existing /finance/solar or
+    /finance/wind calculation, so the PDF matches the JSON API exactly.
+    """
+    project = await _get_project_or_404(project_id, user_id, db)
+
+    result = await db.execute(
+        select(FinancialModel)
+        .where(FinancialModel.project_id == project_id)
+        .order_by(FinancialModel.created_at.desc())
+        .limit(1)
+    )
+    model = result.scalar_one_or_none()
+    if model is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=(
+                f"Project {project_id} has no saved financial model. "
+                "Save a model first with POST /api/v1/finance/models/{project_id}."
+            ),
+        )
+
+    technology = (project.technology or "").lower()
+    if technology == "solar":
+        body = SolarFinanceRequest(
+            capacity_mw=model.capacity_mw,
+            capex_per_w=model.capex_per_w,
+            opex_per_kw_yr=model.opex_per_kw_yr,
+            electricity_price=model.electricity_price,
+            capacity_factor=model.capacity_factor,
+        )
+        computed = await solar_finance(body, user_id)
+    elif technology == "wind":
+        if model.capex_per_w is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    "This wind model was saved before capital cost was stored. "
+                    "Save the model again with POST "
+                    f"/api/v1/finance/models/{project_id}."
+                ),
+            )
+        body = WindFinanceRequest(
+            capacity_mw=model.capacity_mw,
+            capex_per_kw=model.capex_per_w * 1000,
+            opex_per_kw_yr=model.opex_per_kw_yr,
+            electricity_price=model.electricity_price,
+            wind_capacity_factor=model.capacity_factor,
+        )
+        computed = await wind_finance(body, user_id)
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"PDF reports are not supported for technology '{technology}'.",
+        )
+
+    inputs = body.model_dump()
+    project_info = {
+        "name": project.name,
+        "technology": project.technology,
+        "location": project.location,
+        "capacity_mw": project.capacity_mw,
+        "scenario_name": model.scenario_name,
+        "model_created_at": (
+            model.created_at.isoformat() if model.created_at else None
+        ),
+    }
+    pdf_bytes = build_project_finance_report_pdf(project_info, inputs, computed)
+    filename = f"energyiq-project-{project.id}-report.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
