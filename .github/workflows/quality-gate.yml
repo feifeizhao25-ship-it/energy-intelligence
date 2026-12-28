@@ -5,51 +5,23 @@ permissions:
 
 on:
   pull_request:
-    branches: [main, develop]
+    branches: [main]
     types: [opened, synchronize, reopened]
 
+concurrency:
+  group: quality-gate-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  # 代码覆盖率门禁
-  coverage-gate:
-    name: Coverage Gate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-          cache: 'pip'
-      
-      - name: Install dependencies
-        run: |
-          pip install -r runtime/backend/requirements.txt
-          pip install pytest pytest-asyncio pytest-cov
-      
-      - name: Run tests with coverage
-        working-directory: runtime/backend
-        # Current measured baseline is 56.54%; fail on regression and ratchet upward as tests land.
-        run: pytest tests --cov=app --cov-report=json:coverage.json --cov-fail-under=55
-      
-      - name: Check coverage thresholds
-        run: |
-          # 解析覆盖率报告
-          COVERAGE=$(jq '.totals.percent_covered' runtime/backend/coverage.json)
-          echo "Total coverage: $COVERAGE%"
-          
-          if (( $(echo "$COVERAGE < 55" | bc -l) )); then
-            echo "❌ Coverage $COVERAGE% is below the measured 55% baseline"
-            exit 1
-          fi
-          
-          echo "✅ Coverage check passed!"
-      
+  # 覆盖率门禁已并入主 CI（ci.yml / backend-test 的
+  # "Coverage gate (app only, >=55%)" 步骤，口径不变：app 目录 ≥55%），
+  # 避免在 PR 上再把后端全量 pytest 重跑一遍。
 
   # 代码复杂度检查
   complexity-gate:
     name: Complexity Gate
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       
@@ -76,6 +48,7 @@ jobs:
   duplication-gate:
     name: Duplication Gate
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       

@@ -5,7 +5,7 @@ permissions:
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
     paths:
       - 'android-cn/**'
       - 'ios-cn/**'
@@ -17,6 +17,7 @@ on:
       - 'scripts/gradle-cn-mirrors.init.gradle'
       - '.github/workflows/mobile-quality.yml'
   pull_request:
+    branches: [main]
     paths:
       - 'android-cn/**'
       - 'ios-cn/**'
@@ -28,15 +29,17 @@ on:
       - 'scripts/gradle-cn-mirrors.init.gradle'
       - '.github/workflows/mobile-quality.yml'
 
+concurrency:
+  group: mobile-quality-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  language:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: python3 scripts/verify_language_isolation.py
+  # 原 language job（scripts/verify_language_isolation.py）已删除：
+  # 主 CI 的 verification-scripts 每次 PR/push 都跑同一脚本。
 
   flutter:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
