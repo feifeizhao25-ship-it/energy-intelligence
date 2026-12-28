@@ -60,6 +60,16 @@ def _diffuse_fraction(kt: float) -> float:
         return 0.17
 
 
+def _suggested_capacity_factor(ghi_annual_kwh: float) -> float:
+    """Capacity factor suggested from annual GHI, assuming PR 0.80.
+
+    CF = GHI (kWh/m²/yr) * PR / 8760 h. PR 0.80 is an assumption, not a
+    measured system loss — it only turns the resource number into a
+    starting capacity-factor estimate for the finance model.
+    """
+    return round(ghi_annual_kwh * 0.80 / 8760, 4)
+
+
 def _extraterrestrial_monthly(lat: float, month: int) -> float:
     """Monthly average daily extraterrestrial radiation in MJ/m²/day."""
     lat_rad = math.radians(lat)
@@ -95,7 +105,7 @@ async def fetch_solar_resource(req: SolarResourceRequest) -> SolarResourceRespon
                     "latitude": req.lat, "longitude": req.lng,
                     "start_date": "2020-01-01", "end_date": "2020-12-31",
                     "daily": "shortwave_radiation_sum,temperature_2m_mean",
-                    "timezone": "Asia/Shanghai",
+                    "timezone": "auto",
                 }
             )
             r1.raise_for_status()
@@ -111,7 +121,7 @@ async def fetch_solar_resource(req: SolarResourceRequest) -> SolarResourceRespon
                     "latitude": req.lat, "longitude": req.lng,
                     "start_date": "2020-01-01", "end_date": "2020-12-31",
                     "daily": "sunshine_duration",
-                    "timezone": "Asia/Shanghai",
+                    "timezone": "auto",
                 }
             )
             r2.raise_for_status()
@@ -170,8 +180,10 @@ async def fetch_solar_resource(req: SolarResourceRequest) -> SolarResourceRespon
             avg_temperature=round(avg_temp, 1),
             resource_class=resource_class,
             score=round(score, 1),
-            data_source="open_meteo",
+            data_source="open_meteo_2020",
             monthly_ghi=[round(v, 1) for v in ghi_monthly_kwh],
+            timezone=d1.get("timezone"),
+            suggested_capacity_factor=_suggested_capacity_factor(ghi_annual),
         )
 
     except Exception:
@@ -181,6 +193,8 @@ async def fetch_solar_resource(req: SolarResourceRequest) -> SolarResourceRespon
             peak_sun_hours=3.97, optimal_tilt=round(abs(req.lat) * 0.76 + 3.1, 1),
             avg_temperature=15.0, resource_class="II", score=65.0,
             data_source="open_meteo_stub", monthly_ghi=[120.0] * 12,
+            timezone=None,
+            suggested_capacity_factor=_suggested_capacity_factor(1450.0),
         )
 
 
@@ -195,7 +209,7 @@ async def fetch_wind_resource(req: WindResourceRequest) -> WindResourceResponse:
                     "latitude": req.lat, "longitude": req.lng,
                     "start_date": "2020-01-01", "end_date": "2020-12-31",
                     "daily": "wind_speed_100m_mean",
-                    "timezone": "UTC",
+                    "timezone": "auto",
                 }
             )
             resp.raise_for_status()
@@ -229,6 +243,7 @@ async def fetch_wind_resource(req: WindResourceRequest) -> WindResourceResponse:
             turbulence_intensity=0.11,
             resource_class=resource_class, score=round(score, 1),
             monthly_speed=[round(v, 1) for v in monthly_speed_ms],
+            timezone=data.get("timezone"),
         )
     except Exception:
         return WindResourceResponse(
@@ -237,4 +252,5 @@ async def fetch_wind_resource(req: WindResourceRequest) -> WindResourceResponse:
             wind_power_density=432, turbulence_intensity=0.11,
             resource_class="I", score=88.6,
             monthly_speed=[9.1, 8.8, 8.9, 8.7, 8.2, 7.9, 7.8, 8.0, 8.3, 8.6, 9.0, 9.2],
+            timezone=None,
         )
