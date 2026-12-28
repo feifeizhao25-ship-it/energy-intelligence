@@ -75,9 +75,9 @@ jobs:
           AAB=android-global/build/app/outputs/bundle/release/app-release.aab
           test -f "$AAB"
           curl -fsSL -o /tmp/bundletool.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
-          java -jar /tmp/bundletool.jar dump-manifest --bundle "$AAB" > /tmp/merged-manifest.xml
+          java -jar /tmp/bundletool.jar dump --module base --resource AndroidManifest.xml --bundle "$AAB" > /tmp/merged-manifest.xml
           grep -o 'android:versionCode="19"' /tmp/merged-manifest.xml
-          grep -o 'com.google.android.play.billingclient.version" android:value="8.0.0"' /tmp/merged-manifest.xml
+          grep 'com.google.android.play.billingclient.version' /tmp/merged-manifest.xml | grep -q '8.0.0'
           echo "Resolved in_app_purchase versions (pubspec.lock):"
           grep -A8 '^  in_app_purchase:' android-global/pubspec.lock
           grep -A8 '^  in_app_purchase_android:' android-global/pubspec.lock
