@@ -1,24 +1,46 @@
 name: Runtime Production Images
 
+# 镜像发布改为只能手动触发（2026-12）：不再因 push main 自动推送 GHCR。
+# 手动：Actions → Runtime Production Images → Run workflow，confirm 输入 publish。
+# verify 保留，作为发布前的最后一道校验。其中 web-int 构建、public-build-config 守卫、
+# compose 渲染检查，另一个「CI 精简」PR 会同时放进主 CI（ci.yml / runtime-verify）在 PR 阶段运行。
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'runtime/**'
-      - '.github/workflows/runtime-production.yml'
-      - 'scripts/render_cn_compose.py'
-      - 'scripts/test_cn_compose.py'
   workflow_dispatch:
+    inputs:
+      confirm:
+        description: '请输入 publish 以确认：将构建并推送 energy-api / energy-web-cn / energy-web-int 镜像到 GHCR'
+        required: true
+        type: string
 
 permissions:
   contents: read
+
+concurrency:
+  group: runtime-production-images-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   REGISTRY: ghcr.io
 
 jobs:
-  verify:
+  confirm:
+    name: Confirm intentional publish
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require confirm=publish
+        env:
+          CONFIRM: ${{ github.event.inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "publish" ]; then
+            echo "::error::请将 confirm 输入填为 publish 后再运行。当前值不是 publish，已中止，未构建、未推送任何镜像。"
+            exit 1
+          fi
+
+  verify:
+    needs: confirm
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -54,6 +76,7 @@ jobs:
   publish:
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     # checkov:skip=CKV2_GHA_1: package publishing requires only packages:write; all other scopes remain read-only.
     permissions:
       contents: read
