@@ -159,6 +159,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
           icon: Icons.menu_book_outlined,
           onTap: () => Navigator.of(context).pushNamed('/library'),
         ),
+        const SizedBox(height: 12),
+        const EnBanner(
+          asset: 'assets/images/energy_role_home.jpg',
+          caption: '按角色进入测算、地图与资料库',
+        ),
+        const SizedBox(height: 12),
+        EnPhotoCard(
+          asset: 'assets/images/energy_role_map_insights.jpg',
+          title: '地图洞察',
+          subtitle: '从角色首页进入资源与选址',
+          icon: Icons.travel_explore,
+          aspectRatio: 4 / 3,
+          onTap: () => Navigator.of(context).pushNamed('/resource'),
+        ),
+        const SizedBox(height: 12),
+        EnPhotoCard(
+          asset: 'assets/images/energy_role_library.jpg',
+          title: '资料库入口',
+          subtitle: '从角色首页进入已审核资料',
+          icon: Icons.local_library_outlined,
+          onTap: () => Navigator.of(context).pushNamed('/library'),
+        ),
         const SizedBox(height: 16),
         EiTwoColumn(
           left: PersonalHomeSection(margin: EdgeInsets.zero, api: PersonalHomeBinding.api(), strings: PersonalHomeBinding.strings, onOpen: (c) => PersonalHomeBinding.open(context, c)),

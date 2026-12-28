@@ -20,8 +20,16 @@ Map<String, dynamic> _data({int ai = 2, int projects = 1, String level = 'normal
     };
 
 void main() {
+  Future<void> pumpTall(WidgetTester t, Widget home) async {
+    t.view.physicalSize = const Size(800, 3200);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(MaterialApp(home: home));
+  }
+
   testWidgets('loading then real numbers, reset dates and limit warning', (t) async {
-    await t.pumpWidget(MaterialApp(home: PlanUsageScreen(loader: () async => _data())));
+    await pumpTall(t, PlanUsageScreen(loader: () async => _data()));
     expect(find.byKey(const Key('planUsageLoading')), findsOneWidget);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('planName')), findsOneWidget);
@@ -34,11 +42,11 @@ void main() {
 
   testWidgets('a failed load shows a retry that reloads', (t) async {
     var calls = 0;
-    await t.pumpWidget(MaterialApp(home: PlanUsageScreen(loader: () async {
+    await pumpTall(t, PlanUsageScreen(loader: () async {
       calls++;
       if (calls == 1) throw Exception('down');
       return _data();
-    })));
+    }));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('planUsageError')), findsOneWidget);
     await t.tap(find.text('重试'));
@@ -48,21 +56,40 @@ void main() {
   });
 
   testWidgets('warning levels use their own wording', (t) async {
-    await t.pumpWidget(MaterialApp(home: PlanUsageScreen(loader: () async => _data(ai: 4, level: 'warning'))));
+    await pumpTall(t, PlanUsageScreen(loader: () async => _data(ai: 4, level: 'warning')));
     await t.pumpAndSettle();
     expect(find.text('已用 80% 以上'), findsOneWidget);
   });
 
   testWidgets('usage cards are readable by screen readers', (t) async {
     final handle = t.ensureSemantics();
-    await t.pumpWidget(MaterialApp(home: PlanUsageScreen(loader: () async => _data())));
+    await pumpTall(t, PlanUsageScreen(loader: () async => _data()));
     await t.pumpAndSettle();
     expect(find.bySemanticsLabel(RegExp(RegExp.escape('AI 提问（每日）: 2 / 5'))), findsOneWidget);
     handle.dispose();
   });
 
+  testWidgets('membership page shows monthly yearly toggle and every locked price', (t) async {
+    await pumpTall(t, PlanUsageScreen(loader: () async => _data()));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('billingPeriodToggle')), findsOneWidget);
+    for (final name in ['免费版', '专业版', '运维版', '全能版', '团队版', '企业版']) {
+      expect(find.text(name), findsOneWidget);
+    }
+    expect(find.text('¥1,980/年'), findsOneWidget);
+    expect(find.text('¥9,800/年'), findsOneWidget);
+    expect(find.text('¥38,000/年'), findsOneWidget);
+    await t.tap(find.text('月付'));
+    await t.pumpAndSettle();
+    expect(find.text('¥198/月'), findsOneWidget);
+    expect(find.text('¥298/月'), findsOneWidget);
+    expect(find.text('¥398/月'), findsOneWidget);
+    expect(find.text('¥9,800/年'), findsWidgets);
+    expect(find.text('该档仅提供年付'), findsWidgets);
+  });
+
   testWidgets('screen text follows the edition language', (t) async {
-    await t.pumpWidget(MaterialApp(home: PlanUsageScreen(loader: () async => _data())));
+    await pumpTall(t, PlanUsageScreen(loader: () async => _data()));
     await t.pumpAndSettle();
     final texts = t.widgetList<Text>(find.byType(Text)).map((w) => w.data ?? w.textSpan?.toPlainText() ?? '');
     final hasCjk = texts.any(_cjk.hasMatch);

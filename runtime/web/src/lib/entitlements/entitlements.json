@@ -1,17 +1,18 @@
 {
   "product": "新能源智库",
   "version": "2.0.0",
-  "updated_at": "2026-10-27",
+  "updated_at": "2026-12-28",
   "tier_order": [
     "free",
     "pro",
+    "maintenance",
     "full",
     "team",
     "enterprise"
   ],
   "tiers": {
     "free": {
-      "name": "免费",
+      "name": "免费版",
       "name_en": "Evaluation",
       "description": "体验、户用业主、学生",
       "description_en": "Validate one project workflow before procurement.",
@@ -86,12 +87,12 @@
       }
     },
     "pro": {
-      "name": "标准·数据库订阅",
+      "name": "专业版",
       "name_en": "Professional",
       "description": "个人从业者、业主、分析师",
       "description_en": "For analysts developing reviewable calculation cases.",
       "price": {
-        "monthly_cny": 0,
+        "monthly_cny": 198,
         "yearly_cny": 1980
       },
       "quotas": {
@@ -164,6 +165,7 @@
       ],
       "purchasable": true,
       "billing_periods": [
+        "monthly",
         "yearly"
       ],
       "capabilities": {
@@ -176,13 +178,13 @@
       }
     },
     "full": {
-      "name": "专业",
+      "name": "全能版",
       "name_en": "Expert",
       "description": "资深分析师、运维经理、咨询顾问，3 个席位",
       "description_en": "For senior analysts, O&M managers and consultants.",
       "price": {
-        "monthly_cny": 0,
-        "yearly_cny": 5800
+        "monthly_cny": 398,
+        "yearly_cny": 3980
       },
       "quotas": {
         "ai_queries_per_day": 300,
@@ -254,6 +256,7 @@
       ],
       "purchasable": true,
       "billing_periods": [
+        "monthly",
         "yearly"
       ],
       "capabilities": {
@@ -266,13 +269,13 @@
       }
     },
     "team": {
-      "name": "团队",
+      "name": "团队版",
       "name_en": "Team",
       "description": "10 人项目/咨询团队",
       "description_en": "For a ten-person project or advisory team.",
       "price": {
         "monthly_cny": 0,
-        "yearly_cny": 16800
+        "yearly_cny": 9800
       },
       "quotas": {
         "ai_queries_per_day": 1500,
@@ -352,13 +355,13 @@
       }
     },
     "enterprise": {
-      "name": "上限档",
+      "name": "企业版",
       "name_en": "Enterprise",
       "description": "集团、机构、设计院；含 10 个席位，合同可增加",
       "description_en": "For governed integrations and multi-team rollouts.",
       "price": {
         "monthly_cny": 0,
-        "yearly_cny": 33000
+        "yearly_cny": 38000
       },
       "quotas": {
         "ai_queries_per_day": -1,
@@ -436,10 +439,10 @@
     "maintenance": {
       "name": "运维版",
       "name_en": "Operations",
-      "description": "旧版方案（已停售，仅老用户续期内有效）",
+      "description": "专业运维诊断+检修管理",
       "description_en": "For teams reviewing real plant and maintenance data.",
       "price": {
-        "monthly_cny": 0,
+        "monthly_cny": 298,
         "yearly_cny": 2980
       },
       "quotas": {
@@ -493,9 +496,9 @@
         "100 AI interactions per day",
         "PDF export"
       ],
-      "legacy": true,
-      "purchasable": false,
+      "purchasable": true,
       "billing_periods": [
+        "monthly",
         "yearly"
       ],
       "capabilities": {
@@ -508,11 +511,9 @@
       }
     }
   },
-  "legacy_tiers": [
-    "maintenance"
-  ],
-  "pricing_note": "五档年付(唯一在售计费周期): 免费 / ¥1,980 / ¥5,800 / ¥16,800 / ¥33,000（年付）。月付已停用, monthly_cny 一律 0, 不得据此下单。运维版(maintenance)已停售, 仅存量用户保留。席位按 0S2：标准 1、专业 3、团队 10、上限档 10（合同可增加）。专业及以上含 Excel 与 PPT 导出。白标与单点登录未提供。",
-  "sales_billing_period": "yearly",
+  "legacy_tiers": [],
+  "pricing_note": "已锁定会员价格：免费版 ¥0；专业版 ¥198/月、¥1,980/年；运维版 ¥298/月、¥2,980/年；全能版 ¥398/月、¥3,980/年；团队版 ¥9,800/年；企业版 ¥38,000/年。团队版与企业版仅年付。",
+  "sales_billing_period": "monthly_or_yearly",
   "feature_flags": {
     "daily_number": true,
     "datasets": true,

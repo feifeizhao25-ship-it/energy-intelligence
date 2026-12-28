@@ -9,14 +9,14 @@ export enum Plan {
     ENTERPRISE = 'ENTERPRISE',
 }
 
-// 在售档位（五档）；MAINTENANCE 为旧版，不可新购
-export const PURCHASABLE_PLANS: readonly Plan[] = [Plan.PRO, Plan.FULL, Plan.TEAM, Plan.ENTERPRISE];
-export const PLAN_ORDER: readonly Plan[] = [Plan.FREE, Plan.PRO, Plan.FULL, Plan.TEAM, Plan.ENTERPRISE];
+// 在售档位与主人锁定价格保持一致
+export const PURCHASABLE_PLANS: readonly Plan[] = [Plan.PRO, Plan.MAINTENANCE, Plan.FULL, Plan.TEAM, Plan.ENTERPRISE];
+export const PLAN_ORDER: readonly Plan[] = [Plan.FREE, Plan.PRO, Plan.MAINTENANCE, Plan.FULL, Plan.TEAM, Plan.ENTERPRISE];
 
 // 会员计划详情
 export const PLAN_DETAILS = {
     FREE: {
-        name: '免费',
+        name: '免费版',
         price: 0,
         monthlyPrice: 0,
         yearlyPrice: 0,
@@ -25,52 +25,50 @@ export const PLAN_DETAILS = {
         color: 'gray',
     },
     PRO: {
-        name: '标准·数据库订阅',
+        name: '专业版',
         price: 1980,
-        monthlyPrice: 0, // 年付唯一在售: 月付已停用(与 entitlements.json 一致)
+        monthlyPrice: 198,
         yearlyPrice: 1980,
         icon: '⭐',
         description: '资源查询+收益计算+文献检索',
         color: 'blue',
         popular: true,
     },
-    // 旧版方案：已停售，仅为存量用户保留（数据库枚举不变）；不出现在定价页与结算页
     MAINTENANCE: {
-        name: '运维版（已停售）',
-        legacy: true,
+        name: '运维版',
         price: 2980,
-        monthlyPrice: 0, // 已停售, 月付停用
+        monthlyPrice: 298,
         yearlyPrice: 2980,
-        icon: '',
+        icon: '🔧',
         description: '专业运维诊断+检修管理',
         color: 'green',
     },
     FULL: {
-        name: '专业',
-        price: 5800,
-        monthlyPrice: 0, // 年付唯一在售: 月付已停用
-        yearlyPrice: 5800,
-        icon: '',
-        description: '标准档全部已实现功能，3 个席位',
+        name: '全能版',
+        price: 3980,
+        monthlyPrice: 398,
+        yearlyPrice: 3980,
+        icon: '💎',
+        description: '全部功能无限制',
         color: 'purple',
         recommended: true,
     },
     TEAM: {
-        name: '团队',
-        price: 16800,
+        name: '团队版',
+        price: 9800,
         monthlyPrice: 0,
-        yearlyPrice: 16800,
-        icon: '',
-        description: '10 个席位与协作功能',
+        yearlyPrice: 9800,
+        icon: '👥',
+        description: '5账号+协作功能',
         color: 'orange',
     },
     ENTERPRISE: {
-        name: '上限档',
-        price: 33000,
+        name: '企业版',
+        price: 38000,
         monthlyPrice: 0,
-        yearlyPrice: 33000,
-        icon: '',
-        description: '按约定范围整理已公开数据；不含测算结论',
+        yearlyPrice: 38000,
+        icon: '🏢',
+        description: '无限账号+API+定制',
         color: 'red',
     },
 } as const;

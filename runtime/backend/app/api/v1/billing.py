@@ -43,7 +43,7 @@ async def get_billing_rules(request: Request):
     if request_market(request) == "global":
         from app.services.market_localization import GLOBAL_BILLING_RULES
         return dict(GLOBAL_BILLING_RULES)
-    return {"billing_period": "yearly", "renewal": "到期按年付续; 未到期从现到期日顺延1年, 已过期从付款日起算",
+    return {"billing_period": "monthly_or_yearly", "renewal": "到期按所选周期续费; 未到期从现到期日顺延, 已过期从付款日起算",
             "downgrade": "到期切换续费档位，周期内权益不变、不退差价；付费档位须续费后开通", "refund": "按本人已支付订单的实付金额和服务周期测算未使用天数，向下取整到分；本接口只出测算，实际退款由财务人工执行"}
 
 @router.post("/renewal/quote")

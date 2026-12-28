@@ -67,7 +67,7 @@ async def test_plans_global_english_no_cny_no_invented_price(client, no_stripe):
     r = await client.get("/api/v1/billing/plans", headers=GL)
     plans = r.json()["data"]["plans"]
     _no_cjk(plans, "/billing/plans")
-    assert [p["id"] for p in plans] == ["free", "pro", "full", "team", "enterprise"]
+    assert [p["id"] for p in plans] == ["free", "pro", "maintenance", "full", "team", "enterprise"]
     for p in plans:
         assert p["currency"] != "CNY"
     pro = next(p for p in plans if p["id"] == "pro")
@@ -103,7 +103,7 @@ async def test_billing_rules_global_english(client):
     _no_cjk(body, "/billing/rules")
     assert body["billing_period"] == "yearly" and body["renewal"] and body["refund"]
     cn = (await client.get("/api/v1/billing/rules")).json()
-    assert "按年付续" in cn["renewal"]
+    assert "续费" in cn["renewal"]
 
 
 @pytest.mark.asyncio

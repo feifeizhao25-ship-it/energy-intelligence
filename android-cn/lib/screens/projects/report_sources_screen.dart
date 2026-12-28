@@ -176,7 +176,7 @@ class _ReportSourcesScreenState extends State<ReportSourcesScreen> {
                 padding: EdgeInsets.only(top: 12),
                 child: EnEmptyState(
                   key: Key('sourcesEmpty'),
-                  asset: 'assets/images/eg_empty.webp',
+                  asset: 'assets/images/energy_empty_state.jpg',
                   title: '还没有登记来源',
                   message: '添加政策文件、电价通知或数据报告的链接，报告才能通过来源核验。',
                 ),

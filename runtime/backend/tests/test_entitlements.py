@@ -256,7 +256,7 @@ async def test_billing_plans_endpoint_reflects_entitlements(client):
     body = response.json()
     assert body["code"] == 0
     plans = body["data"]["plans"]
-    assert [p["id"] for p in plans] == ["free", "pro", "full", "team", "enterprise"]
+    assert [p["id"] for p in plans] == ["free", "pro", "maintenance", "full", "team", "enterprise"]
 
     for plan in plans:
         assert plan["entitlements"] == ENTITLEMENTS[plan["id"]]

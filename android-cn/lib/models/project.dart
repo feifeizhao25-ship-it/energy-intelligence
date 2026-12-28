@@ -3,6 +3,9 @@ class Project {
   final String userId;
   final String name;
   final String projectType;
+  final String? technology;
+  final String? subtype;
+  final String? coverImage;
   final String status;
   final double lat;
   final double lng;
@@ -27,14 +30,20 @@ class Project {
     required this.tags,
     required this.createdAt,
     this.countryCode,
+    this.technology,
+    this.subtype,
+    this.coverImage,
   });
 
   factory Project.fromJson(Map<String, dynamic> json) {
     return Project(
       id: json['id'] ?? '',
-      userId: json['userId'] ?? '',
+      userId: json['userId'] ?? json['user_id'] ?? '',
       name: json['name'] ?? '',
-      projectType: json['projectType'] ?? 'solar_pv',
+      projectType: (json['projectType'] ?? json['project_type'] ?? json['technology'] ?? json['type'] ?? '').toString(),
+      technology: (json['technology'] ?? json['projectType'] ?? json['type'])?.toString(),
+      subtype: json['subtype']?.toString(),
+      coverImage: (json['coverImage'] ?? json['cover_image'])?.toString(),
       status: json['status'] ?? 'operating',
       lat: (json['lat'] ?? 0.0).toDouble(),
       lng: (json['lng'] ?? 0.0).toDouble(),
@@ -44,7 +53,7 @@ class Project {
       tags: List<String>.from(json['tags'] ?? []),
       countryCode: (json['country_code'] ?? json['countryCode'])?.toString(),
       createdAt: DateTime.parse(
-        json['createdAt'] ?? DateTime.now().toIso8601String(),
+        json['createdAt'] ?? json['created_at'] ?? DateTime.now().toIso8601String(),
       ),
     );
   }

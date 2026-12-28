@@ -101,6 +101,13 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 padding: EdgeInsets.all(16),
                 child: Column(
                   children: [
+                    if (projects.isNotEmpty) ...[
+                      const EnBanner(
+                        asset: 'assets/images/energy_projects_overview.jpg',
+                        caption: '已保存的光伏、风电与储能项目',
+                      ),
+                      SizedBox(height: 12),
+                    ],
                     TextField(
                       decoration: InputDecoration(
                         hintText: '搜索项目...',

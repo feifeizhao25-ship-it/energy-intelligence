@@ -561,7 +561,18 @@ class ApiService {
 
   /// Plan name, features, real usage and reset dates (GET /api/v1/billing/usage).
   static Future<Map<String, dynamic>> getUsage() async {
-    return await _get('/api/v1/billing/usage');
+    final resp = await _get('/api/v1/billing/usage'); return resp['data'] is Map ? Map<String, dynamic>.from(resp['data'] as Map) : resp;
+  }
+
+  /// Locked membership catalogue (GET /api/v1/billing/plans).
+  static Future<List<Map<String, dynamic>>> getPlans() async {
+    final resp = await _get('/api/v1/billing/plans');
+    final data = resp['data'];
+    final plans = data is Map ? data['plans'] : resp['plans'];
+    if (plans is List) {
+      return [for (final item in plans) Map<String, dynamic>.from(item as Map)];
+    }
+    return [];
   }
 
   /// 把录音交给后端转写。无谷歌服务的设备在本机识别失败时走这条路径。

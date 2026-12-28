@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from decimal import Decimal, ROUND_FLOOR, InvalidOperation
 
-TIER_ORDER = ["free", "pro", "full", "team", "enterprise"]
+TIER_ORDER = ["free", "pro", "maintenance", "full", "team", "enterprise"]
 
 def _utc(value: datetime) -> datetime:
     # Database timestamps without an offset use the application's UTC convention.

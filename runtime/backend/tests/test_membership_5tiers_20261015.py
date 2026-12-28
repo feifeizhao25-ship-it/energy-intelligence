@@ -1,4 +1,4 @@
-"""会员五档对齐 + 流式 /ai/chat 配额。"""
+"""会员六档对齐 + 流式 /ai/chat 配额。"""
 import json
 import uuid
 from pathlib import Path
@@ -18,11 +18,16 @@ WEB_REG = ROOT / "web" / "src" / "lib" / "entitlements" / "entitlements.json"
 
 def test_five_tiers_and_prices():
     reg = json.loads(BACKEND_REG.read_text("utf-8"))
-    assert TIER_ORDER == ["free", "pro", "full", "team", "enterprise"]
+    assert TIER_ORDER == ["free", "pro", "maintenance", "full", "team", "enterprise"]
     prices = [reg["tiers"][t]["price"]["yearly_cny"] for t in TIER_ORDER]
-    assert prices == [0, 1980, 5800, 16800, 33000]
-    assert LEGACY_TIERS == ["maintenance"]
-    assert reg["tiers"]["maintenance"]["purchasable"] is False
+    assert prices == [0, 1980, 2980, 3980, 9800, 38000]
+    monthly = [reg["tiers"][t]["price"]["monthly_cny"] for t in TIER_ORDER]
+    assert monthly == [0, 198, 298, 398, 0, 0]
+    assert LEGACY_TIERS == []
+    assert reg["tiers"]["maintenance"]["purchasable"] is True
+    assert [reg["tiers"][t]["name"] for t in TIER_ORDER] == [
+        "免费版", "专业版", "运维版", "全能版", "团队版", "企业版",
+    ]
 
 
 def test_web_and_backend_registry_identical():
@@ -95,8 +100,10 @@ async def test_stream_chat_empty_output_not_charged(client, db_session, monkeypa
         assert r.status_code == 200
 
 
-def test_legacy_maintenance_not_purchasable():
+def test_locked_plan_prices_are_purchasable():
     from app.services.alipay_service import alipay_service
-    with pytest.raises(ValueError):
-        alipay_service.price_for("maintenance", "yearly")
-    assert str(alipay_service.price_for("full", "yearly")) == "5800.00"
+    assert str(alipay_service.price_for("maintenance", "yearly")) == "2980.00"
+    assert str(alipay_service.price_for("maintenance", "monthly")) == "298.00"
+    assert str(alipay_service.price_for("full", "yearly")) == "3980.00"
+    assert str(alipay_service.price_for("full", "monthly")) == "398.00"
+    assert str(alipay_service.price_for("pro", "monthly")) == "198.00"

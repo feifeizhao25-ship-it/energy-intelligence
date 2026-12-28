@@ -6,10 +6,14 @@ class ProjectWire {
 
   static String projectTypeOf(Object? technology) {
     final t = (technology ?? '').toString().toLowerCase();
-    if (t.contains('wind')) return 'wind';
-    if (t.contains('storage') || t.contains('battery')) return 'storage';
-    if (t.contains('hybrid')) return 'hybrid';
-    if (t.isEmpty || t.contains('solar') || t.contains('pv') || t.contains('crystalline')) return 'solar_pv';
+    if (t.contains('wind') || t.contains('风电') || t.contains('风力')) return 'wind';
+    if (t.contains('storage') || t.contains('battery') || t.contains('储能')) return 'storage';
+    if (t.contains('microgrid') || t.contains('微电网') || t.contains('hybrid') || t.contains('混合')) return 'hybrid';
+    if (t.contains('charging') || t.contains('充电')) return 'charging';
+    if (t.contains('hydrogen') || t.contains('氢能') || t.contains('绿氢')) return 'hydrogen';
+    if (t.contains('solar') || t.contains('pv') || t.contains('crystalline') || t.contains('光伏') || t.contains('太阳能') || t.contains('floating') || t.contains('漂浮') || t.contains('水面')) {
+      return 'solar_pv';
+    }
     return t;
   }
 
@@ -27,11 +31,15 @@ class ProjectWire {
     final lng = _number(locMap['longitude']) ?? _number(raw['longitude']) ?? _number(raw['lng']);
     final kw = _number(raw['capacity_kw']);
     final mw = _number(raw['capacity_mw']) ?? _number(raw['capacityMw']) ?? (kw == null ? null : kw / 1000);
-    final technology = raw['technology'] ?? raw['projectType'] ?? raw['type'];
+    final technology = raw['technology'] ?? raw['projectType'] ?? raw['type'] ?? raw['project_type'];
+    final classifiedType = (raw['project_type'] ?? raw['projectType'] ?? projectTypeOf('$technology ${raw['name'] ?? ''} ${raw['subtype'] ?? ''}')).toString();
     return {
       ...raw,
       'technology': technology,
-      'projectType': projectTypeOf(technology),
+      'projectType': classifiedType.isEmpty ? projectTypeOf(technology) : projectTypeOf(classifiedType),
+      'subtype': raw['subtype'],
+      'cover_image': raw['cover_image'] ?? raw['coverImage'],
+      'coverImage': raw['cover_image'] ?? raw['coverImage'],
       'location': address,
       'address': address,
       'lat': lat ?? 0.0,
@@ -41,6 +49,7 @@ class ProjectWire {
       'capacity_mw': mw,
       'capacityMw': mw ?? 0.0,
       'created_at': raw['created_at'] ?? raw['createdAt'],
+      'createdAt': raw['createdAt'] ?? raw['created_at'],
     };
   }
 

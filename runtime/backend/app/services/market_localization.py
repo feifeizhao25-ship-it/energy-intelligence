@@ -117,10 +117,15 @@ def localize_plans(plans: list, registry: Dict[str, Any]) -> list:
         pid = plan["id"]
         price = _price_block(pid)
         item = dict(plan)
-        item["name"] = (tiers.get(pid) or {}).get("name_en") or pid.title()
+        tier = tiers.get(pid) or {}
+        item["name"] = tier.get("name_en") or pid.title()
+        item["description"] = tier.get("description_en") or ""
+        item["features"] = list(tier.get("features_en") or [])
         item["price_cents"] = price["amount_cents"]
         item["currency"] = price["currency"]
         item["price"] = price
+        item.pop("monthly_price_cny", None)
+        item.pop("yearly_price_cny", None)
         out.append(item)
     return out
 

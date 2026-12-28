@@ -1,15 +1,40 @@
 const STORAGE_KEY = 'energy_project_cover_map_v1';
 
-export const PROJECT_COVER_IMAGES: Record<string, readonly [string, string]> = {
-    solar_pv: ['/images/energy_project_solar_ground.jpg', '/images/energy_project_solar_floating.jpg'],
-    wind: ['/images/energy_project_wind_offshore.jpg', '/images/energy_project_wind_ridge.jpg'],
-    storage: ['/images/energy_project_storage_racks.jpg', '/images/energy_project_storage_commercial.jpg'],
-    hybrid: ['/images/energy_project_hybrid.jpg', '/images/energy_project_hybrid_microgrid.jpg'],
+export const PROJECT_COVER_BY_SUBTYPE: Record<string, string> = {
+    solar_ground: '/images/energy_project_solar_ground.jpg',
+    solar_floating: '/images/energy_project_solar_floating.jpg',
+    wind_offshore: '/images/energy_project_wind_offshore.jpg',
+    wind_ridge: '/images/energy_project_wind_ridge.jpg',
+    storage_racks: '/images/energy_project_storage_racks.jpg',
+    storage_commercial: '/images/energy_project_storage_commercial.jpg',
+    hybrid: '/images/energy_project_hybrid.jpg',
+    hybrid_microgrid: '/images/energy_project_hybrid_microgrid.jpg',
+};
+
+const SUBTYPE_RULES: Array<[string, string[]]> = [
+    ['hybrid_microgrid', ['hybrid_microgrid', 'microgrid', '微电网', '微网']],
+    ['solar_floating', ['solar_floating', 'floating_pv', 'floating', '水面光伏', '漂浮光伏', '渔光', 'floating solar']],
+    ['solar_ground', ['solar_ground', 'ground_mount', '地面光伏', '集中式光伏', '农光']],
+    ['wind_offshore', ['wind_offshore', 'offshore_wind', 'offshore', '海上风电', '海上风']],
+    ['wind_ridge', ['wind_ridge', 'onshore_wind', 'onshore', '山地风电', '陆上风电']],
+    ['storage_commercial', ['storage_commercial', 'commercial_storage', '工商业储能', '用户侧储能']],
+    ['storage_racks', ['storage_racks', 'utility_storage', '独立储能', '电站储能']],
+    ['hybrid', ['hybrid', '风光互补', '风光储', '混合']],
+];
+
+const FAMILY_DEFAULT: Record<string, string> = {
+    solar_pv: 'solar_ground',
+    wind: 'wind_ridge',
+    storage: 'storage_racks',
+    hybrid: 'hybrid',
 };
 
 export type CoverProject = {
     id: string;
     type?: string | null;
+    name?: string | null;
+    subtype?: string | null;
+    technology?: string | null;
     createdAt?: string | null;
     imageUrl?: string | null;
     coverImage?: string | null;
@@ -17,9 +42,21 @@ export type CoverProject = {
 
 export function normalizeProjectType(type: string | null | undefined): string {
     const value = (type || '').toLowerCase();
-    if (value === 'solar' || value === 'solar_pv' || value === 'pv') return 'solar_pv';
-    if (value === 'battery' || value === 'storage') return 'storage';
+    if (['solar', 'solar_pv', 'pv', '光伏', '太阳能'].includes(value) || value.includes('solar') || value.includes('光伏')) return 'solar_pv';
+    if (value === 'battery' || value === 'storage' || value.includes('储能')) return 'storage';
+    if (value.includes('wind') || value.includes('风电')) return 'wind';
+    if (value.includes('microgrid') || value.includes('微电网') || value.includes('hybrid') || value.includes('混合')) return 'hybrid';
     return value;
+}
+
+export function classifyProjectSubtype(project: CoverProject): string | null {
+    const text = [project.subtype, project.technology, project.type, project.name].filter(Boolean).join(' ').toLowerCase();
+    if (!text) return null;
+    for (const [subtype, needles] of SUBTYPE_RULES) {
+        if (needles.some((needle) => text.includes(needle.toLowerCase()))) return subtype;
+    }
+    const family = normalizeProjectType(project.type || project.technology || '');
+    return FAMILY_DEFAULT[family] ?? null;
 }
 
 function readMap(): Record<string, string> {
@@ -44,42 +81,19 @@ function writeMap(map: Record<string, string>) {
 
 function uploadedCover(project: CoverProject): string | null {
     const candidate = project.imageUrl || project.coverImage;
-    return candidate && candidate.trim() ? candidate : null;
+    if (!candidate || !candidate.trim()) return null;
+    if (candidate.startsWith('energy_project_')) return `/images/${candidate}`;
+    return candidate;
 }
 
-/** 按创建时间和稳定项目 ID 分配不重复专属图，并写入 localStorage。 */
+/** 按细分类型匹配专属封面，不再按创建顺序把同类型项目轮流套图。 */
 export function assignProjectCovers(projects: CoverProject[]): Record<string, string> {
     const map = readMap();
-    const byType = new Map<string, CoverProject[]>();
     for (const project of projects) {
-        const type = normalizeProjectType(project.type);
-        if (!PROJECT_COVER_IMAGES[type]) continue;
-        const list = byType.get(type) ?? [];
-        list.push(project);
-        byType.set(type, list);
-    }
-    for (const [type, list] of byType) {
-        const images = PROJECT_COVER_IMAGES[type];
-        const sorted = [...list].sort((a, b) => {
-            const time = String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
-            return time !== 0 ? time : a.id.localeCompare(b.id);
-        });
-        const used = new Set<string>();
-        for (const project of sorted) {
-            const existing = map[project.id];
-            if (existing && images.includes(existing)) used.add(existing);
-        }
-        for (const project of sorted) {
-            const existing = map[project.id];
-            if (existing && images.includes(existing)) continue;
-            const next = images.find((image) => !used.has(image));
-            if (!next) {
-                delete map[project.id];
-            } else {
-                map[project.id] = next;
-                used.add(next);
-            }
-        }
+        const subtype = classifyProjectSubtype(project);
+        const cover = subtype ? PROJECT_COVER_BY_SUBTYPE[subtype] : null;
+        if (cover) map[project.id] = cover;
+        else delete map[project.id];
     }
     writeMap(map);
     return map;
@@ -87,9 +101,11 @@ export function assignProjectCovers(projects: CoverProject[]): Record<string, st
 
 export function projectCoverSrc(project: CoverProject, map: Record<string, string> = readMap()): string | null {
     const uploaded = uploadedCover(project);
-    if (uploaded) return uploaded;
+    if (uploaded && !uploaded.includes('energy_project_')) return uploaded;
+    if (project.coverImage) {
+        return project.coverImage.startsWith('/') ? project.coverImage : `/images/${project.coverImage}`;
+    }
     if (map[project.id]) return map[project.id];
-    if (Object.keys(map).length > 0) return null;
-    const images = PROJECT_COVER_IMAGES[normalizeProjectType(project.type)];
-    return images ? images[0] : null;
+    const subtype = classifyProjectSubtype(project);
+    return subtype ? PROJECT_COVER_BY_SUBTYPE[subtype] ?? null : null;
 }

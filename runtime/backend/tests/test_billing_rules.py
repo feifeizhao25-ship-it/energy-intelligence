@@ -48,7 +48,7 @@ def test_full_refund_is_formatted_in_cents():
 def test_global_renewal_quote_has_no_renminbi_or_chinese():
     import json
     import re
-    quote = renewal_quote(current_plan="enterprise", current_expires_at=NOW + timedelta(days=40), now=NOW, yearly_price_cny="33000", market="global")
+    quote = renewal_quote(current_plan="enterprise", current_expires_at=NOW + timedelta(days=40), now=NOW, yearly_price_cny="38000", market="global")
     text = json.dumps(quote, ensure_ascii=False)
     assert "cny" not in text.lower() and "¥" not in text
     assert not re.search(r"[\u4e00-\u9fff]", text)

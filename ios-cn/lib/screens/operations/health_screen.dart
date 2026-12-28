@@ -114,6 +114,15 @@ class _HealthScreenState extends State<HealthScreen> {
             SizedBox(height: 24),
             if (_isLoading)
               Center(child: CircularProgressIndicator())
+            else if (_report == null && _projects.isNotEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: EnEmptyState(
+                  asset: 'assets/images/energy_empty_health_report.jpg',
+                  title: '暂无诊断报告',
+                  message: '这个项目暂时没有可用的诊断报告。运行数据接入后会在这里生成，不会用示例数据代替。',
+                ),
+              )
             else if (_report != null)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
