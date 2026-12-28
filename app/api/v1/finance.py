@@ -365,7 +365,7 @@ async def save_financial_model(
         project_id=project_id,
         scenario_name=scenario_name or "Default",
         capacity_mw=body.capacity_mw,
-        capex_per_w=getattr(body, 'capex_per_w', None),
+        capex_per_w=body.capex_per_w if is_solar else body.capex_per_kw / 1000,
         opex_per_kw_yr=body.opex_per_kw_yr,
         electricity_price=body.electricity_price,
         irr=round(irr, 2),
