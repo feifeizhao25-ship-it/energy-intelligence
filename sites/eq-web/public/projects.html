@@ -74,20 +74,20 @@ footer a{color:var(--accent);text-decoration:none}
     return res.json();
   }).then(function (projects) {
     if (!projects) return;
-    if (!projects.length) {
+    var items = Array.isArray(projects) ? projects : (projects.data || []); if (!items.length) {
       statusEl.textContent = 'You have no projects yet.';
       return;
     }
     statusEl.textContent = '';
-    projects.forEach(function (project) {
+    items.forEach(function (project) {
       var card = document.createElement('div');
       card.className = 'card';
       var title = document.createElement('h2');
       title.textContent = project.name || 'Unnamed project';
       card.appendChild(title);
       var meta = document.createElement('p');
-      var cap = project.capacity_mw ? Number(project.capacity_mw).toFixed(3) + ' MW' : '-';
-      meta.textContent = (project.technology || '-') + ' · ' + (project.location || '-') + ' · ' + cap;
+      var mw = project.capacity_mw || (project.capacity_kw ? project.capacity_kw / 1000 : null); var cap = mw ? Number(mw).toFixed(3) + ' MW' : '-'; var loc = project.location && typeof project.location === 'object' ? (project.location.address || ((project.location.latitude ?? '') + ', ' + (project.location.longitude ?? ''))) : project.location;
+      meta.textContent = (project.technology || '-') + ' · ' + (loc || '-') + ' · ' + cap;
       card.appendChild(meta);
       var metrics = document.createElement('p');
       metrics.className = 'metrics';
