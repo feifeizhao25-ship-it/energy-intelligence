@@ -5,9 +5,6 @@ from typing import Optional, List
 class SolarResourceRequest(BaseModel):
     lat: float = Field(..., ge=-90, le=90, description="Latitude (WGS84)")
     lng: float = Field(..., ge=-180, le=180, description="Longitude (WGS84)")
-    data_source: str = Field(default="nasa_power", description="nasa_power|era5|nsrdb")
-    start_year: int = Field(default=2010, ge=1981, le=2023)
-    end_year: int = Field(default=2020, ge=1981, le=2023)
     project_id: Optional[str] = Field(None, description="Associate with a project")
 
 
@@ -24,13 +21,14 @@ class SolarResourceResponse(BaseModel):
     score: float  # 0-100
     data_source: str
     monthly_ghi: List[float]
+    timezone: Optional[str] = None  # IANA timezone derived from lat/lng by Open-Meteo
+    suggested_capacity_factor: Optional[float] = None  # from annual GHI, PR 0.80 assumed
 
 
 class WindResourceRequest(BaseModel):
     lat: float = Field(..., ge=-90, le=90)
     lng: float = Field(..., ge=-180, le=180)
     hub_height: int = Field(default=100, description="Hub height in meters")
-    data_source: str = Field(default="era5")
     project_id: Optional[str] = Field(None, description="Associate with a project")
 
 
@@ -45,3 +43,4 @@ class WindResourceResponse(BaseModel):
     resource_class: str
     score: float
     monthly_speed: List[float]
+    timezone: Optional[str] = None  # IANA timezone derived from lat/lng by Open-Meteo
