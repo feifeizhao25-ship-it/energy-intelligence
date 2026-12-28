@@ -36,6 +36,7 @@ class FinancialModelResponse(BaseModel):
     dscr_note: Optional[str] = None
     capacity_factor: Optional[float] = None
     capacity_factor_note: Optional[str] = None
+    model_note: Optional[str] = None
 
 
 class WindFinanceRequest(BaseModel):
