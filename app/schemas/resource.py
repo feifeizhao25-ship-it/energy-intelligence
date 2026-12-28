@@ -1,11 +1,18 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from typing import Optional, List
 
 
 class SolarResourceRequest(BaseModel):
     lat: float = Field(..., ge=-90, le=90, description="Latitude (WGS84)")
     lng: float = Field(..., ge=-180, le=180, description="Longitude (WGS84)")
-    project_id: Optional[str] = Field(None, description="Associate with a project")
+    project_id: str = Field(..., description="Project ID (required)")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _require_project_id(cls, data):
+        if isinstance(data, dict) and not data.get("project_id"):
+            raise ValueError("project_id is required")
+        return data
 
 
 class SolarResourceResponse(BaseModel):
@@ -29,7 +36,14 @@ class WindResourceRequest(BaseModel):
     lat: float = Field(..., ge=-90, le=90)
     lng: float = Field(..., ge=-180, le=180)
     hub_height: int = Field(default=100, description="Hub height in meters")
-    project_id: Optional[str] = Field(None, description="Associate with a project")
+    project_id: str = Field(..., description="Project ID (required)")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _require_project_id(cls, data):
+        if isinstance(data, dict) and not data.get("project_id"):
+            raise ValueError("project_id is required")
+        return data
 
 
 class WindResourceResponse(BaseModel):
