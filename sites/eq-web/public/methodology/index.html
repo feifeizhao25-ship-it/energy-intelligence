@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Methodology — How EnergyIQ Calculates ROI | EnergyIQ</title>
+<meta name="description" content="How EnergyIQ calculates ROI: the exact formulas, inputs and assumptions behind the website ROI Calculator and the project finance model (solar and wind), the solar and wind resource data we use, and how our numbers differ from PVWatts and other standard tools.">
+<link rel="canonical" href="https://energy-iq.app/methodology/">
+<meta property="og:title" content="Methodology — How EnergyIQ Calculates ROI | EnergyIQ">
+<meta property="og:description" content="The exact formulas, inputs and assumptions behind EnergyIQ's ROI calculations, and how they differ from PVWatts and other standard tools.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://energy-iq.app/methodology/">
+<meta property="og:site_name" content="EnergyIQ">
+<meta name="twitter:card" content="summary">
+<meta name="robots" content="index,follow">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","headline":"Methodology — How EnergyIQ Calculates ROI","description":"The exact formulas, inputs and assumptions behind EnergyIQ's ROI calculations.","datePublished":"2026-12-28","dateModified":"2026-12-28","author":{"@type":"Organization","name":"EnergyIQ"},"publisher":{"@type":"Organization","name":"EnergyIQ"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://energy-iq.app/methodology/"},"inLanguage":"en"}</script>
+<style>
+:root{--green:#0f5132;--ink:#222;--muted:#667085;--line:#e5e7eb;--bg:#f7f8f7}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;margin:0;color:var(--ink);background:var(--bg);line-height:1.6}
+header{display:flex;align-items:center;gap:16px;padding:14px 20px;background:#fff;border-bottom:1px solid var(--line)}
+header .brand{font-weight:800;color:var(--green);font-size:1.35rem;text-decoration:none}
+nav{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap}
+nav a{color:var(--ink);text-decoration:none}
+main{max-width:880px;margin:32px auto;padding:0 20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:24px;margin:24px 0}
+h1{font-size:1.9rem;line-height:1.25}
+h2{font-size:1.35rem;margin-top:2rem}
+h3{font-size:1.1rem;margin-top:1.5rem}
+.muted{color:var(--muted)}
+.meta{color:var(--muted);font-size:.95rem}
+code{background:#eef2ee;padding:.1rem .35rem;border-radius:4px;font-size:.92em}
+pre{background:#0f5132;color:#eaf5ee;padding:1rem;border-radius:8px;overflow:auto;font-size:.92rem;line-height:1.5}
+pre code{background:transparent;padding:0;color:inherit}
+table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+th{background:#eef3ee}
+.note{background:#fff8e1;border-left:4px solid #b58900;padding:1rem;border-radius:6px;margin:1.2rem 0}
+.warn{background:#fdecea;border-left:4px solid #b3261e;padding:1rem;border-radius:6px;margin:1.2rem 0}
+.cta{display:inline-block;background:var(--green);color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none}
+footer{max-width:880px;margin:40px auto 24px;padding:0 20px;color:var(--muted);font-size:.9rem}
+footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/">EnergyIQ</a><nav><a href="/">Home</a><a href="/blog/">Blog</a><a href="/pricing/">Pricing</a><a href="/roi-calculator.html">ROI Calculator</a><a href="/methodology/">Methodology</a></nav></header>
+<main>
+<h1>Methodology — How EnergyIQ Calculates ROI</h1>
+<p class="meta">Last updated: December 28, 2026</p>
+<p>This page documents exactly how EnergyIQ calculates the numbers it shows. We publish two different ROI calculations, and they are not the same model:</p>
+<table>
+<tr><th>Calculation</th><th>What it estimates</th><th>Where it lives</th></tr>
+<tr><td><strong>Website ROI Calculator</strong></td><td>How much a household could save on its electricity bill by cutting wasted energy, and the return on an EnergyIQ plan.</td><td><a href="/roi-calculator.html">ROI Calculator</a> on this website</td></tr>
+<tr><td><strong>Project finance model</strong></td><td>IRR, NPV, LCOE and payback for a utility-scale solar or wind project.</td><td>EnergyIQ API (<code>POST /finance/solar</code>, <code>POST /finance/wind</code>)</td></tr>
+</table>
+<p>Do not compare the output of one with the output of the other. They use different inputs, different formulas and different assumptions. The resource data behind the project model is described in sections D and E below.</p>
+
+<h2>A. The website ROI Calculator (household bill savings)</h2>
+<p>The ROI Calculator estimates bill savings from a wasted-energy share. It does not model solar production, tariffs or equipment.</p>
+<h3>Inputs</h3>
+<ul>
+<li>Monthly electricity bill, in USD.</li>
+<li>Number of sites (1–50, default 1).</li>
+<li>Wasted energy share (slider 3–30%, default 12%). This is your estimate of the share of the bill that is wasted energy — for example standby loads, heating or cooling you do not need, or usage at expensive times.</li>
+<li>Plan: Free ($0/month), Premium ($12.99/month) or Premium Annual ($99.99/year, about $8.33/month).</li>
+</ul>
+<h3>Formulas</h3>
+<pre><code>annual spend            = monthly bill x 12 x number of sites
+annual savings estimate = annual spend x wasted share
+annual plan cost        = plan monthly price x 12
+net benefit             = annual savings estimate - annual plan cost
+ROI                     = net benefit / annual plan cost x 100
+payback (months)        = annual plan cost / (annual savings estimate / 12)
+savings share           = annual savings estimate / annual spend (capped at 100%)</code></pre>
+<h3>What it does not do</h3>
+<ul>
+<li>It takes no tariff, kWh, demand-charge or time-of-use inputs.</li>
+<li>It does not calculate peak-demand savings or always-on load savings.</li>
+<li>It assumes the monthly bill is the same every month, every site has the same bill, the wasted share applies to the whole bill, and the plan price does not change.</li>
+<li>It does not adjust for seasons, rate changes, usage changes or taxes.</li>
+</ul>
+<div class="note"><strong>Accuracy.</strong> The output is only as accurate as the wasted share you enter. We have not validated this estimator against real bills, and we publish no validated error range. To check it, compare your bill 30 days after acting on the findings with the same month a year earlier (or the previous 30 days) and compare the actual saving with the estimate.</div>
+
+<h2>B. The project finance model — solar (<code>POST /finance/solar</code>)</h2>
+<p>A project-level model for utility-scale solar (MW scale). It builds a year-by-year cash flow and derives IRR, NPV, LCOE and payback from it.</p>
+<h3>Inputs and defaults</h3>
+<table>
+<tr><th>Parameter</th><th>Unit</th><th>Default</th><th>Allowed range</th><th>Required</th></tr>
+<tr><td><code>capacity_mw</code></td><td>MW</td><td>—</td><td>—</td><td>Yes</td></tr>
+<tr><td><code>capex_per_w</code></td><td>USD/W</td><td>—</td><td>—</td><td>Yes</td></tr>
+<tr><td><code>opex_per_kw_yr</code></td><td>USD/kW/year</td><td>—</td><td>—</td><td>Yes</td></tr>
+<tr><td><code>electricity_price</code></td><td>USD/MWh</td><td>—</td><td>—</td><td>Yes</td></tr>
+<tr><td><code>capacity_factor</code></td><td>—</td><td>0.22</td><td>0.10–0.35</td><td>No</td></tr>
+<tr><td><code>itc_rate</code></td><td>—</td><td>0.30</td><td>0–1</td><td>No</td></tr>
+<tr><td><code>debt_ratio</code></td><td>—</td><td>0.70</td><td>0–1</td><td>No</td></tr>
+<tr><td><code>interest_rate</code></td><td>—</td><td>0.06</td><td>0–0.20</td><td>No</td></tr>
+<tr><td><code>tax_rate</code></td><td>—</td><td>0.21</td><td>0–0.50</td><td>No</td></tr>
+<tr><td><code>degradation_rate</code></td><td>per year</td><td>0.005</td><td>0–0.05</td><td>No</td></tr>
+<tr><td><code>project_life</code></td><td>years</td><td>25</td><td>10–40</td><td>No</td></tr>
+<tr><td><code>currency</code></td><td>—</td><td>USD</td><td>—</td><td>No</td></tr>
+</table>
+<h3>Cash-flow formulas</h3>
+<pre><code>capex                          = capacity_mw x 1,000,000 x capex_per_w
+debt                           = capex x debt_ratio
+                               equity = capex x (1 - debt_ratio)
+annual generation (kWh/year)  = capacity_mw x 1000 x 8760 x capacity_factor
+annual revenue               = annual generation x electricity_price / 1000
+annual opex                  = capacity_mw x 1000 x opex_per_kw_yr
+annual interest              = remaining debt balance x interest_rate
+annual principal repayment   = debt / project_life   (straight line)
+EBITDA                         = annual revenue - annual opex
+EBT                            = EBITDA - annual interest
+ITC benefit                    = capex x itc_rate, year 1 only, as a tax offset
+tax                            = max(0, EBT x tax_rate) - ITC benefit
+                               (can be negative in year 1)
+net income                     = EBT - tax
+annual cash flow               = net income + annual principal repayment
+
+Generation declines by degradation_rate each year (0.5% per year by default).</code></pre>
+<p>Note that the model adds the principal repayment back into the cash-flow series (cash flow = net income + principal repayment). There is no depreciation schedule in the model.</p>
+
+<h3>IRR, NPV, LCOE and payback</h3>
+<ul>
+<li><strong>IRR</strong> is found by Newton–Raphson iteration, starting from a 10% guess, with a tolerance of 1e-7 and up to 1000 iterations. It is reported as a percentage to 4 decimal places. Fewer than two cash flows returns 0.0.</li>
+<li><strong>NPV</strong> uses a discount rate of 8%, which is fixed — it is not an input. NPV = the sum over each year of (cash flow in year t / (1 + 0.08)^t), reported to 2 decimal places.</li>
+<li><strong>LCOE</strong> is the present value of costs divided by the present value of energy, using a discount rate of 8%, a project life of 25 years and degradation of 0.5% per year. It is reported to 4 decimal places.</li>
+<li><strong>Payback</strong> is the first year in which cumulative cash flow turns positive, in whole years. If it never turns positive, the model reports 99 years.</li>
+<li><strong>equity_irr</strong> is reported as the same value as IRR.</li>
+</ul>
+<h3>Fixed assumptions — not recalculated</h3>
+<div class="warn"><strong>These two outputs are fixed assumptions, not calculated values.</strong> They are labelled as such here because the code does not recompute them, and they will be replaced by true recalculation in a later update.</div>
+<ul>
+<li><strong>DSCR:</strong> <code>dscr_min = 1.35</code> (fixed assumption, not calculated from debt service).</li>
+<li><strong>Sensitivity:</strong> fixed multipliers, not re-run scenarios — a 10% higher capex scales IRR by 0.88; a 10% lower electricity price scales IRR by 0.85.</li>
+</ul>
+<h3>What the model does not include</h3>
+<ul>
+<li>No electricity price escalation — the price is flat for all 25 years.</li>
+<li>No discount-rate input — 8% is fixed.</li>
+<li>No system-loss or performance-ratio factor. The capacity factor must absorb all losses (soiling, shading, temperature, inverter and wiring).</li>
+<li>No separate temperature derating and no hourly production profile.</li>
+</ul>
+<p>The default capacity factor of 0.22 implies about 1,927 kWh per kW per year. Our solar sizing guides use illustrative figures of about 1,700 kWh/kW/year for Phoenix and about 1,000 kWh/kW/year for Seattle; those are illustrative examples, not outputs of this model. Seattle's 1,000 kWh/kW/year corresponds to a capacity factor of about 11.4%, which is inside the allowed input range (0.10–0.35) but well below the default.</p>
+
+<h2>C. The project finance model — wind (<code>POST /finance/wind</code>)</h2>
+<div class="warn"><strong>Simplified screening model.</strong> The wind model is deliberately simpler than the solar model. It is a screening tool, not a full project finance model.</div>
+<h3>Inputs and defaults</h3>
+<table>
+<tr><th>Parameter</th><th>Unit</th><th>Default</th><th>Allowed range</th><th>Required</th></tr>
+<tr><td><code>capacity_mw</code></td><td>MW</td><td>—</td><td>—</td><td>Yes</td></tr>
+<tr><td><code>capex_per_kw</code></td><td>USD/kW</td><td>—</td><td>—</td><td>Yes</td></tr>
+<tr><td><code>opex_per_kw_yr</code></td><td>USD/kW/year</td><td>—</td><td>—</td><td>Yes</td></tr>
+<tr><td><code>electricity_price</code></td><td>USD/MWh</td><td>—</td><td>—</td><td>Yes</td></tr>
+<tr><td><code>capacity_factor</code></td><td>—</td><td>0.35</td><td>0.10–0.60</td><td>No</td></tr>
+<tr><td><code>debt_ratio</code></td><td>—</td><td>0.70</td><td>0–1</td><td>No</td></tr>
+<tr><td><code>interest_rate</code></td><td>—</td><td>0.06</td><td>0–0.20</td><td>No</td></tr>
+<tr><td><code>tax_rate</code></td><td>—</td><td>0.21</td><td>0–0.50</td><td>No</td></tr>
+<tr><td><code>project_life</code></td><td>years</td><td>25</td><td>10–40</td><td>No</td></tr>
+</table>
+<p>Note: <code>interest_rate</code> and <code>tax_rate</code> are accepted as inputs but are not used in the wind cash-flow calculation.</p>
+<h3>Formulas</h3>
+<pre><code>capex                        = capacity_mw x 1000 x capex_per_kw
+annual generation (kWh/year) = capacity_mw x 1000 x 8760 x capacity_factor
+equity                        = capex x (1 - debt_ratio)
+annual cash flow            = annual revenue - annual opex
+                              (the same every year: no degradation,
+                               no tax, no ITC, no debt service)</code></pre>
+<ul>
+<li><strong>"IRR" (wind)</strong> = annual cash flow / equity x 100. This is a cash-on-cash return, not a Newton–Raphson internal rate of return. The API response labels it IRR for consistency, but it is not the same calculation as the solar IRR.</li>
+<li><strong>NPV</strong> = the sum over each year of (annual cash flow / (1.08^t)) − equity (discount rate 8%, fixed).</li>
+<li><strong>LCOE (wind)</strong> = (capex + annual opex x project life) / present value of energy. Unlike the solar LCOE, the wind LCOE does not discount the opex in the numerator. The two LCOE figures are therefore not directly comparable.</li>
+<li><strong>Payback (wind)</strong> = capex / annual cash flow, capped at 99.0 years, reported to 1 decimal place.</li>
+<li><strong>Fixed assumptions:</strong> <code>dscr_min = 1.5</code> (fixed, not calculated); sensitivity is fixed multipliers — a 10% higher capex scales IRR by 0.88, a 10% lower electricity price scales IRR by 0.82.</li>
+</ul>
+
+<h2>D. Solar resource data (<code>POST /resource/solar</code>)</h2>
+<p>The resource estimate behind the solar model comes from one source only:</p>
+<ul>
+<li><strong>Source: Open-Meteo Archive API only.</strong> We do not use NASA POWER, ERA5, NSRDB or PVWatts for this estimate.</li>
+<li><strong>Data:</strong> daily global horizontal irradiance (GHI, <code>shortwave_radiation_sum</code>, MJ/m²/day) and daily mean temperature, for a single year: 2020-01-01 to 2020-12-31. This is one year of data — not a multi-year average and not a typical meteorological year (TMY).</li>
+<li><strong>Timezone: Asia/Shanghai is fixed</strong> in the calculation, regardless of the site's location.</li>
+<li><strong>Derived values:</strong> monthly GHI is the sum of daily GHI (MJ converted to kWh by dividing by 3.6); peak sun hours = annual GHI / 365; DNI and DHI are estimated from GHI with the Orgill–Hollands diffuse-fraction correlation using a fixed cos(zenith) = 0.65; optimal tilt = |latitude| x 0.76 + 3.1; resource class and score come from annual GHI thresholds (Class I ≥ 2000, Class II ≥ 1600, Class III ≥ 1200, otherwise Class IV).</li>
+<li><strong>Fallback:</strong> if the data request fails for any reason, fixed fallback values are returned and the response is labelled with data source <code>open_meteo_stub</code>: GHI 1450, DNI 1800, DHI 400, peak sun hours 3.97, mean temperature 15 °C, Class II, score 65, monthly GHI 120 every month.</li>
+</ul>
+<div class="note"><strong>Request parameters that are currently ignored.</strong> The request accepts <code>data_source</code> (<code>nasa_power</code> | <code>era5</code> | <code>nsrdb</code>), <code>start_year</code> (default 2010) and <code>end_year</code> (default 2020), but the implementation does not use them — it always uses Open-Meteo data for 2020. We state this plainly because the parameters exist in the request model but have no effect.</div>
+<p><strong>The resource endpoint and the finance endpoint are not connected.</strong> The resource endpoint returns GHI, DNI, DHI, peak sun hours, optimal tilt, class and score. It does not output a capacity factor or annual generation, and the finance endpoint does not read its output. The capacity factor for a project is entered manually in the finance model (default 0.22). No code converts GHI into a capacity factor.</p>
+
+<h2>E. Wind resource data (<code>POST /resource/wind</code>)</h2>
+<ul>
+<li><strong>Source:</strong> Open-Meteo daily <code>wind_speed_100m_mean</code> for 2020 (a single year).</li>
+<li>Weibull shape k = 2.0 (fixed); scale c = mean wind speed / 0.886; air density 1.225 kg/m³; wind power density = 0.5 x density x mean of monthly speed cubed; turbulence intensity 0.11 (fixed).</li>
+<li><strong>Fallback stub</strong> (on a data error): mean speed 8.4 m/s, k 2.18, c 9.47, wind power density 432, Class I, score 88.6.</li>
+</ul>
+
+<h2>F. How our numbers differ from PVWatts and other standard tools</h2>
+<ul>
+<li><strong>We do not use PVWatts.</strong> PVWatts (U.S. National Renewable Energy Laboratory) uses typical meteorological year (TMY) weather files and models hourly plane-of-array irradiance, temperature derating, inverter efficiency and system losses (its default system losses are about 14.08%).</li>
+<li>Our solar resource estimate uses a single year (2020) of daily GHI. It does not model hourly irradiance, plane-of-array irradiance for a specific tilt, temperature derating, shading, soiling or inverter losses. In the finance model, all losses are folded into the single capacity-factor input.</li>
+<li>Our figures are screening-level estimates. They are not a substitute for a site-specific PVWatts run, a TMY-based model, or an installer's production estimate for your roof.</li>
+<li>The website ROI Calculator does not model solar production at all — it estimates bill savings from a wasted-energy share. Do not compare its output with a PVWatts or project-finance result.</li>
+</ul>
+
+<h2>G. Scope, limitations and what to check</h2>
+<ul>
+<li>All figures on this page and in our tools are estimates, not guarantees. Actual savings and production depend on your tariff, your usage, your roof, your equipment and the weather.</li>
+<li>We publish no validated error range for any of these calculations, and we have not validated them against real bills or real project outcomes.</li>
+<li>Known limitations of the current implementation (as of December 28, 2026): the wind model is a simplified screening model; DSCR and sensitivity values are fixed assumptions, not recalculated; the resource request parameters for data source and years are ignored; the resource and finance endpoints are not connected; the solar resource uses a single year (2020) and a fixed timezone (Asia/Shanghai).</li>
+<li>If you use the website ROI Calculator, check the result after 30 days against your real bill (the same month last year, or the previous 30 days) and compare the actual saving with the estimate.</li>
+<li>If you use the project finance model, treat the capacity factor and the electricity price as the inputs that matter most — a small change in either moves IRR, NPV and payback materially.</li>
+</ul>
+<p><a class="cta" href="/roi-calculator.html">Try the ROI Calculator</a> &nbsp; <a class="cta" href="/pricing/">See pricing</a></p>
+</main>
+<footer><p><a href="/">Home</a> · <a href="/blog/">Blog</a> · <a href="/pricing/">Pricing</a> · <a href="/roi-calculator.html">ROI Calculator</a> · <a href="/methodology/">Methodology</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refund">Refund</a> · <a href="/support">Support</a></p><p>© 2026 EnergyIQ. Methodology last updated December 28, 2026.</p></footer>
+</body>
+</html>
