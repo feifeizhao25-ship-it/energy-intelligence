@@ -9,7 +9,7 @@
 - **缓存/队列**: Redis + Celery
 - **AI**: OpenAI GPT-4o (流式 SSE)
 - **支付**: Stripe (订阅 + webhook)
-- **资源数据**: NASA POWER + Open-Meteo (真实气象数据)
+- **资源数据**: Open-Meteo (真实气象数据，2020 年单年数据）
 
 ## 本地开发
 
@@ -72,12 +72,12 @@ docker-compose up -d nginx
 - `GET /api/v1/projects/{id}/summary` — 项目汇总
 
 ### 资源评估
-- `POST /api/v1/resource/solar` — 太阳能资源评估（NASA POWER/Open-Meteo）
+- `POST /api/v1/resource/solar` — 太阳能资源评估（Open-Meteo，2020 年数据）
 - `POST /api/v1/resource/wind` — 风能资源评估（Open-Meteo ERA5）
 - `GET /api/v1/resource/{id}` — 查询已保存评估
 
 ### 财务建模
-- `POST /api/v1/finance/calculate` — 单场景计算
+- `POST /api/v1/finance/solar` — 太阳能项目财务测算；`POST /api/v1/finance/wind` — 风能项目财务测算（简化筛选模型）
 - `POST /api/v1/finance/compare` — 多场景对比
 - `GET /api/v1/finance/models/{project_id}` — 查询已保存模型
 - `POST /api/v1/finance/models/{project_id}` — 保存财务模型
