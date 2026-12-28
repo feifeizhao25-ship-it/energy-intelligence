@@ -22,6 +22,7 @@ from app.core.subscription import QuotaExceeded, assert_project_quota
 from app.models.database import Project
 from app.models.user import User
 from app.services.geo_hint import infer_country
+from app.services.project_covers import annotate_project
 from app.utils.response import success
 
 router = APIRouter(prefix="/projects")
@@ -58,7 +59,7 @@ class ProjectCreate(BaseModel):
 
 
 def _to_response(project: Project) -> Dict[str, Any]:
-    return {
+    payload = {
         "id": project.id,
         "name": project.name,
         "description": project.description,
@@ -75,6 +76,7 @@ def _to_response(project: Project) -> Dict[str, Any]:
         "created_at": project.created_at.isoformat() if project.created_at else None,
         "updated_at": project.updated_at.isoformat() if project.updated_at else None,
     }
+    return annotate_project(payload)
 
 
 async def _get_owned(project_id: str, user_id: str, db: AsyncSession) -> Project:

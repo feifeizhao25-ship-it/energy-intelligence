@@ -57,4 +57,4 @@ def test_checkout_refuses_non_usd_price(monkeypatch):
 def test_registry_seats_follow_0s2_not_the_older_d5_draft():
     seats = {t: REGISTRY["tiers"][t]["collaboration"]["team_seats"] for t in REGISTRY["tier_order"]}
     # D5 6-1 draft (2026-10-15) said team 5 / enterprise 20; 0S2 (registry v2.0.0, 2026-10-27) is the newer decision.
-    assert seats == {"free": 1, "pro": 1, "full": 3, "team": 10, "enterprise": 10}
+    assert seats == {"free": 1, "pro": 1, "maintenance": 3, "full": 3, "team": 10, "enterprise": 10}

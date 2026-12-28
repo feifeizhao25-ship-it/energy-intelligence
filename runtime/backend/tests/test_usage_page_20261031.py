@@ -27,7 +27,7 @@ async def test_usage_page_data_for_a_domestic_free_user(client, db_session):
     assert set(cats) == {"ai_queries", "report_exports", "projects"}
     assert cats["ai_queries"]["limit"] == 5 and cats["ai_queries"]["period"] == "day"
     assert cats["projects"]["used"] == 0 and cats["projects"]["limit"] == 1 and cats["projects"]["period"] == "total"
-    assert d["plan_name"] == "免费" and any("AI" in f for f in d["plan_features"])
+    assert d["plan_name"] == "免费版" and any("AI" in f for f in d["plan_features"])
     assert d["resets"]["timezone"] == "Asia/Shanghai" and re.fullmatch(r"\d{4}-\d{2}-\d{2}", d["resets"]["day"])
     assert d["resets"]["month"].endswith("-01")
 

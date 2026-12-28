@@ -11,6 +11,7 @@ from app.core.market import request_market
 from app.core.subscription import ENTITLEMENTS
 from app.database import get_db
 from app.models.user import User
+from app.services.entitlements_registry import load_registry
 from app.utils.response import success
 
 router = APIRouter()
@@ -54,28 +55,39 @@ async def get_settings(
     })
 
 
-_PLAN_META = {
-    "free": {"name": "免费版", "price_cents": 0},
-    "pro": {"name": "专业版", "price_cents": 198000},
-    "full": {"name": "专家版", "price_cents": 580000},
-    "team": {"name": "团队版", "price_cents": 1680000},
-    "enterprise": {"name": "企业版", "price_cents": 3300000},
-}
+def _yuan_to_cents(value) -> int:
+    return int(round(float(value or 0) * 100))
 
 
 def _build_plans():
-    """从 ENTITLEMENTS 单一事实源生成计划列表（列表值拷贝，避免外部改矩阵）。"""
+    """从 entitlements.json 单一事实源生成计划列表（列表值拷贝，避免外部改矩阵）。"""
+    registry = load_registry()
+    tiers = registry.get("tiers") or {}
+    order = list(registry.get("tier_order") or [])
     plans = []
-    for plan_id, meta in _PLAN_META.items():
+    for plan_id in order:
+        tier = tiers.get(plan_id) or {}
+        price = tier.get("price") or {}
+        monthly_cny = int(price.get("monthly_cny") or 0)
+        yearly_cny = int(price.get("yearly_cny") or 0)
         entitlements = {
             key: list(value) if isinstance(value, list) else value
             for key, value in ENTITLEMENTS[plan_id].items()
         }
+        billing_periods = list(tier.get("billing_periods") or [])
         plans.append({
             "id": plan_id,
-            "name": meta["name"],
-            "price_cents": meta["price_cents"],
+            "name": tier.get("name") or plan_id,
+            "description": tier.get("description") or "",
+            "price_cents": _yuan_to_cents(yearly_cny),
+            "monthly_price_cny": monthly_cny,
+            "yearly_price_cny": yearly_cny,
+            "monthly_price_cents": _yuan_to_cents(monthly_cny),
+            "yearly_price_cents": _yuan_to_cents(yearly_cny),
             "currency": "CNY",
+            "billing_periods": billing_periods,
+            "purchasable": bool(tier.get("purchasable")),
+            "features": list(tier.get("features_zh") or []),
             "report_exports_per_month": entitlements["report_exports_per_month"],
             "ai_queries_per_day": entitlements["ai_queries_per_day"],
             "entitlements": entitlements,

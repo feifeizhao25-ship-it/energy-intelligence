@@ -66,13 +66,15 @@ class AlipayService:
         return tier.get("name") or plan
 
     def price_for(self, plan: str, billing_period: str) -> Decimal:
-        # 年付为唯一在售周期 (entitlements sales_billing_period=yearly); 月付直接拒绝, 不取价
-        if billing_period != "yearly":
-            raise ValueError("仅支持年付，月付已停用")
+        if billing_period not in {"monthly", "yearly"}:
+            raise ValueError("仅支持月付或年付")
         registry = json.loads(_ENTITLEMENTS_PATH.read_text(encoding="utf-8"))
         tier = registry.get("tiers", {}).get(plan)
         if not tier or plan == "free" or tier.get("purchasable") is False:
-            raise ValueError("不支持的会员套餐")  # 已停售的旧档位（maintenance）不能新购
+            raise ValueError("不支持的会员套餐")
+        periods = tier.get("billing_periods") or []
+        if billing_period not in periods:
+            raise ValueError("该套餐不支持所选付费周期")
         value = tier.get("price", {}).get(f"{billing_period}_cny")
         amount = Decimal(str(value or 0)).quantize(Decimal("0.01"))
         if amount <= 0:

@@ -1,128 +1,88 @@
-import 'dart:async';
-import 'dart:convert';
-
-import 'package:shared_preferences/shared_preferences.dart';
-
 import '../models/project.dart';
 
-/// 同一类型最多两张专属示意图；超过后不再循环复用。
-const Map<String, List<String>> kProjectCoverImages = {
-  'solar_pv': [
-    'assets/images/energy_project_solar_ground.jpg',
-    'assets/images/energy_project_solar_floating.jpg',
-  ],
-  'wind': [
-    'assets/images/energy_project_wind_offshore.jpg',
-    'assets/images/energy_project_wind_ridge.jpg',
-  ],
-  'storage': [
-    'assets/images/energy_project_storage_racks.jpg',
-    'assets/images/energy_project_storage_commercial.jpg',
-  ],
-  'hybrid': [
-    'assets/images/energy_project_hybrid.jpg',
-    'assets/images/energy_project_hybrid_microgrid.jpg',
-  ],
+/// 每个细分类型对应一张专属封面；中英文枚举与项目名称关键词共用同一套规则。
+const Map<String, String> kProjectCoverBySubtype = {
+  'solar_ground': 'assets/images/energy_project_solar_ground.jpg',
+  'solar_floating': 'assets/images/energy_project_solar_floating.jpg',
+  'wind_offshore': 'assets/images/energy_project_wind_offshore.jpg',
+  'wind_ridge': 'assets/images/energy_project_wind_ridge.jpg',
+  'storage_racks': 'assets/images/energy_project_storage_racks.jpg',
+  'storage_commercial': 'assets/images/energy_project_storage_commercial.jpg',
+  'hybrid': 'assets/images/energy_project_hybrid.jpg',
+  'hybrid_microgrid': 'assets/images/energy_project_hybrid_microgrid.jpg',
 };
 
-const _prefsKey = 'energy_project_cover_map_v1';
+const List<(String, List<String>)> _subtypeRules = [
+  ('hybrid_microgrid', ['hybrid_microgrid', 'microgrid', '微电网', '微网']),
+  ('solar_floating', ['solar_floating', 'floating_pv', 'floating', '水面光伏', '漂浮光伏', '渔光']),
+  ('solar_ground', ['solar_ground', 'ground_mount', '地面光伏', '集中式光伏', '农光', '山地光伏']),
+  ('wind_offshore', ['wind_offshore', 'offshore_wind', 'offshore', '海上风电', '海上风']),
+  ('wind_ridge', ['wind_ridge', 'onshore_wind', 'onshore', 'ridge', '山地风电', '陆上风电', '陆上风']),
+  ('storage_commercial', ['storage_commercial', 'commercial_storage', '工商业储能', '用户侧储能', '商业储能']),
+  ('storage_racks', ['storage_racks', 'utility_storage', '电站储能', '电网侧储能', '独立储能', '电池舱']),
+  ('hybrid', ['hybrid', '风光互补', '风光储', '混合']),
+];
 
-final Map<String, String> _coverMap = {};
-bool _loaded = false;
+const Map<String, String> _familyDefaultSubtype = {
+  'solar_pv': 'solar_ground',
+  'wind': 'wind_ridge',
+  'storage': 'storage_racks',
+  'hybrid': 'hybrid',
+};
 
 String normalizeProjectType(String type) {
-  switch (type) {
-    case 'solar':
-    case 'solar_pv':
-    case 'pv':
-      return 'solar_pv';
-    case 'battery':
-    case 'storage':
-      return 'storage';
-    default:
-      return type;
+  final value = type.trim().toLowerCase();
+  if (value.contains('wind') || value.contains('风电') || value.contains('风力')) return 'wind';
+  if (value.contains('storage') || value.contains('battery') || value.contains('储能')) return 'storage';
+  if (value.contains('microgrid') || value.contains('微电网') || value.contains('hybrid') || value.contains('混合')) {
+    return 'hybrid';
   }
+  if (value.contains('charging') || value.contains('充电')) return 'charging';
+  if (value.contains('hydrogen') || value.contains('氢能') || value.contains('绿氢')) return 'hydrogen';
+  if (value.isEmpty ||
+      value.contains('solar') ||
+      value.contains('pv') ||
+      value.contains('crystalline') ||
+      value.contains('光伏') ||
+      value.contains('太阳能')) {
+    return value.isEmpty ? '' : 'solar_pv';
+  }
+  return type;
 }
 
-Future<void> _ensureLoaded() async {
-  if (_loaded) return;
-  _loaded = true;
-  try {
-    final prefs = await SharedPreferences.getInstance().timeout(const Duration(milliseconds: 300));
-    final raw = prefs.getString(_prefsKey);
-    if (raw == null || raw.isEmpty) return;
-    final decoded = jsonDecode(raw);
-    if (decoded is Map) {
-      decoded.forEach((key, value) {
-        if (key is String && value is String) _coverMap[key] = value;
-      });
+String? classifyProjectSubtype(Project project) {
+  final text = [
+    project.subtype,
+    project.technology,
+    project.projectType,
+    project.name,
+    ...project.tags,
+  ].whereType<String>().join(' ').toLowerCase();
+  if (text.trim().isEmpty) return null;
+  for (final rule in _subtypeRules) {
+    if (rule.$2.any((needle) => text.contains(needle.toLowerCase()))) {
+      return rule.$1;
     }
-  } catch (_) {
-    // 测试环境或尚未接入插件时，继续使用内存映射。
   }
+  return _familyDefaultSubtype[normalizeProjectType(project.projectType.isNotEmpty ? project.projectType : project.technology ?? '')];
 }
 
-Future<void> _persist() async {
-  try {
-    final prefs = await SharedPreferences.getInstance().timeout(const Duration(milliseconds: 300));
-    await prefs.setString(_prefsKey, jsonEncode(_coverMap));
-  } catch (_) {}
-}
-
-/// 按创建时间和稳定项目 ID 排序，为同类型项目分配不重复的专属图，并持久保存。
+/// 保留旧接口：列表现在按细分类型直接匹配封面，不再按创建顺序轮流套图。
 Future<void> assignProjectCovers(List<Project> projects) async {
-  await _ensureLoaded();
-  final byType = <String, List<Project>>{};
   for (final project in projects) {
-    final type = normalizeProjectType(project.projectType);
-    if (!kProjectCoverImages.containsKey(type)) continue;
-    byType.putIfAbsent(type, () => []).add(project);
+    projectCoverAsset(project);
   }
-
-  for (final entry in byType.entries) {
-    final images = kProjectCoverImages[entry.key]!;
-    final sorted = [...entry.value]..sort((a, b) {
-      final byTime = a.createdAt.compareTo(b.createdAt);
-      return byTime != 0 ? byTime : a.id.compareTo(b.id);
-    });
-    final used = <String>{};
-    for (final project in sorted) {
-      final existing = _coverMap[project.id];
-      if (existing != null && images.contains(existing)) {
-        used.add(existing);
-      }
-    }
-    for (final project in sorted) {
-      final existing = _coverMap[project.id];
-      if (existing != null && images.contains(existing)) continue;
-      String? next;
-      for (final image in images) {
-        if (!used.contains(image)) {
-          next = image;
-          break;
-        }
-      }
-      if (next == null) {
-        _coverMap.remove(project.id);
-      } else {
-        _coverMap[project.id] = next;
-        used.add(next);
-      }
-    }
-  }
-  await _persist();
 }
 
-/// 列表和详情共用同一映射。未知类型或同类型超过两张时返回空，不套用其他项目的图。
 String? projectCoverAsset(Project project) {
-  if (_coverMap.containsKey(project.id)) return _coverMap[project.id];
-  if (_coverMap.isNotEmpty) return null;
-  final images = kProjectCoverImages[normalizeProjectType(project.projectType)];
-  if (images == null || images.isEmpty) return null;
-  return images.first;
+  final explicit = (project.coverImage ?? '').trim();
+  if (explicit.isNotEmpty) {
+    if (explicit.startsWith('assets/')) return explicit;
+    if (explicit.startsWith('energy_project_')) return 'assets/images/$explicit';
+  }
+  final subtype = classifyProjectSubtype(project);
+  if (subtype == null) return null;
+  return kProjectCoverBySubtype[subtype];
 }
 
-void resetProjectCoversForTest() {
-  _coverMap.clear();
-  _loaded = false;
-}
+void resetProjectCoversForTest() {}
