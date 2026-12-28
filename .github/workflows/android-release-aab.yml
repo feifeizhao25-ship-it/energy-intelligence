@@ -44,10 +44,10 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           {
-            printf '%s\n' "storeFile=$RUNNER_TEMP/release-signing/release.keystore"
-            printf '%s\n' "storePassword=$STORE_PASSWORD"
-            printf '%s\n' "keyAlias=$KEY_ALIAS"
-            printf '%s\n' "keyPassword=$KEY_PASSWORD"
+          printf '%s\n' "storeFile=$RUNNER_TEMP/release-signing/release.keystore"
+          printf '%s\n' "storePassword=$STORE_PASSWORD"
+          printf '%s\n' "keyAlias=$KEY_ALIAS"
+          printf '%s\n' "keyPassword=$KEY_PASSWORD"
           } > android-global/android/key.properties
           test -s android-global/android/key.properties
 
@@ -68,6 +68,19 @@ jobs:
             echo "::error::AAB signing certificate SHA-1 does not match the expected release keystore fingerprint."
             exit 1
           fi
+
+      - name: Verify Billing Library 8.0.0 and versionCode 19
+        run: |
+          set -euo pipefail
+          AAB=android-global/build/app/outputs/bundle/release/app-release.aab
+          test -f "$AAB"
+          curl -fsSL -o /tmp/bundletool.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          java -jar /tmp/bundletool.jar dump-manifest --bundle "$AAB" > /tmp/merged-manifest.xml
+          grep -o 'android:versionCode="19"' /tmp/merged-manifest.xml
+          grep -o 'com.google.android.play.billingclient.version" android:value="8.0.0"' /tmp/merged-manifest.xml
+          echo "Resolved in_app_purchase versions (pubspec.lock):"
+          grep -A8 '^  in_app_purchase:' android-global/pubspec.lock
+          grep -A8 '^  in_app_purchase_android:' android-global/pubspec.lock
 
       - name: Upload release AAB artifact
         uses: actions/upload-artifact@v4
