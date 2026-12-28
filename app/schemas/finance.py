@@ -23,9 +23,19 @@ class FinancialModelResponse(BaseModel):
     lcoe: float  # USD/kWh
     payback_years: float
     equity_irr: float
-    dscr_min: float
     cashflows: List[float]  # 25-yr annual net cashflow
     sensitivity: dict  # capex/price sensitivity matrix
+    dscr_min: Optional[float] = None
+    dscr_avg: Optional[float] = None
+    dscr_method: str = (
+        "DSCR = (revenue - opex - tax) / (interest + principal), computed "
+        "per year; dscr_min is the minimum over the project life and "
+        "dscr_avg the mean. Null when no year has a debt service "
+        "(e.g. debt_ratio = 0)."
+    )
+    dscr_note: Optional[str] = None
+    capacity_factor: Optional[float] = None
+    capacity_factor_note: Optional[str] = None
 
 
 class WindFinanceRequest(BaseModel):
@@ -37,5 +47,6 @@ class WindFinanceRequest(BaseModel):
     debt_ratio: float = Field(default=0.70, ge=0, le=1)
     interest_rate: float = Field(default=0.06, ge=0, le=0.20)
     tax_rate: float = Field(default=0.21, ge=0, le=0.50)
+    degradation_rate: float = Field(default=0.005, ge=0, le=0.05)
     project_life: int = Field(default=25, ge=10, le=40)
     currency: str = Field(default="USD")
