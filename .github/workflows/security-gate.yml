@@ -20,7 +20,7 @@ env:
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
     cancel-in-progress: true
-  jobs:
+jobs:
     # ── Python SAST (Bandit) ───────────────────────────────────────────────
     bandit:
       name: Python SAST (Bandit)
