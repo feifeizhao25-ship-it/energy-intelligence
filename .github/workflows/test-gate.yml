@@ -14,7 +14,10 @@ env:
   NODE_VERSION: '22'
   COVERAGE_THRESHOLD: 55
 
-jobs:
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+    jobs:
   # ── Python Backend Tests ────────────────────────────────────────────────
   python-unit:
     name: Python Unit Tests
