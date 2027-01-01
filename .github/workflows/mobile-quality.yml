@@ -28,7 +28,10 @@ on:
       - 'scripts/gradle-cn-mirrors.init.gradle'
       - '.github/workflows/mobile-quality.yml'
 
-jobs:
+  concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+  jobs:
   language:
     runs-on: ubuntu-latest
     steps:
