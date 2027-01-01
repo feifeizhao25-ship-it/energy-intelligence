@@ -17,7 +17,10 @@ env:
   PYTHON_VERSION: '3.12'
   NODE_VERSION: '22'
 
-jobs:
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+    jobs:
   # ── Python SAST (Bandit) ───────────────────────────────────────────────
   bandit:
     name: Python SAST (Bandit)
